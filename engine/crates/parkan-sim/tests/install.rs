@@ -192,7 +192,7 @@ fn a_walkers_stride_is_drawn_along_its_own_animation_and_the_small_walker_bounds
 /// Every mission's `sky.wea` names a material for the sun and for the moon, and
 /// [`parkan_sim::sky::body_texture`] picks each body's own slot — 3 and 4, which the
 /// engine and the file agree on without either deriving the index from the other
-/// (`docs/10-sky.md`, "Where the sun stands").
+/// (`docs/10-sky/`, "Where the sun stands").
 #[test]
 #[ignore = "needs the game install"]
 fn every_missions_sky_names_a_sun_and_a_moon_the_body_slots_pick_out() {
@@ -233,7 +233,7 @@ fn every_missions_sky_names_a_sun_and_a_moon_the_body_slots_pick_out() {
 
 /// Every mission's `sky.wea` names a nebula and a cloud sheet in slots 0 and 2, and a
 /// lens-flare sprite in each of 5 and 6, which is what the sky's other layers draw with
-/// (`docs/10-sky.md`, "The three layers and their texture coordinates").
+/// (`docs/10-sky/`, "The three layers and their texture coordinates").
 ///
 /// Slot 1, the stars, is named on all 29 too -- and nothing draws it.
 #[test]

@@ -13,7 +13,7 @@ struct PointLight {
 struct Frame {
     view_proj: mat4x4<f32>,
     // The sun object's two directional lights: the direction each travels, and its
-    // colour as the files give it (docs/10-sky.md).
+    // colour as the files give it (docs/10-sky/).
     light_direction: vec4<f32>,
     light_colour: vec4<f32>,
     second_direction: vec4<f32>,
@@ -22,7 +22,7 @@ struct Frame {
     scene_colour: vec4<f32>,
     // As the files give it.
     fog_colour: vec4<f32>,
-    // x start, y end of the fog, from the eye (docs/10-sky.md, "Fog"); z the height
+    // x start, y end of the fog, from the eye (docs/10-sky/, "Fog"); z the height
     // nothing below draws at where w is 1, a reflection's clip plane.
     fog: vec4<f32>,
     // The eye; w its field of view across, radians.

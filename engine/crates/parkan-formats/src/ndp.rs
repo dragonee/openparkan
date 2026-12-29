@@ -1,5 +1,5 @@
 //! `.ndp` damage tables: one record per node of a model. See
-//! `docs/07-objects.md` ("`.ndp` is a damage table") and `openparkan/objects.py`.
+//! `docs/07-objects/` ("`.ndp` is a damage table") and `openparkan/objects.py`.
 
 use crate::cursor::{FormatError, u32_at};
 use crate::objects::{ResourceRef, fixed};

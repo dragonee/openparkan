@@ -1,7 +1,7 @@
 //! The satellite map (`iron3d.dll:0x10072f90`, drawn by `0x10073750`): the mission's minimap,
 //! tinted green and see-through, at the top right where the weapons list was, with a compass
 //! and marks for the player's units. M opens and closes it, ] and [ change how opaque it is.
-//! See `docs/35-hud.md`, "The satellite map".
+//! See `docs/35-hud/`, "The satellite map".
 
 use glam::Vec3;
 use parkan_formats::mission::{KIND_BUILDING, KIND_UNIT};

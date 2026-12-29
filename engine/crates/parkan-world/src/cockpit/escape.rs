@@ -3,7 +3,7 @@
 //! A key-down reaches the game's input listeners first (`iron3d.dll:0x100a0eb8`), in every
 //! view state but 0, and the first to answer 1 keeps it from the bindings (`0x100a0fe5`). The
 //! game's own listener's key-down handler (`0x10070db0`, slot 0 of `0x100e6490`) answers Esc
-//! for the first layer up, in this order. See `docs/40-command-mode.md`, "Input".
+//! for the first layer up, in this order. See `docs/40-command-mode/`, "Input".
 
 use parkan_sim::orders::State;
 
@@ -68,7 +68,7 @@ impl Cockpit {
     /// `0x10044190` tests), but the menu's save page takes the key, typed into or not, and does
     /// nothing with it (`0x10065be0`): *Cancel* is the way off it.
     ///
-    /// DEPARTURE: docs/31-packages.md#the-wingman-menu-from-first-person--read-and-measured -- the
+    /// DEPARTURE: docs/31-packages/evidence/orders.md#the-wingman-menu-from-first-person -- the
     /// game takes the key for a wingman menu left open in a command view or a building's screen
     /// too, where 740 does nothing, so that Esc does not lead out. Here it is passed over there.
     pub fn escape(&mut self, play: &mut Play) -> bool {

@@ -1,0 +1,1465 @@
+# Every address of the game's code that docs/39-boarding/ cites.  Format: analysis/README.md.
+
+[[entry]]
+module = "ai.dll"
+at = "0x10006213"
+kind = "site"
+name = "the AI's strength functions measure a distance across x and y alone"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100013e0"
+kind = "site"
+name = "agent message 6: handed to its behaviour (+0x17c) first"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000141f"
+kind = "site"
+name = "agent message 6: handed on to its control system (+0x158), after the wizard and the collision object"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10001f80"
+kind = "function"
+name = "agent IGameObject slot 5: DetachChild (0x10017680), then the child's slot 12"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000212b"
+kind = "site"
+name = "IGameObject slot 7, kind 2: the matrix copied word for word into the world matrix +0x778"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000248e"
+kind = "site"
+name = "IGameObject slot 8, kind 2: the world matrix handed back, composed from the parent's and the local one"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10017580"
+kind = "function"
+name = "CGameObject::AttachChild (IGameObject slot 4)"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10017680"
+kind = "function"
+name = "CGameObject::DetachChild"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100176f3"
+kind = "site"
+name = "DetachChild: the parent told 3"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1001770e"
+kind = "site"
+name = "DetachChild: the child told 7"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x100018dc"
+kind = "site"
+name = "clan areal map refresh: each id the system map lists looked up through the queue"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10006f39"
+kind = "site"
+name = "clan areal map entry: the object's x, y and z copied, matrix elements 3, 7 and 11 (one of two places)"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10007118"
+kind = "site"
+name = "clan areal map entry: the object's x, y and z copied, matrix elements 3, 7 and 11 (one of two places)"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10004690"
+kind = "function"
+name = "IControl slot 12: a 4x4 matrix, kind 3 into +0x264, kind 1 +0x2a4, kind 2 all three"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10004772"
+kind = "site"
+name = "IControl slot 8, mode 4: the started byte +0xe0 cleared, which stops the machine tick"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10006ce4"
+kind = "site"
+name = "control constructor: the started byte +0xe0 set"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10007884"
+kind = "site"
+name = "control message 1: runs the machine tick, slot 22"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10008b57"
+kind = "site"
+name = "part load: the mesh's slot 14 asked for the part's first node"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000906a"
+kind = "site"
+name = "part load: a device's node rebased, 0 to the node the part hangs on, k to the part's first node - 1 + k"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000c27a"
+kind = "site"
+name = "machine tick: an object with no parent, for every kind but a building, goes to the placement 0x10018800"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000cb03"
+kind = "site"
+name = "control: the hull's three matrices moved by one offset, added to elements 3, 7 and 11"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000cb89"
+kind = "site"
+name = "ground contact: asks for a parent first and returns without one"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100194f0"
+kind = "site"
+name = "parentless placement: PlaceObjectOnWorldFace is passed over for an object with no parent"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10019db0"
+kind = "function"
+name = "initialiser: writes world up, (0, 0, 1), at 0x100461f0"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001f579"
+kind = "site"
+name = "collision object, message 21 with sub-code 7: leaves its manager and joins none"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10024413"
+kind = "site"
+name = "a radar's sphere is laid about its object's node sphere (control +0x28 slot 3 with kind 2)"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002d79f"
+kind = "site"
+name = "component factory: flag 1 handed to the parser, which then copies the record's node"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002ea80"
+kind = "function"
+name = "interface 0x202 slot 9: the i-th device of a class, handed on to IDeviceManager slot 17; -1 for none"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100314b8"
+kind = "site"
+name = "constructor of every control system but a round's: vtable 0x1003d298, whose slot 22 is the machine tick"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100461f0"
+kind = "datum"
+name = "world up, (0, 0, 1), along which a parentless object is set down on the ground"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10038ad0"
+kind = "function"
+name = "outer camera off: in view state 3 sets state 1 and drops the outer view"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004186f"
+kind = "site"
+name = "own panel's camera: matrix elements 1, 5 and 9, the y column, read as the way a unit faces"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005cbfb"
+kind = "site"
+name = "the game's own input listener registered, before the game menu's"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005e748"
+kind = "site"
+name = "game loop: TranslateMessage on every message"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005e7e8"
+kind = "site"
+name = "briefing end: the driven unit's +0xa2 = 1"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005eabf"
+kind = "site"
+name = "game frame: the component test 0x10076d30 on the bot the hero boarded"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005eacf"
+kind = "site"
+name = "game frame: a boarded bot the component test refuses rolls the stack back to mode 0"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ead6"
+kind = "site"
+name = "game frame: the boarded bot's world matrix, its y less its node sphere's radius, given to the hero's object"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ec47"
+kind = "site"
+name = "the game frame's end: the component test on the driven unit (+0xa2 set, or modes 2 and 3), then on the view's building in view states 2 and 6; a refusal rolls the stack back one"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ecdb"
+kind = "site"
+name = "game frame's end: a driven unit the component test refuses rolls the stack back one mode"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ed37"
+kind = "site"
+name = "game frame's end: a view's building lost, shot, going up or another clan's rolls the stack back one mode"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10061b45"
+kind = "site"
+name = "voice suffix by speaker: building _B; size 1-2 _S, 4-5 _B, 3 none"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100622a3"
+kind = "site"
+name = "CState constructor: +0x28, the bot boarded, zeroed"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10062830"
+kind = "function"
+name = "CState: a removed unit's places: the front rolled back one, mode 1's the whole stack, any other flagged at +0xc with its unit cleared"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100628b4"
+kind = "site"
+name = "CState, a lost unit's removal: an open warbot designer is closed"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100628cb"
+kind = "site"
+name = "CState, a lost unit's removal: mode 1's place, wherever it stands, takes the stack to mode 0"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100628d9"
+kind = "site"
+name = "a lost unit that held mode 1: the whole stack rolled back to mode 0"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100628f1"
+kind = "site"
+name = "CState, a lost unit's removal: the front rolled back one mode, whatever mode it is"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100628f8"
+kind = "site"
+name = "CState, a lost unit's removal: a place not at the front has its +0xc set and its unit cleared"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10062ff0"
+kind = "function"
+name = "CState roll back: with more than one record, handler [front x 8 + next]; pops unless +0x30; again while the new front's +0xc; also: view mode stack pop: transition handler from top to next"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063350"
+kind = "function"
+name = "leaving's place search: a broken or gone bot (bot x - 1, y - 1); else 8 places at r = both +0x94 radii, i x pi/4 from +x; landscape face, not liquid, a flyer < 10 above; z = top surface + 8"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100633ce"
+kind = "site"
+name = "place search: the angle step, the float pi/4 at 0x100e61c0"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006346a"
+kind = "site"
+name = "place search: a face with world flag 0x200 (liquid) is refused"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006347c"
+kind = "site"
+name = "place search: a flyer must be less than 10 (0x100e5d6c) above the found point"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100634ad"
+kind = "site"
+name = "place search: a broken or gone bot puts the hero at (bot x - 1, bot y - 1), untested"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100634e4"
+kind = "site"
+name = "place search: height = the top landscape or building surface + 8 (0x100e5d00)"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063542"
+kind = "site"
+name = "leaving refused: System line 6211, VOICE_RISK_AREA, indicator 4 red for 3 s"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063699"
+kind = "site"
+name = "leaving: the hero's matrix written, rows (R, x), (-F, y), (up, z), F the way from the place to the bot"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100637c0"
+kind = "function"
+name = "CState handler mode 0 -> 1, boarding: outer camera off, hero detached, hero's view off, bot selected and taken, +0xaec, state word 1, message 100 for a flyer in mode 4"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100637ed"
+kind = "site"
+name = "boarding: the hero's object detached through its parent (IGameObject slot 3, then the parent's slot 5)"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063880"
+kind = "site"
+name = "boarding: the CState's +0x28 set to the bot boarded"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100638b2"
+kind = "site"
+name = "boarding ends in World3D stdClearKeyboard"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100638c0"
+kind = "function"
+name = "CState handler mode 1 -> 0, leaving: place (0x10063500) or refuse; hero re-attached, IControl slot 12 kinds 1-3, deselect, hero taken, bot let go, state word 1"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006391f"
+kind = "site"
+name = "leaving: the hero's object attached under the level's +0xae0 (slot 4, AttachChild)"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100639cb"
+kind = "site"
+name = "leaving: the CState's +0x28 cleared"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063a17"
+kind = "site"
+name = "leaving ends in World3D stdClearKeyboard"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063f83"
+kind = "site"
+name = "CState handler 2 -> 4: the unit driven is let go"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100645e0"
+kind = "function"
+name = "CState handler 0 -> 7: the hero's manual controller slot 9, the keyboard cleared, the menu shown"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10064620"
+kind = "function"
+name = "CState handler 1 -> 7 and 2 -> 7: the unit's manual controller slot 9, the keyboard cleared, the menu shown"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100646b0"
+kind = "function"
+name = "CState handler 7 -> 0: the hero the driven unit again, its manual controller slot 10, the menu hidden"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10064700"
+kind = "function"
+name = "CState handler 7 -> 1 and 7 -> 2: the unit's manual controller slot 10, the menu hidden"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10064730"
+kind = "function"
+name = "CState handler 7 -> 3 and 7 -> 4: view state 2, the left button's press cleared, the menu hidden"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100647a0"
+kind = "function"
+name = "CState handler 5 -> 7: the menu shown"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100647c0"
+kind = "function"
+name = "CState handler 7 -> 5: the menu hidden"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10065500"
+kind = "function"
+name = "game menu constructor: a 0x3c-byte widget with an input listener at +0x24, registered as it is made"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10065550"
+kind = "site"
+name = "game menu constructor: its box, (200, 150)-(440, 330)"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100656c0"
+kind = "function"
+name = "game menu slot 11, shown or hidden: the flag handed to the game's pause, 0x1005f620"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100656e0"
+kind = "function"
+name = "game menu slot 8, a click on its page: a slot selected or opened, Save, Cancel"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10065742"
+kind = "site"
+name = "save page, Save: the slot's text becomes its name, the level written to its file, the index written"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100658a0"
+kind = "function"
+name = "game menu draw, slot 9: the screen black at 60%, the box, 3077 on a network server, then its page"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100658dc"
+kind = "site"
+name = "game menu draw: the whole screen filled with 0x99000000"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10065a40"
+kind = "function"
+name = "game menu's main page, a click: resume rolls back, save opens its page, load exits with 3, quit with 1"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10065b00"
+kind = "function"
+name = "game menu: switches between the main page (0) and the save page (1), the box shrunk or grown"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10065be0"
+kind = "function"
+name = "game menu listener's key-down: answers 1 to every key while the save page is up"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10065bee"
+kind = "site"
+name = "save page typing: Backspace"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10065c54"
+kind = "site"
+name = "save page typing: Enter saves"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10065cb0"
+kind = "site"
+name = "save page typing: a letter or digit appended to a name under 16 characters"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10065d00"
+kind = "function"
+name = "game menu listener slot 4: takes the left button's press while the menu is shown"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10065e10"
+kind = "function"
+name = "game menu button draw: lamp_text_ending, a centred text box, the lamp mirrored; white under the cursor"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10065f70"
+kind = "function"
+name = "save slot: the last character of its text taken off"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10066090"
+kind = "function"
+name = "save slot draw: its name in a text box 215 wide, or the open field with its text and caret"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100660ef"
+kind = "site"
+name = "save slot draw: white under the cursor, #80ff80 otherwise, from its hit test alone"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10066166"
+kind = "site"
+name = "save slot draw: the caret, a rectangle from 1 to 6 past the text in 0x80149614, shown under +0x40 since its stamp"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10066202"
+kind = "site"
+name = "save slot draw: an open slot's text, 15 in and 4 down, in the same colour as its name"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10066336"
+kind = "site"
+name = "save slot draw: the caret's stamp +0x3c renewed once more than twice +0x40 has passed"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10066360"
+kind = "function"
+name = "game menu's main page: the title and four buttons made"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10066786"
+kind = "site"
+name = "game menu's main page: Save and Load disabled in a network game and in the training campaign"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10066840"
+kind = "function"
+name = "game menu's main page draw"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100669a0"
+kind = "function"
+name = "game menu's save page constructor: six slots, Save and Cancel"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10066bbe"
+kind = "site"
+name = "save page constructor: six slots, 21 apart from y 202, each named from the save index"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10066c4a"
+kind = "site"
+name = "save page constructor: a slot's caret stamp +0x3c = 0"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10066c67"
+kind = "site"
+name = "save page constructor: a slot's caret period +0x40 = 1.0"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10066d50"
+kind = "function"
+name = "game menu's save page draw: the title 5086, then each widget; reads no selected index"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10066e40"
+kind = "site"
+name = "save page draw: each slot asked to draw itself"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10066ed0"
+kind = "function"
+name = "save page: another slot selected, the old one's text put away as its name and the index +0x28 written"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10067820"
+kind = "function"
+name = "help screen open: manual controller slot 9, driven unit +0xa2 = 0, game paused"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100678c0"
+kind = "function"
+name = "help screen close: manual controller slot 10, driven unit +0xa2 = 1, pause lifted"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10070940"
+kind = "function"
+name = "input listener chain: a new listener appended at the end"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100715fa"
+kind = "site"
+name = "game listener's left button: the press handed to the interface's and the world's handlers"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10071c10"
+kind = "function"
+name = "a window message through the ui bindings: a key down to its command (0x10071cd0), a release to 0x10072740"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10071ca1"
+kind = "site"
+name = "key bindings: a key-down turned into its command"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100720d3"
+kind = "site"
+name = "Enter: the target's clan (+0x24) held against the player's (+0xad0)"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10072104"
+kind = "site"
+name = "Enter: mode 3, an HQ's command view, asked for from a bot already driven"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007213b"
+kind = "site"
+name = "command handler: F12 refused while the game menu is up"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10072238"
+kind = "site"
+name = "CMD 735 CMD_ROLLBACK_STATE: the CState stack rolls back (0x10062ff0); also: command 735 CMD_ROLLBACK_STATE: pop the view mode"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100722dc"
+kind = "site"
+name = "CMD 749 CMD_HELP: toggles the help screen"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100722df"
+kind = "site"
+name = "command handler: F1 refused while the game menu is up"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10072359"
+kind = "site"
+name = "CMD 748 CMD_GAME_MENU: pushes CState mode 7, or rolls back when the menu is up"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100723a5"
+kind = "site"
+name = "CMD 748, F3, with the game menu up: rolls the stack back"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007252b"
+kind = "site"
+name = "command handler: the wingman menu refused while the game menu is up"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10072be0"
+kind = "function"
+name = "the first record of the player's clan whose Type lies within a mask (0x1020000: the hero), skipping removed objects"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10074dbf"
+kind = "site"
+name = "unit record bind: +0xa2, the player drives it, 0"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10074dcf"
+kind = "site"
+name = "unit record bind: auto-driver level +0x9c = 2 in parameter mode 3 (+0xe5), else 0"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075160"
+kind = "function"
+name = "a unit record's camera view off: flag bit 0 cleared"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075180"
+kind = "function"
+name = "a unit record's camera view on: flag bit 0 set"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100755a9"
+kind = "site"
+name = "a driven bot's record goes: roll back in CState modes 1, 2, 5, 7 (table 0x1007563c)"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100755ad"
+kind = "site"
+name = "the driven unit's record goes with mode 1, 2, 5 or 7 at the front: one mode back"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10079998"
+kind = "site"
+name = "the commander's order menu writes the cursor mode 0x1010c388 (one of three places)"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007a1a2"
+kind = "site"
+name = "the commander's order menu writes the cursor mode 0x1010c388 (one of three places)"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007a3ce"
+kind = "site"
+name = "the commander's order menu writes the cursor mode 0x1010c388 (one of three places)"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007d187"
+kind = "site"
+name = "selecting a unit clears the cursor mode 0x1010c388"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007d270"
+kind = "function"
+name = "clear the selection: every record +0x80 = 0, +0x84 = -1"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007d533"
+kind = "site"
+name = "a lost unit's record destroyed, after its places in the stack are dealt with"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007e2ad"
+kind = "site"
+name = "unit record constructor: +0xa2, the player drives it, 0"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007e4e6"
+kind = "site"
+name = "unit record bind: the control system's interface 0x202, kept at +0x60"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007e510"
+kind = "site"
+name = "unit record bind: IDeviceManager, 0x204, kept at +0x64"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007e5f2"
+kind = "site"
+name = "unit record bind: interface 0x20 slot 3 asked with kind 1 and the all-zero request 0x1010c03c -- the node sphere"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007e5f7"
+kind = "site"
+name = "unit record bind: +0x88..+0x94 filled from the object's interface 0x20 sphere (centre, radius)"
+read = true
+doc = "docs/39-boarding/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007e9e5"
+kind = "site"
+name = "initialiser of the node sphere's default request, {0xfff, 0, 1, 2}"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008c610"
+kind = "function"
+name = "save index written"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008cb00"
+kind = "function"
+name = "save index: a slot's empty flag set FALSE"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d211"
+kind = "site"
+name = "screens' draw: the game menu asked first"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d24d"
+kind = "site"
+name = "screens' draw with the game menu up: the cursor shown, the menu drawn and nothing else"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d3a7"
+kind = "site"
+name = "screens' draw: no HUD drawn without a driven unit"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008dafb"
+kind = "site"
+name = "the pick answers nothing while the game menu is up"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008fbfc"
+kind = "site"
+name = "right button in a command view, units selected: the driven unit cleared with them"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008fc45"
+kind = "site"
+name = "right button in a command view, a building selected: the view's building cleared"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009b740"
+kind = "function"
+name = "a widget's hit test: x0 <= x < x1 and y0 <= y < y1"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009e849"
+kind = "site"
+name = "designer's model view: IControl slot 8 with mode 4, the one caller that stops a control's tick"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a0fe7"
+kind = "site"
+name = "window messages the interface's handlers do not take go to the bindings (0x10071c10)"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a14d0"
+kind = "function"
+name = "top surface at (x, y) from the world's top down: landscape (mask 2), buildings (8), scenery (0x400), units (0x10) by flags; 0 when none"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a2a73"
+kind = "site"
+name = "briefing start: the driven unit's +0xa2 = 0, after its manual controller's slot 9"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a4da6"
+kind = "site"
+name = "ownership change: a tower taken by another clan at mode 6 is rolled back"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a4e19"
+kind = "site"
+name = "ownership change: the one-mode rollback for a tower taken at mode 6"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a5680"
+kind = "function"
+name = "set the level's +0xaf0 record"
+read = true
+doc = "docs/39-boarding/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e4bc4"
+kind = "datum"
+name = "20.0: how near the hero's target must be, across the ground, for Enter"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e61c4"
+kind = "datum"
+name = "table: the game menu's input listener's vtable"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e61ec"
+kind = "datum"
+name = "table: the game menu widget's vtable"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e621c"
+kind = "datum"
+name = "table: a game menu button's vtable"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e6244"
+kind = "datum"
+name = "table: a save slot widget's vtable"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e6274"
+kind = "datum"
+name = "table: the game menu's save page's vtable"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1010b620"
+kind = "datum"
+name = "identity matrix, copied under the matrix the hero is given on leaving"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1010c388"
+kind = "datum"
+name = "the commander's cursor mode the CState name switch (0x1005a5cc) reads; not the +0x20 stack's mode"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10025f2d"
+kind = "site"
+name = "the radar's walk down the world tree: recurses into an object's children"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10025f55"
+kind = "site"
+name = "world slot 3, the radar's sphere: takes the queue's root (slot 12) and walks down from it"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008a8a0"
+kind = "function"
+name = "CGameObject::DetachChild, the copy the landscape's IGameObject slot 5 runs"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008a913"
+kind = "site"
+name = "DetachChild, the landscape's copy: the parent told 3"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008a92e"
+kind = "site"
+name = "DetachChild, the landscape's copy: the child told 7"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009a5f0"
+kind = "datum"
+name = "object class to query mask, 1 << class"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10006260"
+kind = "function"
+name = "queue slot 28: a game message with a code and an object id sent to a player, or to all with -1"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10006274"
+kind = "site"
+name = "queue slot 28: refuses the sender's own player number"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000695d"
+kind = "site"
+name = "queue consumer: a game message's code above 0x3ee dispatched by subtraction"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10006974"
+kind = "site"
+name = "queue consumer, 0x3f2: a parentless object with that id attached under the queue's root"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100069c5"
+kind = "site"
+name = "queue consumer, 0x3f1: the object with that id detached from its parent"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10006c44"
+kind = "site"
+name = "queue takt: the game time word 0x10032a38 moved on"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10006c49"
+kind = "site"
+name = "queue takt: message 6 with 1 sent to every object of each player's registry table, by index"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10006d4f"
+kind = "site"
+name = "queue takt: the consumer, slot 8, run over every record posted or received"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10007774"
+kind = "site"
+name = "a type-9 packet handed to the network, for all players"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10008d50"
+kind = "function"
+name = "what game message 0x3ee calls"
+doc = "docs/39-boarding/evidence.md"
+read = false
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000fbb4"
+kind = "site"
+name = "row handler: the command triple prefilled from IControl property 0x20"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10011830"
+kind = "function"
+name = "stdClearKeyboard: PeekMessage-removes 0x100-0x108 and 0x200-0x209, clears the key state"
+read = true
+doc = "docs/39-boarding/evidence.md"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10013a3e"
+kind = "site"
+name = "stdCalculateGame: the queue's takt passed over while PauseGameTime holds a pause"
+doc = "docs/39-boarding/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x101554a8"
+kind = "datum"
+name = "the queue's registry, the table GetIGObject looks an id up in: 0xc7f8c bytes a player"
+doc = "docs/39-boarding/evidence.md"
+read = true

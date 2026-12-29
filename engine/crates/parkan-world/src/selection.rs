@@ -1,7 +1,7 @@
 //! What the commander works with in command mode: the player's units and buildings by kind,
 //! the selection, the order rows a selection is offered and the orders they give. The
-//! panel that shows them is `cockpit::commander`. See `docs/41-commander.md` and
-//! `docs/31-packages.md`, "The commander's menus".
+//! panel that shows them is `cockpit::commander`. See `docs/41-commander/` and
+//! `docs/31-packages/`, "The commander's menus".
 
 use std::path::Path;
 
@@ -217,7 +217,7 @@ impl Play {
             upgradable,
             first_class: first.map_or(0, |t| self.record_class(t)),
             lode_unfound: self.commander.lodes.iter().any(|l| !l.found),
-            // STAND-IN: docs/32-builder.md#building-a-building--read -- a builder's beam's
+            // STAND-IN: docs/32-builder/evidence.md#building-a-building -- a builder's beam's
             // life is not told apart: a live builder can build.
             can_build: first.is_some_and(|t| hq::within(self.units[t].type_word, BUILDERS)),
             buildable,
@@ -366,7 +366,7 @@ impl Play {
     /// no building of any clan stands strictly within 80 of it (`iron3d.dll:0x10081c10`,
     /// `0x10081cd1`; docs/32, "The plume"). It is started in time mode 2 (`0x10081e77`).
     ///
-    /// DEPARTURE: docs/32-builder.md#a-mine-must-stand-on-a-lode -- a lode not found shows none. The
+    /// DEPARTURE: docs/32-builder/evidence.md#a-mine-must-stand-on-a-lode -- a lode not found shows none. The
     /// game's own function never asks the found word (`+0xc`) and puts a plume on every lode as the
     /// mission loads, so the fire gives away what Search minerals is there to find; the player
     /// asked for it gone. Only Single.02 and four of the network maps have a lode that starts

@@ -1,5 +1,5 @@
-//! The sky at a moment: `docs/10-sky.md`, "The clock: sections in turn, and where it
-//! starts", "Events", and "The dome, the fog and the scene colour".
+//! The sky at a moment: `docs/10-sky/`, "The sky's clock", "Events", "The dome" and "The scene
+//! colour".
 //!
 //! A file's sections play one after another as one cycle, and the clock starts at the
 //! file's closing time. The atmosphere lerps the two keyframes of the current section
@@ -44,12 +44,12 @@ pub const CLOUD_FOG_END: f32 = DOME_RADIUS / 3.0;
 /// The cap carries **three** texture-coordinate sets, one a layer, and each is the same
 /// top-down planar projection of the vertex -- `(x / R, y / R)` -- times its own constant
 /// (`0x10078f2f`, `0x10078fa9`, `0x10079023`). The layer each belongs to is read from the
-/// vertex stream the draw names (`docs/10-sky.md`, "The three layers and their texture
+/// vertex stream the draw names (`docs/10-sky/`, "The three layers and their texture
 /// coordinates").
 pub const NEBULA_UV_SCALE: f32 = 1.0;
 pub const CLOUD_UV_SCALE: f32 = 3.0;
 /// The stars', which the nebula's own draw carries as its second texture on a device with
-/// render phase 4 (`Terrain.dll:0x100795e4`–`0x10079657`, `docs/10-sky.md`, "The stars ride
+/// render phase 4 (`Terrain.dll:0x100795e4`–`0x10079657`, `docs/10-sky/`, "The stars ride
 /// the nebula's draw").
 pub const STARS_UV_SCALE: f32 = 15.0;
 
@@ -59,7 +59,7 @@ pub const STARS_UV_SCALE: f32 = 15.0;
 /// times its reciprocal (`Terrain.dll:0x1007b96a`–`0x1007bbab`; the offsets `0x1007aba0`,
 /// `0x1007abe0`, `0x1007ac20`, their factors at `0x1009bf28`–`0x1009bf30`): the nebula
 /// slides along both of its coordinates once every five minutes, the stars along both every
-/// 100 s, and the clouds along their first alone every 50 s (`docs/10-sky.md`, "The layers
+/// 100 s, and the clouds along their first alone every 50 s (`docs/10-sky/`, "The layers
 /// drift").
 pub const NEBULA_DRIFT_MS: f64 = 300_000.0;
 pub const STARS_DRIFT_MS: f64 = 100_000.0;
@@ -73,7 +73,7 @@ pub fn layer_drift(clock_ms: f64, period_ms: f64) -> f32 {
 
 /// Where the sun and the moon stand **at the top of their arc**: `CSun`'s constant
 /// azimuth and tilt as a direction, `(sin A sin B, −cos A sin B, cos B)`
-/// (`docs/10-sky.md`, "Where the sun stands").
+/// (`docs/10-sky/`, "Where the sun stands").
 pub const SUN_DIRECTION: Vec3 = Vec3::new(0.5, 0.0, 0.866_025_4);
 pub const MOON_DIRECTION: Vec3 = Vec3::new(0.0, -0.766_044_4, 0.642_787_6);
 
@@ -96,7 +96,7 @@ pub const EXTENT_UP_FLOAT: usize = 1;
 /// The fourth float: the running weather's intensity.
 pub const WEATHER_FLOAT: usize = 3;
 
-/// What each `sky.wea` slot is, fixed across all 29 missions (`docs/10-sky.md`, "The
+/// What each `sky.wea` slot is, fixed across all 29 missions (`docs/10-sky/`, "The
 /// sibling `sky.wea` -- the slot index is the role").
 pub const SLOT_ROLES: [&str; 9] =
     ["nebula", "stars", "clouds", "sun", "moon", "flare", "flare2", "snow", "rain"];
@@ -104,7 +104,7 @@ pub const SLOT_ROLES: [&str; 9] =
 /// Seconds in the 24-hour clock a keyframe's stamp is scaled against.
 pub const CLOCK_DAY: u64 = 86_400;
 
-/// The flare is out once the body is this far off the view axis (`docs/10-sky.md`,
+/// The flare is out once the body is this far off the view axis (`docs/10-sky/`,
 /// "The lens flare").
 pub const FLARE_CONE_DEGREES: f32 = 15.0;
 /// The second gate ramps on the body's height between `cos 60°` and `cos 30°`; the
@@ -122,7 +122,7 @@ pub const FLARE_SCALE: f32 = 0.25;
 pub const FLARE_CUT: f32 = 0.1;
 
 /// One of the twelve sprites `CSun::RenderFlare` strings along the line from the body's
-/// place on screen through the centre of it (`docs/10-sky.md`, "The lens flare"). The four
+/// place on screen through the centre of it (`docs/10-sky/`, "The lens flare"). The four
 /// fields are four parallel tables in `Terrain.dll`'s data.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Ghost {
@@ -168,7 +168,7 @@ impl Position {
     }
 }
 
-/// The objects an event starts and stops (`docs/10-sky.md`, "The ten opcodes").
+/// The objects an event starts and stops (`docs/10-sky/`, "The ten opcodes").
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     Sun,
@@ -216,7 +216,7 @@ impl Body {
     }
 
     /// The `sky.wea` slot it draws with: the fourth field of the block `GetEvents` fills
-    /// from the one test against the literal `"sun"` (`docs/10-sky.md`, "Where the sun
+    /// from the one test against the literal `"sun"` (`docs/10-sky/`, "Where the sun
     /// stands"). 3 and 4 are `sun` and `moon` in [`SLOT_ROLES`], which is read out of the
     /// file quite separately -- the engine and the data agree without either deriving the
     /// index from the other.
@@ -228,7 +228,7 @@ impl Body {
     }
 
     /// Its azimuth and its tilt from the zenith, the two constants `GetEvents` picks by
-    /// the keyframe's name (`docs/10-sky.md`, "Where the sun stands").
+    /// the keyframe's name (`docs/10-sky/`, "Where the sun stands").
     pub fn angles(self) -> (f32, f32) {
         match self {
             Body::Sun => (90f32.to_radians(), 30f32.to_radians()),
@@ -507,7 +507,7 @@ pub struct Sky {
     /// (`0x1006ce00`, `0x1006cd81`, `0x1006cef8`).
     pub weather: f32,
     /// Slot 19 as it is, before the third float scales it: what rain and snow are coloured
-    /// from (docs/10-sky.md, "The weather").
+    /// from (docs/10-sky/, "The weather").
     pub weather_colour: Rgb,
 }
 
@@ -587,7 +587,7 @@ pub fn body_texture(atmosphere: &Atmosphere, body: Body) -> Option<&str> {
     atmosphere.textures.get(index).map(String::as_str).filter(|n| !n.is_empty())
 }
 
-/// The flare's first gate (`docs/10-sky.md`, "The lens flare"): out once `toward` is
+/// The flare's first gate (`docs/10-sky/`, "The lens flare"): out once `toward` is
 /// more than 15° off the view axis, linear in the cosine to full on it.
 pub fn flare_view_gate(view: Vec3, toward: Vec3) -> f32 {
     let cos = view.normalize_or_zero().dot(toward.normalize_or_zero());
@@ -611,7 +611,7 @@ pub const SUN_RAY_FROM: f32 = 0.5;
 /// body's travel (`0x1007dcca`-`0x1007dd8c`, `0x1007de64`).
 pub const SUN_RAY_OF_FAR: f32 = 0.5;
 
-/// The segment the sun's draw asks the world along (docs/10-sky.md, "The lens flare"): from
+/// The segment the sun's draw asks the world along (docs/10-sky/, "The lens flare"): from
 /// `eye` toward a body along the unit vector `toward`, through a camera whose far plane is
 /// `far` -- 500 long from a unit's own camera, whose far is 1000, and 350 from the outer, the
 /// command and the briefing cameras, whose far is 700.
@@ -620,7 +620,7 @@ pub fn sun_ray(eye: Vec3, toward: Vec3, far: f32) -> (Vec3, Vec3) {
 }
 
 /// The sun object's two directional lights' colours with the body at `toward`, seen along `view`
-/// (`docs/10-sky.md`, "What the sun does with its seven values"): the main light is
+/// (`docs/10-sky/`, "What the sun does with its seven values"): the main light is
 /// `lerp(c, 5c, gate1² × gate2 × slot 17's alpha)` of slot 19 × the third float
 /// (`0x1007ea14`), the second slot 21.
 pub fn sun_lights(sky: &Sky, toward: Vec3, view: Vec3) -> [Rgb; 2] {
@@ -1344,7 +1344,7 @@ mod tests {
 
     /// C01 M01's briefing at 73.5 s: the recording's nebula stands where the cap's coordinates
     /// put it with 0.258 added to both, the clock 77.4 s in -- 3.9 s of loading before the
-    /// camera's first frame -- and at 35 s with 0.130 (docs/10-sky.md, "The layers drift").
+    /// camera's first frame -- and at 35 s with 0.130 (docs/10-sky/, "The layers drift").
     #[test]
     fn the_layers_slide_a_tile_each_period_and_start_again() {
         assert_eq!(layer_drift(0.0, NEBULA_DRIFT_MS), 0.0);
@@ -1402,7 +1402,7 @@ mod tests {
         let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
         let dir = gamedir::resolve(&game, gamedir::MISSION_01).unwrap();
         let a = parkan_formats::sky::parse(&std::fs::read(dir.join("sky.ske")).unwrap(), "sky.ske").unwrap();
-        // docs/10-sky.md: 01:30 of a 900-second day is 56 s in; the sun is given 525 s from
+        // docs/10-sky/: 01:30 of a 900-second day is 56 s in; the sun is given 525 s from
         // 00:30 and the moon 300 from 15:30.
         assert_eq!(position(&a, 0.0), at_seconds(0, 56.0));
         let b = bodies(&a);
@@ -1436,7 +1436,7 @@ mod tests {
         let mut files = Vec::new();
         skies(&parkan_formats::gamedir::resolve(&game, "MISSIONS").unwrap(), &mut files);
         assert_eq!(files.len(), 29);
-        // docs/10-sky.md, "Where the clock starts": every start is inside the sun's window.
+        // docs/10-sky/, "Where the clock starts": every start is inside the sun's window.
         for f in &files {
             let a = parkan_formats::sky::parse(&std::fs::read(f).unwrap(), "sky.ske").unwrap();
             assert_eq!(bodies_up(&a, 0.0), vec![Body::Sun], "{}", f.display());

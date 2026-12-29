@@ -1,5 +1,5 @@
 //! The effects a mission plays: templates from `effects.rlb`, and instances on
-//! barrels, rounds and explosions. See `docs/11-effects.md`.
+//! barrels, rounds and explosions. See `docs/11-effects/`.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -231,7 +231,7 @@ impl Sight {
     /// ([`crate::terrain::Levels::choose`]); on all 11 maps with water a square's two cells hold
     /// a liquid face alike, 2240 squares of 2240. A square's level-0 cell is `cells[x × down +
     /// y]` and its level-1 cell that plus the square count, as all 7488 shipped squares lie
-    /// (docs/03-terrain.md, "When it draws").
+    /// (docs/03-terrain/, "When it draws").
     pub fn meets_liquid(&self, land: &parkan_formats::landmesh::LandMesh, chosen: &[u8]) -> bool {
         let down = self.grid.size[1];
         let squares = self.grid.size[0] * down;
@@ -290,7 +290,7 @@ impl Sight {
 
 /// The water's mirror as an effect's test meets it: under `REFLECTION_SHIFTED` the frame's first
 /// camera, and under `REFLECTION` the first after the sky's, so the one whose answer an instance
-/// keeps for the rest of its manager's tick (docs/03-terrain.md, "A sprite that goes without the
+/// keeps for the rest of its manager's tick (docs/03-terrain/, "A sprite that goes without the
 /// depth test").
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Mirror {
@@ -414,7 +414,7 @@ pub struct Fx {
     /// ([`Instance::update_after`]). The machines, the guns and the rounds go by it too
     /// ([`parkan_sim::clock::Uptime`]).
     ///
-    /// STAND-IN: docs/11-effects.md#the-clock-is-the-machines-uptime-in-a-single--read-measured-and-seen
+    /// STAND-IN: docs/11-effects/evidence/running.md#the-clock-is-the-machines-uptime-in-a-single
     /// -- 0, a machine just switched on, whose clock steps by 1 ms; `--uptime` asks for another's.
     #[serde(default)]
     pub uptime_ms: f64,
@@ -558,7 +558,7 @@ impl Fx {
         mode: Option<u32>,
     ) -> bool {
         let Some(effect) = self.template(name) else { return false };
-        // STAND-IN: docs/11-effects.md#the-generator--read-and-measured -- the game draws
+        // STAND-IN: docs/11-effects/evidence/particles.md#the-generator -- the game draws
         // from thirteen states shared by the whole of Effect.dll, seeded from the clock as
         // it loads, so what a particle gets depends on every draw every other effect in
         // the process has already made. Here the manager keeps one state of that same
@@ -933,7 +933,7 @@ impl Fx {
     /// ask the gate -- a light's five draws and header flag 1's on *t* -- which
     /// [`Fx::sprites_seen`] opens as it draws them.
     ///
-    /// STAND-IN: docs/11-effects.md#who-hands-a-manager-its-time--read-and-seen -- an effect
+    /// STAND-IN: docs/11-effects/evidence/running.md#who-hands-a-manager-its-time -- an effect
     /// that is not being drawn updates once 100 ms have passed since its last update
     /// (`Effect.dll:0x10003e5a`, `0x100081a7`); here the rest of it updates on every tick.
     pub fn tick(&mut self, now_ms: f64) {

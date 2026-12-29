@@ -1,0 +1,1985 @@
+# Every address of the game's code that docs/28-chassis/ cites.  Format: analysis/README.md.
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000143b"
+kind = "site"
+name = "SuperAI constructor: a store to its own +0xd4, not the countdown"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10003150"
+kind = "site"
+name = "agent load: from here on, its outer handed to CreateCollObject (0x1000337b)"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100036cb"
+kind = "site"
+name = "attach loop: every 0x4c-byte part entry in list order"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10003775"
+kind = "site"
+name = "attach: a part takes the smallest id no listed part has"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100038db"
+kind = "site"
+name = "part's objects.rlb tag == EXTO: merge its mesh and pass a node base; else only a component index"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100039d9"
+kind = "site"
+name = "internal part: component index = attach + the parent's first device index (interface 0x202 slot 17)"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10003b6f"
+kind = "site"
+name = "send 0x80000020 to the control system at +0x158: the part's three name pairs, part id +0xc0, base node +0xc4"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10005c90"
+kind = "function"
+name = "IAnimation slot 31: the node's extra turn (+0xf0) from one axis onto another; identity for a null vector"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10007039"
+kind = "site"
+name = "unit's attach: asks for its own IControl, interface 0xa, kept at +0x2c"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10008b70"
+kind = "site"
+name = "pose walk: the object's stale flag (+0x1fc) read at its start"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10009018"
+kind = "site"
+name = "pose walk: nothing to do while the object's +0x1fc and +0x1fd are both clear"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100090a5"
+kind = "site"
+name = "pose walk: the byte +0x113 read in the root's pass; set, the node's laid turn goes onto its matrix"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100091a6"
+kind = "site"
+name = "pose walk: the byte +0x113 read for a parented node; set, its laid turn goes onto its matrix"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100092b6"
+kind = "site"
+name = "pose walk: the byte +0x113 read in the third pass; set, the laid turn goes onto the matrix"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10009387"
+kind = "site"
+name = "pose walk: the object's two stale flags, +0x1fc and +0x1fd, cleared at its end"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000a6f9"
+kind = "site"
+name = "part's mesh merge: a call at +0x20 passing 1, its answer an index x 64, on no known IControl"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000a79d"
+kind = "site"
+name = "merge: a part's local node index is one past the loop's, skipping its node 0"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000cf31"
+kind = "site"
+name = "node visitor: a slot's sphere taken through the node's matrix (+0x20)"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000d424"
+kind = "site"
+name = "push-out: runs the pose walk before it reads a face"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000e205"
+kind = "site"
+name = "push-out visitor: a store to its own +0xd4, not the countdown"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100124d0"
+kind = "function"
+name = "node slot record: slot_index[node * 19 + variant * 5 + lod] (variant -1 = current), 68-byte record or 0"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10013645"
+kind = "site"
+name = "geometry slot 3: 0x20 added to the batch word it answers for a portal"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10013efe"
+kind = "site"
+name = "segment query: runs the pose walk before it reads a face"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10013ff1"
+kind = "site"
+name = "ground query: runs the pose walk before it reads a face"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10014cde"
+kind = "site"
+name = "agent's render: the tests an agent must pass to be drawn, and to have its countdown set"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10014dd9"
+kind = "site"
+name = "agent's render: the last of those tests; one that fails skips the draw and the countdown"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10015004"
+kind = "site"
+name = "agent's render: slot 8 of the camera it draws through, not of an IControl"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1001504a"
+kind = "site"
+name = "agent's render: calculation mode 0 through the unit's own view (level 4), 1 through any other camera"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100173f7"
+kind = "site"
+name = "agent constructor: its outer kept at +4, a building's CBuilding"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100036d5"
+kind = "site"
+name = "MBehaviour constructor: its own dword at +0xac, not the place set's latches"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10003701"
+kind = "site"
+name = "MBehaviour constructor: builds the member at +0xb8"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10003712"
+kind = "site"
+name = "MBehaviour constructor: builds the member at +0x220"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100037bc"
+kind = "site"
+name = "MBehaviour constructor: the class-29 list's latch (+0xad) set to 0"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10003900"
+kind = "site"
+name = "MBehaviour constructor: builds the member at +0x694, the behaviour's constants"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10005251"
+kind = "site"
+name = "unit takt: a call that stores in the member at +0xb8, not in the place set's latches"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10007403"
+kind = "site"
+name = "a list asked for its point i, slot 8, the answer read as three floats"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000792f"
+kind = "site"
+name = "a list asked for its point i, slot 8: one of three in a row"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000794f"
+kind = "site"
+name = "a list asked for its point i, slot 8: the second of three in a row"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000796f"
+kind = "site"
+name = "a list asked for its point i, slot 8: the third of three in a row"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000d4c4"
+kind = "site"
+name = "MBehaviour: its clan's SuperAI asked a relation, slot 8, for hostile"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000d554"
+kind = "site"
+name = "MBehaviour: its clan's SuperAI asked a relation, slot 8, for friendly"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100163eb"
+kind = "site"
+name = "behaviour constants' constructor: the constant at its +0xd4, 1.5"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10017ceb"
+kind = "site"
+name = "repair decision: calls the repair system's setter with 1, on"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10017d2d"
+kind = "site"
+name = "repair decision: calls the repair system's setter with 0, off"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10017fc8"
+kind = "site"
+name = "calls the camouflage setter with 1, on"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10017fcc"
+kind = "site"
+name = "calls the camouflage setter with 0, off"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001879c"
+kind = "site"
+name = "place set: finds the first class-25 item, for the list at the set's +0x5c"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100187c4"
+kind = "site"
+name = "place set: finds the next class-25 item"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100187e1"
+kind = "site"
+name = "place set: finds the first class-29 item, a tower's mast, for the list at the set's +0x70"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10018808"
+kind = "site"
+name = "place set: finds the next class-29 item"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10018869"
+kind = "site"
+name = "place set: finds the first class-15 item, for the list at the set's +0x98"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10018892"
+kind = "site"
+name = "place set: finds the next class-15 item"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001982b"
+kind = "site"
+name = "place set's first tick: every class-29 item sent word 1, open and stop, behind the latch +0xad"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001983f"
+kind = "site"
+name = "place set's first tick: the class-29 latch (+0xad) set to 1"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10019950"
+kind = "function"
+name = "place set: class-25 items to 0x20 or 0, latched at +0xac; no call, jump or pointer reaches it"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100199c8"
+kind = "site"
+name = "class-29 setter: its argument kept in the latch (+0xad)"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001cd40"
+kind = "function"
+name = "\"Trying to add Sub Item\": send the part (0x80000020), read back its id, recurse into its children with it"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001d8eb"
+kind = "site"
+name = "unit built: \"Chassis created\", then each child of the root added with parent id 0"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001f392"
+kind = "site"
+name = "constructor of MBehaviour's member at +0x220: that member's own +0xd4"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001f582"
+kind = "site"
+name = "the speed record a behaviour fills: its +0xd4"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024202"
+kind = "site"
+name = "fight module: asks the class-29 setter for 1, open, before it looks at a turret"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10034965"
+kind = "site"
+name = "task start: calls the repair system's setter with 0, off"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10035aa0"
+kind = "function"
+name = "clears a patrol task's own +0xac and leaves it the table 0x100596e8; not the place set's latches"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1003636b"
+kind = "site"
+name = "constructor of MBehaviour's member at +0xb8: that member's own +0xd4"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100596e8"
+kind = "datum"
+name = "vtable 0x10035aa0 leaves on its object"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10002ccd"
+kind = "site"
+name = "section-5 action interpreter: a frame built about one direction, on its own stack"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10002d49"
+kind = "site"
+name = "section-5 action interpreter: an effect's frame built from two directions, on its own stack"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10004710"
+kind = "function"
+name = "SetControlCalculationMode: starts the countdown that keeps a control stepping off the screen"
+read = true
+doc = "docs/28-chassis/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000471e"
+kind = "site"
+name = "SetControlCalculationMode: the switch on its mode, 0 to 6"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000472a"
+kind = "site"
+name = "SetControlCalculationMode, mode 0: countdown +0xd4 = 100"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000473c"
+kind = "site"
+name = "SetControlCalculationMode, mode 1: countdown +0xd0 = 100"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100047d0"
+kind = "function"
+name = "IControl slot 17, GetControlCalculationMode: 0 while +0xd4 runs, 1 while +0xd0 does, else 2"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10006ba0"
+kind = "function"
+name = "IControl slot 9, SetTargetObject by the stub table's order: takes three words and returns"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10006bf0"
+kind = "function"
+name = "control system constructor: entered through eight interfaces, at +0 to +0x14, +0x54 and +0xc0"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10006ccc"
+kind = "site"
+name = "control system constructor: countdown +0xd0 set to 0"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10006cd2"
+kind = "site"
+name = "control system constructor: countdown +0xd4 set to 0"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10007330"
+kind = "function"
+name = "derived control system constructor: calls 0x10006bf0, then sets tables of its own"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000789c"
+kind = "site"
+name = "after a part's .ctl loads (+0xc0 set), rebind every device (0x10021990)"
+doc = "docs/28-chassis/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10008b75"
+kind = "site"
+name = "loader: no first node (+0xc4 == -1) skips the part's node and .ndp tables"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10008c6a"
+kind = "site"
+name = "loader: a part (+0xc0 set) skips its first .ndp record, matching the model"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10008f98"
+kind = "site"
+name = "part loader: the 20-byte link of a section-2 channel built, its two control points rebased by the part's first"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10009045"
+kind = "site"
+name = "loader: component index -1 appends every section-4 record, else re-parses that one device"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10009081"
+kind = "site"
+name = "a loaded part's component nodes rebased into the agent's merged model"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000bd27"
+kind = "site"
+name = "machine tick: with the byte +0xe0 clear it only keeps the time"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000c275"
+kind = "site"
+name = "machine tick: plays every device each tick (0x1002dc50) only while countdown +0xd0 or +0xd4 is non-zero"
+read = true
+doc = "docs/28-chassis/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000c294"
+kind = "site"
+name = "machine tick: agent kind 10 skips the state loop and the time driver"
+read = true
+doc = "docs/28-chassis/"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000c737"
+kind = "site"
+name = "machine tick: the mesh played at the frame's own time, before the contacts are laid"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000c745"
+kind = "site"
+name = "machine tick: the component time driver 0x1002d260 at game time +0xe4"
+read = true
+doc = "docs/28-chassis/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000c854"
+kind = "site"
+name = "machine tick: counts +0xd0 down"
+read = true
+doc = "docs/28-chassis/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000fbac"
+kind = "site"
+name = "node mass += armour rating (armour struct +0xc) x node area (id 0xf)"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001181a"
+kind = "site"
+name = "node damage stage: a frame built about one direction, on its own stack"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012fb4"
+kind = "site"
+name = "hit queue: a slot-8 call on an ILifeSystem, asked for 0x16 just before"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10013178"
+kind = "site"
+name = "hit queue: a second slot-8 call on an ILifeSystem, asked for 0x16 just before"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10016000"
+kind = "function"
+name = "copies an aligned matrix into the frame its two callers hand it"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10017400"
+kind = "function"
+name = "control system, a method of its +0x10 table: meets the node table +0x55c as +0x54c"
+doc = "docs/28-chassis/evidence.md"
+read = false
+
+[[entry]]
+module = "Control.dll"
+at = "0x10017750"
+kind = "function"
+name = "control system, a method of its +0x10 table: meets the node table +0x55c as +0x54c"
+doc = "docs/28-chassis/evidence.md"
+read = false
+
+[[entry]]
+module = "Control.dll"
+at = "0x10019f56"
+kind = "site"
+name = "attach: a live contact record's key (+0x24) is its contact's control point"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001a072"
+kind = "site"
+name = "attach: the live contact record built on the frame, at +0x64"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001a3af"
+kind = "site"
+name = "state pass: a CONTACT_PLACE contact's carrier node marked with IAnimation node mask 0x10"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001aca7"
+kind = "site"
+name = "ground contact: the contact point (+0x34) found through its node"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001af44"
+kind = "site"
+name = "ground contact: a contact's ground point (+0xc), the contact point itself with no face under it"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001aff5"
+kind = "site"
+name = "ground contact: the first null vector for IAnimation slot 31, which leaves the node level"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001affa"
+kind = "site"
+name = "ground contact: the second null vector for IAnimation slot 31, which leaves the node level"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001b44b"
+kind = "site"
+name = "ground contact: while the state has bit 4, each contact's gap to its ground along the hull's up, into +0x54"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001f2a5"
+kind = "site"
+name = "collision object constructor: its outer kept at +8"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001f5e2"
+kind = "site"
+name = "collision object attach: asks its outer for interface 0x18, the face source"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10020800"
+kind = "function"
+name = "CICLS_SIMPLE (class 3 and every class without a case): the plain 0xa4-byte device; also: base component (item) constructor: vtable 0x1003c448, state 5, progress +0x94 = 0; type 24 arms are built so"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10020832"
+kind = "site"
+name = "item constructor: switch word +0x50 = 5, open and wrapping"
+read = true
+doc = "docs/28-chassis/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002089e"
+kind = "site"
+name = "item slot 15: a progress lower than the one it stands at sets the switch word to 2, close"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100208b0"
+kind = "function"
+name = "item slot 10: +0xa0 = the step's phase (t - start) x 1/length, at most 1"
+read = true
+doc = "docs/28-chassis/"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10020900"
+kind = "function"
+name = "simple device tick: bytes 1 and 2 of its flags pick sources weighted by record +0x24/+0x28, added to its value; byte 0 sets it; also: base component update (doors, pods): progress 0..1 at 0.45 x input by state bits, state word to 0 at the end"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002095a"
+kind = "site"
+name = "item update: the first step it runs runs the record's +0x10 section-5 group and sets +0x99"
+read = true
+doc = "docs/28-chassis/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100209ea"
+kind = "site"
+name = "item update: a non-zero flags byte 0 writes its source into the progress outright"
+read = true
+doc = "docs/28-chassis/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10020ae4"
+kind = "site"
+name = "item update: word bits 0xc = 8 bounce -- hold the progress at the end and swap the low bits 1 and 2"
+read = true
+doc = "docs/28-chassis/"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10020b63"
+kind = "site"
+name = "item update: word bits 0xc = 4 wrap the progress once into 0..1"
+read = true
+doc = "docs/28-chassis/"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10020bc1"
+kind = "site"
+name = "item update: what each channel is sent, chosen by the flags word's byte 0"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10020bf0"
+kind = "site"
+name = "item update: flags bit 31 makes a byte-0 channel a switch -- progress/span below the channel's initial value 0, else 1"
+read = true
+doc = "docs/28-chassis/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10020c25"
+kind = "site"
+name = "item update: byte 0 of 1 -- the channel's initial value plus a float from the machine's list +0xc4 (keyed +0x24, value +0x54) over the span; list not read"
+read = true
+doc = "docs/28-chassis/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10020d90"
+kind = "function"
+name = "simple device source by selector 2-14: spin, negated spin, lean / triple 6, velocity / top, speed / top; also: item value helper: value id low byte 2..14 from a table, otherwise the default"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002104c"
+kind = "site"
+name = "device source kind 3: machine velocity +0x1c8[axis] / the frame's third triple (+0x18)[axis], the authored top speed"
+read = true
+doc = "docs/28-chassis/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10021810"
+kind = "function"
+name = "item slot 12: 0.0 -- the offset the first channel adds, which a turret overrides with its strafe"
+read = true
+doc = "docs/28-chassis/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10021d50"
+kind = "function"
+name = "shared component parser: record pointer +0x48, state +0x50 unless -1, 16 values to +0x54, names, entries appended"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10021d93"
+kind = "site"
+name = "shared parser: the record's sixteen values copied over the device's (+0x54)"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10021df3"
+kind = "site"
+name = "shared parser: the record's entries appended to the device's list (+0x20)"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10021e49"
+kind = "site"
+name = "component parser: a channel link starts at -1, -1, -1 with its wrap byte +0x10 clear"
+read = true
+doc = "docs/28-chassis/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10021f00"
+kind = "site"
+name = "shared component parser: the slot's label copied onto the component (+0x30), which nothing found compares"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10022007"
+kind = "site"
+name = "a call at +0x20 with its object in ecx and two pointers to locals, so on no IControl"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100220b9"
+kind = "site"
+name = "component code: a device's sixteen values (+0x54) copied from its record"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10025479"
+kind = "site"
+name = "fight shield constructor: a block fill of its own fields that covers +0xd0 to +0xd7"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10025488"
+kind = "site"
+name = "fight shield constructor: a second block fill of its own fields that covers +0xd0 to +0xd7"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10027110"
+kind = "function"
+name = "a routine of the turret component's class: its +0xd4 is a table of the turret's own, not the countdown"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100297af"
+kind = "site"
+name = "gun slot 1: the sample round's 27 words copied to the gun's +0x9c"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a363"
+kind = "site"
+name = "a barrel's shot: calls the matrix builder 0x1002b0f0 with a frame on its own stack"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002b0f0"
+kind = "function"
+name = "matrix builder: writes into the frame its one caller, a barrel's shot, hands it"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002c31d"
+kind = "site"
+name = "component property set: a switch word (0x600) handed to the item's own slot 3"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002c4e4"
+kind = "site"
+name = "IDeviceManager slot 11: the six sector fills copied into the caller's buffer"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002d29e"
+kind = "site"
+name = "time driver: plays a device at t before starting its next step, so a finished step's end value"
+read = true
+doc = "docs/28-chassis/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002d2f4"
+kind = "site"
+name = "time driver: plays a device again after a step while countdown +0xd4 is set, then calls its slot 10"
+read = true
+doc = "docs/28-chassis/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002d4c2"
+kind = "site"
+name = "component factory: the class bounded by 29"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002d56e"
+kind = "site"
+name = "fight shield pointer +0x5cc overwritten by every class-9 record, so the last one loaded is the unit's"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002d599"
+kind = "site"
+name = "component factory: class 21, a building's deflector, built as the base item"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002d5a0"
+kind = "site"
+name = "factory: deflector pointer +0x5d0 overwritten by every class-21 record"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002d5b8"
+kind = "site"
+name = "component factory: class 8, the radar"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002d604"
+kind = "site"
+name = "factory: class-17 pointer +0x5d8 overwritten by every class-17 record"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002d63f"
+kind = "site"
+name = "component factory: class 26, a building's efficiency, built as the base item"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002d6ae"
+kind = "site"
+name = "component factory: class 5, the engine, built as the base item with vtable 0x1003cdf8"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002d70a"
+kind = "site"
+name = "component factory: where every case ends, the component appended to the controller's timed list (+0x5bc)"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002d7b6"
+kind = "site"
+name = "factory: every class-27 record refreshes the armour struct (+0x5b4), made on the first"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002d7fc"
+kind = "site"
+name = "armour struct +0xc = class-27 value 0, the rating; +4 value 1, +8 value 2; last class-27 part wins"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002d864"
+kind = "table"
+name = "byte table: a component's class to one of the factory's fourteen cases; class 29 takes the default, 13"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002d890"
+kind = "function"
+name = "re-parse device [index] from a part's record through its slot 7, keeping its node; class 27 refreshes the armour struct"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002d8ad"
+kind = "site"
+name = "re-parse: the device's slot 7 with the part's record and the node kept"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002dc50"
+kind = "function"
+name = "control system: play every device's channels at t (0x10021a30), then its slot 10"
+read = true
+doc = "docs/28-chassis/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002eadd"
+kind = "site"
+name = "interface 0x202 slot 10: the class bounded by 29"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002ecc0"
+kind = "function"
+name = "interface 0x202 slot 17: first device index whose +8 part id matches, -1 if none"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002fd80"
+kind = "function"
+name = "collision object QueryInterface: asks its outer, the object at +8"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10030a2f"
+kind = "site"
+name = "physical model takt: a matrix copied into its own +0x4c"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10032ded"
+kind = "function"
+name = "C runtime: operator new"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10032e00"
+kind = "function"
+name = "C runtime: memcpy"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10035ffd"
+kind = "function"
+name = "C runtime: a routine with block copies or fills of its own"
+doc = "docs/28-chassis/evidence.md"
+read = false
+
+[[entry]]
+module = "Control.dll"
+at = "0x100365e0"
+kind = "function"
+name = "C runtime: memset, called from the runtime alone"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10037900"
+kind = "function"
+name = "C runtime: memmove"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10038f0f"
+kind = "function"
+name = "C runtime: a routine with block copies or fills of its own"
+doc = "docs/28-chassis/evidence.md"
+read = false
+
+[[entry]]
+module = "Control.dll"
+at = "0x10039125"
+kind = "function"
+name = "C runtime: a routine with a block fill of its own"
+doc = "docs/28-chassis/evidence.md"
+read = false
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003914e"
+kind = "function"
+name = "C runtime: a routine with block copies or fills of its own"
+doc = "docs/28-chassis/evidence.md"
+read = false
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003a670"
+kind = "function"
+name = "the module's one string compare, called only on (archive, member) pairs in its resource caches"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003b188"
+kind = "datum"
+name = "float 1.0, much shared; the machine tick runs a millisecond or more after the last"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003b380"
+kind = "datum"
+name = "float 1e-9: the least item rate that moves"
+read = true
+doc = "docs/28-chassis/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003b600"
+kind = "datum"
+name = "control system's first table, slot 8: SetControlCalculationMode"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003b8ec"
+kind = "datum"
+name = "control system's second table, slot 8: SetControlCalculationMode"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003b934"
+kind = "datum"
+name = "float 100.0: an idle item step's ms"
+read = true
+doc = "docs/28-chassis/"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003c488"
+kind = "datum"
+name = "float 0.45: an item's progress step"
+read = true
+doc = "docs/28-chassis/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003c504"
+kind = "datum"
+name = "float 1000.0: step lengths in ms"
+read = true
+doc = "docs/28-chassis/"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003cdf8"
+kind = "datum"
+name = "vtable of the class-5 engine, slot 11 the base item's update 0x10020900"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003d2b8"
+kind = "datum"
+name = "control system's third table, slot 8: SetControlCalculationMode"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100486cc"
+kind = "datum"
+name = "six words the power tick zeroes"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x10009b0b"
+kind = "site"
+name = "type-5 effect's sprites: a store to their own +0xd4, not the countdown"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003606d"
+kind = "site"
+name = "flat-colour draw of an object: slot 8 with 0 on the camera, not on an IControl"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003944b"
+kind = "site"
+name = "clan record: its SuperAI asked a relation, slot 8, hostile"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003946b"
+kind = "site"
+name = "clan record: its SuperAI asked a relation, slot 8, neutral"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003948b"
+kind = "site"
+name = "clan record: its SuperAI asked a relation, slot 8, allied"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100466a3"
+kind = "site"
+name = "designer's row constructor: its own +0xd4, not the countdown"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10046e0b"
+kind = "site"
+name = "a designer panel: its own +0xd4, not the countdown"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10046ffb"
+kind = "site"
+name = "a second designer panel: its own +0xd4, not the countdown"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10048311"
+kind = "site"
+name = "constructor: the e_gun_ prefix"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10048b38"
+kind = "site"
+name = "constructor chassis page: r_t, r_l, r_m, r_b offered as a 1-4 grade rises"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10049126"
+kind = "site"
+name = "constructor: a name starting e_tur_ lists the catalogue by that prefix (0x1008a780)"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10049491"
+kind = "site"
+name = "a third designer panel: its own +0xd4, not the countdown"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060514"
+kind = "site"
+name = "calculation mode 5 on an IControl"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10061705"
+kind = "site"
+name = "Iron_3D.ini's RENDER_QUALITY: slot 8 with 1, of a receiver also handed 2 or 3"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100658e7"
+kind = "site"
+name = "a slot-8 call on the display, which answers its height, not on an IControl"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100658fd"
+kind = "site"
+name = "GUI server's fill, which takes the 1 and the 0x99000000 pushed before the height is asked"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10065d5f"
+kind = "site"
+name = "a call at +0x20 with the constant 1 for its object, so on no IControl"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100675da"
+kind = "site"
+name = "a call at +0x20 with the constant 0x1817 for its object, so on no IControl"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10074b4a"
+kind = "site"
+name = "unit record constructor: its own +0xd4, not the countdown"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10074e21"
+kind = "site"
+name = "unit record slot 3, its bind: its own +0xd4, not the countdown"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10074fc3"
+kind = "site"
+name = "unit record's frame block: its own +0xd4, not the countdown"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007575b"
+kind = "site"
+name = "unit record takt: its own +0xd4, not the countdown"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100760c2"
+kind = "site"
+name = "LEVEL_RATIO: a clan's SuperAI asked a relation, slot 8"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100760d0"
+kind = "site"
+name = "LEVEL_RATIO: a second clan's SuperAI asked a relation, slot 8"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10089b61"
+kind = "site"
+name = "research completion check: a call at +0x20 with 0x7da for its object, so on no IControl"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008a780"
+kind = "function"
+name = "constructor: collect the item list's entries whose names start with a prefix"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d8a7"
+kind = "site"
+name = "a second slot-8 call on the display, which answers its height, not on an IControl"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d8b9"
+kind = "site"
+name = "GUI server's fill, a second, which takes the 1 and the 0x99000000 pushed before the height is asked"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009e84c"
+kind = "site"
+name = "model view camera: calculation mode 4 on an IControl"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a261f"
+kind = "site"
+name = "mission load: slot 8 of the mission's data, not of an IControl"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a30ba"
+kind = "site"
+name = "save loader: slot 8 of the mission's data, not of an IControl"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100ae9aa"
+kind = "site"
+name = "C runtime's stream code: a call at +0x20 with its object in ecx"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100b2690"
+kind = "site"
+name = "C runtime's stream code: a second call at +0x20 with its object in ecx"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "MisLoad.dll"
+at = "0x10002c35"
+kind = "site"
+name = "research slot 30: refuses an item without TRF1 bit 4 (out of the tree)"
+doc = "docs/28-chassis/"
+read = true
+
+[[entry]]
+module = "MisLoad.dll"
+at = "0x100034b0"
+kind = "function"
+name = "research slot 48: save the items with TRF1 bit 2 (researched)"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "MisLoad.dll"
+at = "0x100035f0"
+kind = "function"
+name = "research slot 49: restore TRF1 bit 2 on the saved items"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10012aa1"
+kind = "site"
+name = "slot 8 of a file, just after SetFilePointer, not of an IControl"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x10007cc2"
+kind = "site"
+name = "resource manager: slot 8 with 0 on the file its slot 22 has just opened"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x100099e9"
+kind = "site"
+name = "resource manager: a second slot 8 with 0 on the file its slot 22 has just opened"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x10011a99"
+kind = "site"
+name = "sound server: slot 8 of a sound, not of an IControl"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x1002acbb"
+kind = "site"
+name = "C runtime's stream code: a call at +0x20 with its object in ecx"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x1002ea27"
+kind = "site"
+name = "C runtime's stream code: a second call at +0x20 with its object in ecx"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10011ba1"
+kind = "site"
+name = "building insertion: the third push of 29 in the install, a landscape query's, not a class"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001788d"
+kind = "site"
+name = "CLandscape constructor: a call at +0x20 passing 1, answer against -1 before 'Unable to open file'"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10019260"
+kind = "function"
+name = "IControl's stub table, slot 9: SetTargetObject, three words"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002037a"
+kind = "site"
+name = "landscape's face data: a store to its own +0xd4, not the countdown"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002bc96"
+kind = "site"
+name = "lighting helper: a call at +0x20 with the constant 1 for its object, so on no IControl"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002bd28"
+kind = "site"
+name = "lighting helper: a call at +0x20 with the constant 7 for its object, so on no IControl"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002c8fc"
+kind = "site"
+name = "a call at +0x20 with the constant 0 for its object, so on no IControl"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100336c2"
+kind = "site"
+name = "CShade: a store to its own +0xd4, not the countdown"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10055e89"
+kind = "site"
+name = "CBuilding constructor: the building itself given to LoadAgent as the agent's outer"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10055f4b"
+kind = "site"
+name = "CBuilding constructor: its agent asked for IControl, interface 0xa, kept at +0x28"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100581e0"
+kind = "site"
+name = "CBuilding init: node 0 always joins the exterior list"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10058334"
+kind = "site"
+name = "CBuilding init: the byte +0xc1, set when both cell lists are empty, which no building's are"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100586ea"
+kind = "site"
+name = "CBuilding: a store to its own word at +0xd4, beside its +0xc8"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10058e3f"
+kind = "site"
+name = "CBuilding::Render: calculation mode 0, the camera being one of the building's own"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10058e91"
+kind = "site"
+name = "CBuilding::Render: calculation mode 1, through any other camera"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10059ba8"
+kind = "site"
+name = "CBuilding::Render: slot 8 of the camera it draws through, not of an IControl"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005a6fc"
+kind = "site"
+name = "building's face walk: with both cell lists empty, the query would go to the mesh whole"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005a919"
+kind = "site"
+name = "building's face walk: every room whose box, grown by 1.0, and whose mesh hold the segment's start"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005ae07"
+kind = "site"
+name = "building's face walk: bit 8 taken out of the caller's filter, so that portals are struck"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005af69"
+kind = "site"
+name = "building's face walk: whether the caller's own filter takes portals"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005b012"
+kind = "site"
+name = "building's face walk: 'Eternal loop' after 200 portals"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005b017"
+kind = "site"
+name = "CBuilding::GetFirstIntersectedFace: its own name, in the panic"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005b04e"
+kind = "site"
+name = "building's face walk: the one mask, 8, it applies to a struck face's batch word"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005b053"
+kind = "site"
+name = "building's face walk: a struck face whose batch word carries 8, a portal's, is gone through"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005b164"
+kind = "site"
+name = "building's face walk: starts again from the point struck, in the node the portal names"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10066fc8"
+kind = "site"
+name = "a 240-byte .ske keyframe copied: its +0xd4"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007930b"
+kind = "site"
+name = "sky dome's geometry: a store to its own +0xd4, not the countdown"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009a390"
+kind = "datum"
+name = "IControl's stub table, slot 8: logs 'IControl::SetControlCalculationMode call'"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Wizard.dll"
+at = "0x10002d02"
+kind = "site"
+name = "Wizard's segment: a store to its own +0xd4, not the countdown"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10014ce0"
+kind = "function"
+name = "UNITS .dat tree reader (magic 0xf0f1, class word, root, children via 0x10015300); size class from the root name's size letter"
+doc = "docs/28-chassis/"
+read = true

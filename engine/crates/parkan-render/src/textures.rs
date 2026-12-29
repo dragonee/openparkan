@@ -3,7 +3,7 @@
 use parkan_world::textures::Texture;
 
 /// The format a texture's bytes are read in by everything the scene draws: as they are stored,
-/// which is how the game's device reads them (docs/10-sky.md, "The frame holds what the files
+/// which is how the game's device reads them (docs/10-sky/, "The frame holds what the files
 /// hold").
 pub const STORED_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 

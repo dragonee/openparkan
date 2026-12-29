@@ -1,6 +1,6 @@
 //! A factory building a bot: `M_Task_Construct`'s three budgets, time, ore and power, and
-//! the progress the factory screen shows. See `docs/23-economy.md`, "Construction", and
-//! `docs/36-factory.md`, "Production".
+//! the progress the factory screen shows. See `docs/23-economy/`, "Construction", and
+//! `docs/36-factory/`, "Production".
 
 use serde::{Deserialize, Serialize};
 

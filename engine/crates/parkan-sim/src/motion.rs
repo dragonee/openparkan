@@ -1,4 +1,4 @@
-//! How a machine's speed and heading change: `docs/24-motion.md`.
+//! How a machine's speed and heading change: `docs/24-motion/`.
 //!
 //! Velocity is in the machine's own frame, y forward, and a turn waits in a
 //! pending triple the attitude integrator pays out. Both integrators run once a
@@ -115,7 +115,7 @@ pub fn integrate_turn(pending: &mut [f32; 3], limits: &Limits, dt: f32) -> [f32;
     step
 }
 
-/// A step with no normalised turn pending (`0x10014a54`–`0x10014bff`, docs/30-turrets.md, "The
+/// A step with no normalised turn pending (`0x10014a54`–`0x10014bff`, docs/30-turrets/, "The
 /// hull follows the turret"). The pending triple goes back to rest. With the turret lock on,
 /// the spin's z becomes clamp(−(lead − 0.5) × 2π ÷ (live turn z × dt), ±0.7), replacing what
 /// the spin setter wrote. The hull turns by spin × live turn × dt, and with the lock the lead
@@ -265,7 +265,7 @@ pub struct Body {
     /// brake reads. The motion body sits at control `+0x1b4`, so this is **control
     /// `+0x348`** -- the vector a state with righting bits `0x30` stands the hull toward
     /// (`0x1000c439`). Its only writers are the body's constructor and the lift
-    /// (`0x10015e47`); docs/24-motion.md, "The hull leans and rights itself".
+    /// (`0x10015e47`); docs/24-motion/, "The hull leans and rights itself".
     pub ground_normal: Vec3,
     /// The hull's pitch and roll (`+0x21c`'s share taken each step): a positive pitch tips the
     /// nose down, a positive roll the top to the left.

@@ -1,6 +1,6 @@
 //! The cockpit HUD's art and the geometry it is drawn with: the pages
 //! `ui/game_resources.cfg` names, and sprites cut from them placed on the game's
-//! 640 × 480 layout. See `docs/35-hud.md`.
+//! 640 × 480 layout. See `docs/35-hud/`.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -34,7 +34,7 @@ pub struct Pages {
 
 impl Pages {
     /// The `textures` resource of `ui/game_resources.cfg`: each name an entry index of its
-    /// `library`, a `Texm` (docs/35-hud.md).
+    /// `library`, a `Texm` (docs/35-hud/).
     pub fn open(game: &Path) -> Result<Pages> {
         Pages::open_resources(game, GAME_RESOURCES, &["textures"])
     }
@@ -123,7 +123,7 @@ impl Piece {
 }
 
 /// The interface's named sprites: `ui/compaund.cfg`'s compound-control pieces and
-/// `ui/hq.cfg`'s, each a texture name, an offset, a size and a rotation (docs/35-hud.md).
+/// `ui/hq.cfg`'s, each a texture name, an offset, a size and a rotation (docs/35-hud/).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Skin {
     /// By lower-case name.
@@ -196,10 +196,10 @@ impl Pin {
 /// A screen the layout is drawn on.
 ///
 /// The game scales the layout by the screen's width over 640 across and its height over 480
-/// down (`services.dll:0x10004a80`, `0x10004a90`, docs/35-hud.md, "How the radar draws"), so
+/// down (`services.dll:0x10004a80`, `0x10004a90`, docs/35-hud/, "How the radar draws"), so
 /// on a screen of another shape the HUD stretches; `stretch` does so.
 ///
-/// DEPARTURE: docs/35-hud.md#how-the-radar-draws--read -- the game's screens were all the
+/// DEPARTURE: docs/35-hud/evidence/cockpit.md#how-the-radar-draws -- the game's screens were all the
 /// layout's shape. Without `stretch` the layout scales by the height alone, and each
 /// element keeps its pin to the screen's edges, so a wide window keeps the radar and the
 /// reticle round.

@@ -1,5 +1,5 @@
 //! `FXID` effects: a 60-byte header, then typed emitter blocks. See
-//! `docs/11-effects.md` and `openparkan/effects.py`.
+//! `docs/11-effects/` and `openparkan/effects.py`.
 
 use crate::cursor::{FormatError, u32_at};
 use crate::objects::{ResourceRef, fixed};
@@ -7,7 +7,7 @@ use crate::objects::{ResourceRef, fixed};
 pub const FXID_TAG: &str = "FXID";
 pub const HEADER_SIZE: usize = 60;
 
-/// Header flags (`docs/11-effects.md`, "How an effect runs").
+/// Header flags (`docs/11-effects/`, "How an effect runs").
 pub const FX_JITTER: u32 = 0x1;
 pub const FX_DELETE_AT_END: u32 = 0x2;
 pub const FX_RANDOM_OFFSET: u32 = 0x8;

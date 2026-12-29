@@ -1,20 +1,132 @@
 # Land.map — the navigation mesh
 
-Each map's `Land.map` is an NRes archive with a single member of type 12 named
-`ArealMap`. It holds a decomposition of the world into polygons, *areals*, the
-adjacency between them, and a uniform grid that indexes them for point lookup.
-Most areals are convex, but not all: 10,441 of 34,662 turn back by more than
-0.6° at some corner (*measured*).
+Every map has a second map under the one you see, and it is the one the AI finds
+its way by. It divides the whole ground into polygons, called **areals**, and says
+of each which areals lie across its edges and whether anything may walk there. It
+is why a warbot goes round a cliff or takes a bridge instead of driving straight at
+its target: a route is a chain of walkable areals.
 
-This is the pathfinding structure. It is also the first format here recovered
-by **disassembling `ArealMap.dll`** rather than by inference from data —
-see [09-method.md](09-method.md) for why, and what that changes.
+- Much of a map is not walkable. From map to map, between 3% and 53% of the ground
+  is.
+- Walkable ground is flat ground. The game never brakes a machine the AI drives on
+  a slope, so this marking is what keeps one off it.
+- A lake is an areal of its own.
+- Trees, stones and buildings are not in the file. The game cuts them out of the
+  areals as they are added.
 
-```
-uv run openparkan verify        # includes six ArealMap checks
-```
+How a route is planned over it is in [24-motion](24-motion/routes.md). The file is
+`Land.map`, one to a map. This page is its layout, what the game does with it as it
+loads, and how both are known.
+
+## What it looks like
+
+Areals are mostly triangles and quads. On SC_3 there are 292 triangles, 120 quads,
+46 pentagons, and a tail up to 14 vertices. Big polygons cover open ground, and the
+decomposition refines sharply along cliffs, the river canyon and the coastline: the
+shape of the terrain is visible in the mesh.
+
+Most areals are convex, but not all: 10,441 of 34,662 turn back by more than 0.6° at
+some corner (*measured*).
+
+## What an areal says about its ground
+
+### Where a walker may go
+
+Status: *read*, and *measured*.
+
+**The first flag word says it.** The areal map links an areal to its neighbours
+only when both set it, and a walker is refused a goal on one that does not; the
+engine's strings call the others *Non-Walkable*. Only 3% to 53% of a map's area is
+walkable. See [24-motion](24-motion/evidence/routes.md#the-global-path).
+
+**A walkable areal is flat ground** (*measured*). Of the level-0 land faces off water
+whose centre lies on an areal, across all 33 maps, 85 of 21700 on word 1 are tilted
+past 0.6 rad, the cone a mode-2 chassis brakes at, against 75804 of 150291 on word 0.
+The game never brakes a machine the AI drives, so this word is what keeps one off a
+slope ([24-motion](24-motion/evidence/ground.md#ground-and-slope)).
+
+### Lakes
+
+Status: *measured*.
+
+**A lake is its own areal.** Every areal whose third flag word has all of `0xF0` set
+covers only water and liquid-bed faces, and every other areal is ground apart from 12
+shore faces (at the level-0 faces whose centre lies in exactly one areal;
+`Areal.lake`). Tut_1 has 5 such areals among 378. See
+[24-motion](24-motion/evidence/ground.md#lakes-in-the-areal-map).
+
+## How areals are linked in the game
+
+### What is cut out of them
+
+Status: *read*.
+
+The things that stand on the map are *statics*: the trees, the stones, and **every
+building**. A building's behaviour hands its own id to `OnAddStatic`, slot 44, as it
+attaches (`Behavior.dll:0x10006078`), so a building cuts its `.bas` outer ring out of
+the areals and links its own exits in. An areal something is cut out of is *broken*,
+and what is left of it is a set of *sub-areals*.
+
+**A building destroyed keeps its ring cut for good** (*read* 2026-12-15). A filing
+takes a static off before it asks its contour, so only a building filed with none
+loses its hole. The contour, the behaviour's `+0x968`, is written by its constructor
+and its construction sphere's phases alone. The shell stays in the game queue, and an
+areal cut again asks it afresh and gets the same ring. See
+[24-motion](24-motion/evidence/routes.md#a-building-is-a-static-too) and
+[24-motion](24-motion/evidence/routes.md#who-relinks-a-hall-way).
+
+### An areal and a building's exits
+
+Status: *read*.
+
+**An areal links to a building's exits only when its links are made again with
+the building standing.** The pass that links an areal (`ArealMap.dll:0x10023240`)
+also links it to every building exit over it. It runs over every areal once, as the
+map loads, before any building is in the game. After that it runs only for the areals
+a static cuts, their walkable neighbours and the areals under its own hall-way
+vertices, as it is added or taken away. The exits' own links back to the ground are
+made at each of those adds and removes, for every building.
+
+Of 1075 exits the missions place, 1036 are linked.
+
+### A whole areal and a broken one
+
+Status: *read* 2026-12-20, and *measured*.
+
+**A whole areal links to a broken one only across an edge that holds one sub-areal**
+(`ArealMap.dll:0x100232fd`–`0x10023357`). The broken areal keeps a table of its own
+edges (`+0x78`, 20 bytes an edge) listing the sub-areal edges that lie on each. Where
+the twin of the whole areal's edge lists other than one, the link pass logs
+*"!!! Logical Error: Non-BrokenAreal's edge … is equal to BrokenEdge of BrokenAreal …"*
+and links nothing across it, though the sub-areals still link back.
+
+A footprint that cuts an edge in two straddles it and so breaks the areal on the other
+side too. *Measured* over the 28 missions with a hero: none of the 2400 edges from a
+whole walkable areal onto a broken one is cut so
+([24-motion](24-motion/evidence/routes.md#a-tree-or-a-stone-cuts-the-areals-it-stands-on)).
+
+### What a point resolves to
+
+Status: *read*, `ArealMap.dll:0x10024110`.
+
+| kind | the point is on |
+|---:|---|
+| 0 | no areal |
+| 1 | an unbroken areal |
+| 2 | a sub-areal of a broken one |
+| 9 | a hole in a broken one |
+| 10 | an inflated contour in a broken one |
+| 8 | the broken areal itself, and none of those |
+
+Only 1 and 2 are nodes of the walker's search, beside a hall way's exits (3) and
+vertices (6). A goal or a unit on 8, 9 or 10 has no way anywhere
+([24-motion](24-motion/evidence/driving.md#how-a-walk-joins-a-hall-way)).
 
 ## Layout
+
+Each map's `Land.map` is an [NRes](01-nres.md) archive with a single member of type 12
+named `ArealMap`. It holds the areals, the adjacency between them, and a uniform grid
+that indexes them for point lookup.
 
 ```
 areals × count                       count comes from the NRes directory entry,
@@ -44,120 +156,65 @@ One areal:
       B × { uint32 n; float32 n × [3] }   a sub-block: n points
 ```
 
-So an areal is `56 + V*20` bytes when B is zero — which is exactly the 196-byte
-stride visible in a hex dump of a 7-vertex areal, and the reason a fixed-stride
-guess almost worked and then fell apart.
+So an areal is `56 + V*20` bytes when B is zero: 196 for one of 7 vertices.
 
-### The sub-blocks are carried and never used — *read*
+**The areal count is not in the payload.** It lives in the NRes directory
+entry's element-count field at offset +4; see
+[01-nres.md](01-nres.md#things-worth-knowing).
+
+### The two words of an edge
+
+Status: *measured*.
+
+**The first is the areal across that edge**, or `-1` on the boundary of the mesh.
+
+**The second is the twin edge**: the index of this same edge in the neighbour's own
+list, so a path walker crossing it arrives knowing which edge it came in by. On
+**193418 of 193418** shared edges it names the edge in the neighbour that points
+straight back, and it is `-1` on all 4280 boundary edges.
+
+An areal has up to 285 edges. It is the same winged-edge link the land mesh keeps in
+face field 13, where it is packed into two bits because a triangle has three edges;
+see [03-terrain](03-terrain/).
+
+### The centre is the load's, not always the record's
+
+Status: *read*, and *measured*.
+
+The walker's search measures a whole areal from its centre. The record's centre lies
+within 0.07 m of its corners' mean on every areal, and on 1029 of the 34,662 that mean
+lies outside the areal, 274 of them walkable.
+
+The loader does not keep those. As it reads each areal it tests the record's centre
+against the areal's own outline (`ArealMap.dll:0x1001e30a`). Where it lies outside,
+the loader writes over it the first of up to 300 points drawn about it by the module's
+`rand()` that lies inside (`0x1001e317`–`0x1001e44b`); 18 slivers, 4 of them walkable,
+take none and keep the record's. Nothing seeds that `rand()`, so the draws begin at 1
+as the game starts
+([24-motion](24-motion/evidence/routes.md#which-points-a-sub-areal-keeps-and-where-its-centre-falls)).
+
+### The sub-blocks are carried and never used
+
+Status: *read*.
 
 The per-areal load (`ArealMap.dll:0x10007640`, called for each areal from the
 map loader at `0x1001e2cb`) copies nothing: it keeps pointers into the
 payload. Into the 120-byte areal it writes the record's address (`+4`), V
 (`+8`), the vertex pointer (`+0xc`), the edge pointer (`+0x10`) and the
-vertices' xy box (`+0x14`..`+0x20`). Then it moves the cursor past
-`(V + 3B) × 8` bytes of pairs and, for each sub-block, past `4 + n × 12` —
-which is the layout above — and keeps **no field for B**, no pointer to the
-three extra pairs and none to the points; the only count the areal holds is
-V. So a map could carry sub-blocks and the game would step over them and keep
-nothing of them; none ships any, so what an editor meant by them is not in
-the data either. That the kept record address is never used to reach `+0x34`
-again was searched within `ArealMap.dll` only.
+vertices' xy box (`+0x14`..`+0x20`).
 
-**A lake is its own areal.** Every areal whose third flag word has all of
-`0xF0` set covers only water and liquid-bed faces, and every other areal is
-ground apart from 12 shore faces (*measured* at the level-0 faces whose centre
-lies in exactly one areal; `Areal.lake`). Tut_1 has 5 such areals among
-378. What the low bits mean is not established; see
-[24-motion.md](24-motion.md#lakes-in-the-areal-map--measured).
+Then it moves the cursor past `(V + 3B) × 8` bytes of pairs and, for each sub-block,
+past `4 + n × 12`, which is the layout above. It keeps **no field for B**, no pointer to
+the three extra pairs and none to the points; the only count the areal holds is V. So a
+map could carry sub-blocks and the game would step over them and keep nothing of them.
+None ships any, so what an editor meant by them is not in the data either.
 
-**The first flag word says where a walker may go** (*read*). The areal map
-links an areal to its neighbours only when both set it, and a walker is
-refused a goal on one that does not; the engine's strings call the others
-*Non-Walkable*. Only 3% to 53% of a map's area is walkable. See
-[24-motion.md](24-motion.md#the-global-path--read-and-measured).
-
-**A whole areal links to a broken one only across an edge that holds one sub-areal**
-(*read* 2026-12-20, `ArealMap.dll:0x100232fd`–`0x10023357`). The broken areal keeps a
-table of its own edges (`+0x78`, 20 bytes an edge) listing the sub-areal edges that lie
-on each; where the twin of the whole areal's edge lists other than one, the link pass logs
-*"!!! Logical Error: Non-BrokenAreal's edge … is equal to BrokenEdge of BrokenAreal …"*
-and links nothing across it, though the sub-areals still link back. A footprint that cuts
-an edge in two straddles it and so breaks the areal on the other side too, and *measured*
-over the 28 missions with a hero, none of the 2400 edges from a whole walkable areal onto a
-broken one is cut so
-([24-motion.md](24-motion.md#a-tree-or-a-stone-cuts-the-areals-it-stands-on--read-and-measured)).
-
-**An areal links to a building's exits only when its links are made again with
-the building standing** (*read*). The pass that links an areal
-(`ArealMap.dll:0x10023240`) also links it to every building exit over it, and it
-runs over every areal once, as the map loads, before any building is in the
-game; after that only for the areals a static cuts, their walkable neighbours and
-the areals under its own hall-way vertices, as it is added or taken away. The
-exits' own links back to the ground are made at each of those adds and removes,
-for every building. ~~The statics are the trees and the stones.~~ **So is every
-building** (*read* 2026-12-13): its behaviour hands its own id to `OnAddStatic`,
-slot 44, as it attaches (`Behavior.dll:0x10006078`), so a building cuts its `.bas`
-outer ring out of the areals and links its own exits in. Of 1075 exits the
-missions place, 1036 are linked. **A building destroyed keeps its ring cut for good**
-(*read* 2026-12-15): a filing takes a static off before it asks its contour, so only a
-building filed with none loses its hole, and its contour, the behaviour's `+0x968`, is
-written by its constructor and its construction sphere's phases alone; its shell stays in
-the game queue, and an areal cut again asks it afresh and gets the same ring. See
-[24-motion.md](24-motion.md#a-building-is-a-static-too--read-and-measured) and
-[24-motion.md](24-motion.md#who-relinks-a-hall-way--read).
-
-**A walkable areal is flat ground** (*measured*). Of the level-0 land faces off water
-whose centre lies on an areal, across all 33 maps, 85 of 21700 on word 1 are tilted past
-0.6 rad, the cone a mode-2 chassis brakes at, against 75804 of 150291 on word 0. The game
-never brakes a machine the AI drives, so this word is what keeps one off a slope
-([24-motion.md](24-motion.md#ground-and-slope--read)).
-
-**A point resolves to one of six kinds** (*read*, `ArealMap.dll:0x10024110`): none (0), an
-unbroken areal (1), or, on a broken one, a sub-areal (2), a hole (9), an inflated contour (10),
-or else the broken areal itself (8). Only 1 and 2 are nodes of the walker's search, beside a
-hall way's exits (3) and vertices (6); a goal or a unit on 8, 9 or 10 has no way anywhere
-([24-motion.md](24-motion.md#how-a-walk-joins-a-hall-way--read-and-measured)).
-
-**The areal count is not in the payload.** It lives in the NRes directory
-entry's element-count field at offset +4 — see [01-nres.md](01-nres.md), which
-this discovery corrected.
-
-Edge field 0 is the index of the areal across that edge, or `-1` on the
-boundary of the mesh. **Field 1 is the twin edge** — the index of this same
-edge in the neighbour's own list — so a path walker crossing it arrives
-knowing which edge it came in by. On **193418 of 193418** shared edges it
-names the edge in the neighbour that points straight back, and it is `-1` on
-all 4280 boundary edges.
-
-It had been set aside because it "ranges beyond the areal count, so it is not
-a second areal reference". That was right and stopped one step short: it is an
-*edge* reference, and an areal has up to 285 of them. It is the same
-winged-edge link the land mesh keeps in face field 13, where it is packed into
-two bits because a triangle has three edges; see
-[03-terrain.md](03-terrain.md).
-
-## What it looks like
-
-Areals are mostly triangles and quads. On SC_3: 292 triangles, 120 quads, 46
-pentagons, and a tail up to 14 vertices. Big polygons cover open ground and the
-decomposition refines sharply along cliffs, the river canyon and the coastline
-— the shape of the terrain is visible in the mesh.
-
-### The centre is the load's, not always the record's — *read*, and *measured*
-
-The record's centre lies within 0.07 m of its corners' mean on every areal, and on 1029 of the
-34,662 that mean lies outside the areal, 274 of them walkable. The loader does not keep those: as
-it reads each areal it tests the record's centre against the areal's own outline
-(`ArealMap.dll:0x1001e30a`) and, where it lies outside, writes over it the first of up to 300
-points drawn about it by the module's `rand()` that lies inside (`0x1001e317`–`0x1001e44b`); 18
-slivers, 4 of them walkable, take none and keep the record's. Nothing seeds that `rand()`, so the
-draws begin at 1 as the game starts
-([24-motion.md](24-motion.md#which-points-a-sub-areal-keeps-and-where-its-centre-falls--read-and-measured)).
-The walker's search measures a whole areal from this centre.
+That the kept record address is never used to reach `+0x34` again was searched within
+`ArealMap.dll` only.
 
 ## Verified by
 
-Six checks in `uv run openparkan verify`, over all 33 maps:
+`uv run openparkan verify`, over all 33 maps:
 
 - **The payload is consumed exactly** — 33/33, 34662 areals. This is the same
   check the engine makes; it panics with *"SystemArealMap panic: Incorrect
@@ -185,6 +242,10 @@ liquid-bed faces**, with a dozen shore faces the only exception the other way.
 
 ## How the layout was found
 
+This was the first format here to be recovered by **disassembling `ArealMap.dll`**
+rather than by inference from data; see [09-method.md](09-method.md) for why, and what
+that changes.
+
 `ArealMap.dll` exports named functions, and `CreateSystemArealMap` calls a
 loader that panics with *"Failed Loading ArealMap"*. Inside it:
 
@@ -204,3 +265,9 @@ loader that panics with *"Failed Loading ArealMap"*. Inside it:
 
 The engine's own strings name the concepts: `Areals`, `cells`, `BrokenAreal`,
 `SubAreals`, `MigrationAreals`, and *"MHallWay panic: cannot load path graph"*.
+
+## What isn't known
+
+- **What the low bits of an areal's third flag word mean.** They hold a value from 1 to
+  29 on ground, and 0 or 2 on a lake.
+- **What an editor meant by the sub-blocks.** No shipped map has one.

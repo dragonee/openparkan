@@ -3,7 +3,7 @@
 //! Every colour here is the value the files hold. The game's device multiplies, adds and
 //! blends the values its textures and its frame store, with no decoding between, and so does
 //! this renderer: the scene is drawn into the frame read without sRGB decoding, from textures
-//! read the same way (docs/10-sky.md, "The frame holds what the files hold").
+//! read the same way (docs/10-sky/, "The frame holds what the files hold").
 
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec3, Vec4};
@@ -11,7 +11,7 @@ use glam::{Mat4, Vec3, Vec4};
 /// The scene colour before any sky has sent one: the shader component's state block, one for
 /// the whole game (`CID_SHADER` is `terrain.dll CreateShader`, a singleton), is built with
 /// (0.2, 0.2, 0.2) (`Terrain.dll:0x1004bbcd`), and only the sky's mask-`0x10` message changes
-/// it (docs/10-sky.md, "The scene colour is added to every material").
+/// it (docs/10-sky/, "The scene colour is a floor under every lit vertex").
 pub const SHADER_SCENE_COLOUR: [f32; 3] = [0.2; 3];
 
 /// A directional light.
@@ -127,7 +127,7 @@ impl PointBuffer {
 /// The lights and fog a frame is drawn with.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Lighting {
-    /// The sun object's two directional lights (`docs/10-sky.md`, "What the sun does
+    /// The sun object's two directional lights (`docs/10-sky/`, "What the sun does
     /// with its seven values").
     pub lights: [Light; 2],
     /// The floor under every lit colour (sky slot 20), as the file gives it: a vertex the
@@ -171,7 +171,7 @@ impl Lighting {
 
 impl Default for Lighting {
     /// A fixed light and no fog, for a world drawn without an atmosphere. Every mission
-    /// directory has a `sky.ske` (`docs/10-sky.md`), so this lights a scene only when
+    /// directory has a `sky.ske` (`docs/10-sky/`), so this lights a scene only when
     /// the file fails to load.
     fn default() -> Self {
         Self {

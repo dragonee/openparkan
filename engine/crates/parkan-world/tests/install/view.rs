@@ -45,7 +45,7 @@ fn the_heros_eye_looks_level_along_its_heading_and_pitches_with_the_turret() {
 
 /// The hero's sight stays on his heading through his stride. His body node yaws 10° each way over
 /// a run cycle, and the turret's torso node `B_Md`, which no channel plays, turns as far the other
-/// way on the same frames (docs/30, "Aiming and the camera"); its travel is cleared (docs/07).
+/// way on the same frames (docs/30, "The eye holds the heading"); its travel is cleared (docs/07).
 #[test]
 #[ignore = "needs the game install"]
 fn the_heros_eye_holds_his_heading_as_his_torso_turns_against_his_stride() {
@@ -198,7 +198,7 @@ fn mission_01s_cockpit_names_its_units_lists_its_guns_and_frames_its_target_as_r
     use parkan_world::progress::Sender;
     use parkan_world::text::GameFont;
 
-    // docs/35-hud.md: the pages by the textures resource, the two skin files' pieces.
+    // docs/35-hud/: the pages by the textures resource, the two skin files' pieces.
     let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
     let (mut play, m) = mission_01_play();
     let pages = Pages::open(&game).unwrap();
@@ -716,7 +716,7 @@ fn press_command(play: &mut parkan_world::play::Play, command: &str) {
 fn mission_01s_zoom_narrows_the_eye_to_0_2_in_eleven_updates_and_halves_the_mouse() {
     use parkan_formats::controls::CMD_JAMES_ZOOM_MODE;
 
-    // docs/30-turrets.md, "The zoom": 0.1 an update toward 0.2, the mouse at 0.5 while zoomed.
+    // docs/30-turrets/, "The zoom": 0.1 an update toward 0.2, the mouse at 0.5 while zoomed.
     let (mut play, _) = mission_01_play();
     let tick = |play: &mut parkan_world::play::Play| {
         play.tick(1000.0 / 60.0, [0.0; 2]);
@@ -753,7 +753,7 @@ fn mission_01s_outer_camera_stands_at_its_four_places_about_the_hero_and_goes_ba
     use parkan_formats::controls::{CMD_JAMES_OUTER_CAMERA, CMD_JAMES_ZOOM_MODE};
     use parkan_world::camera::PLACES;
 
-    // docs/30-turrets.md, "The outer camera".
+    // docs/30-turrets/, "The outer camera".
     let (mut play, _) = mission_01_play();
     let tick = |play: &mut parkan_world::play::Play, n: usize| {
         for _ in 0..n {
@@ -870,7 +870,7 @@ fn mission_01s_own_panel_keeps_the_running_hero_steady_in_its_view() {
     use parkan_world::hud::{Pages, Space};
     use parkan_world::text::GameFont;
 
-    // docs/35-hud.md, "The unit in the middle": the view's camera stands off the object as it is
+    // docs/35-hud/, "The unit in the middle": the view's camera stands off the object as it is
     // drawn, so the hero running holds still in it. Placed by each step's end, the camera jumps a
     // stride at a time.
     let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");

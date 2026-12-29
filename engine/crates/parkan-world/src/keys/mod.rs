@@ -1,5 +1,5 @@
 //! The commands the engine answers and the keys that run them, from the install's own files: the
-//! tables a unit is driven by and `addition.man` (docs/14-controls.md, "The bindings" and "The
+//! tables a unit is driven by and `addition.man` (docs/14-controls/, "The bindings" and "The
 //! table"), the engine's second keys beside them and the player's own over both ([`own`]).
 //! `CONTROLS.md` is the same list for a player.
 
@@ -48,7 +48,7 @@ pub struct Command {
 
 impl Command {
     /// The key held with its own: Alt for the commander's pages, which the game reads from the
-    /// window itself and has no file for (docs/40-command-mode.md, "Input").
+    /// window itself and has no file for (docs/40-command-mode/, "Input").
     fn modifier(&self) -> &'static str {
         if self.name.starts_with("OWN_PAGE_") { ALT } else { NO_MODIFIER }
     }
@@ -148,7 +148,7 @@ pub fn command(name: &str) -> Option<&'static Command> {
     COMMANDS.iter().find(|c| c.name == name)
 }
 
-/// The command a table's press row runs, by its trailing text (docs/14-controls.md, "The table").
+/// The command a table's press row runs, by its trailing text (docs/14-controls/, "The table").
 /// Three rows' text is not the command's name: a weapon's has a placeholder for its number, the
 /// camera's centre is told by axis and goes with the look key, and the turret lock's command is
 /// `Command.dsc`'s *Turret to center*, which `ui_bots.man` has on its key.
@@ -238,7 +238,7 @@ impl Keys {
     /// The keys of an install: what somebody has made them in the game, or else the engine's own
     /// list, with a second key for what a small keyboard lacks.
     ///
-    /// DEPARTURE: docs/14-controls.md#the-keys-the-engine-has -- the game's defaults walk with the
+    /// DEPARTURE: docs/14-controls/evidence.md#the-keys-the-engine-has -- the game's defaults walk with the
     /// arrows, and have the friend on F, the auto-driver on A and the repair on R. The list has
     /// the left hand on W, A, S and D beside them, which those three make room for, and has keys
     /// the game binds to nothing beside the keypad's and the quick save's. `--game-keys` plays

@@ -1,4 +1,4 @@
-<!-- Phase R research note R4: Animation playback. Where this note and docs/ disagree, docs/ wins: docs/24-motion.md#playing-a-state--read-and-measured -->
+<!-- Phase R research note R4: Animation playback. Where this note and docs/ disagree, docs/ wins: docs/24-motion/evidence/states.md#playing-a-state -->
 
 > **Superseded since this note was written:**
 >

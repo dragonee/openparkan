@@ -1,6 +1,6 @@
 //! A behaviour script run the way `ai.dll`'s interpreter runs it: the one each clan's
-//! SuperAI embeds. See `docs/15-behaviour.md`, "How a handler runs", "Blocks" and
-//! "The jumps", and `docs/34-progression.md` for when the engine runs which handler.
+//! SuperAI embeds. See `docs/15-behaviour/`, "How a handler runs", "Blocks" and
+//! "The jumps", and `docs/34-progression/` for when the engine runs which handler.
 //!
 //! The interpreter owns the script's variables, so they keep their values from one
 //! run to the next. A call reaches the engine through [`Host`]: function *n* of the
@@ -115,7 +115,7 @@ impl Var {
     /// `strtoul` with base 0, an `int` through `atol`, a float through `atof` and stored as four
     /// bytes, a `BOOL` from `TRUE` or `FALSE` (docs/15, "How a default becomes a value").
     ///
-    /// STAND-IN: docs/15-behaviour.md#how-a-default-becomes-a-value--read -- a `BOOL` whose
+    /// STAND-IN: docs/15-behaviour/evidence/scripts.md#how-a-default-becomes-a-value -- a `BOOL` whose
     /// text is neither `TRUE` nor `FALSE` is reported and left as the allocator gave its four
     /// bytes (`0x10013938`); here it is 0. No shipped declaration is a `BOOL`.
     pub fn declared(ty: Type, default: &str) -> Var {
@@ -427,7 +427,7 @@ fn token(b: &[u8], mut i: usize) -> (&[u8], usize) {
 /// its own (`0x100154c4`-`0x100155f8`). What is left goes to the output at the end, an unclosed
 /// `(` passed over by the evaluator.
 ///
-/// STAND-IN: docs/15-behaviour.md#the-parser-a-shunting-yard-and-four-functions--read -- a
+/// STAND-IN: docs/15-behaviour/evidence/scripts.md#the-parser-a-shunting-yard-and-four-functions -- a
 /// formula the parse refuses, or one whose postfix leaves the evaluator short of an operand or
 /// with other than one value, is refused here, where the game's value is memory it never
 /// wrote (`0x10015d1e`, `0x10016025`, `0x1001235f`). A name is matched as written.
@@ -709,7 +709,7 @@ impl Interpreter {
 
     /// Run handler `handler` (`0x10011f10`) and every handler its switches pass to.
     ///
-    /// STAND-IN: docs/15-behaviour.md#how-a-handler-runs -- a node naming a variable,
+    /// STAND-IN: docs/15-behaviour/evidence/functions.md#how-a-handler-runs -- a node naming a variable,
     /// operand, formula or handler that does not exist has the executor read past its
     /// tables; here such a node does nothing, and a switch to no handler stops the run.
     pub fn run(&mut self, handler: usize, host: &mut dyn Host) {

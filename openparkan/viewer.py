@@ -447,7 +447,7 @@ class ModelLibrary:
     parent's mesh it bolts onto, so a robot is built by composing chassis,
     turret and guns down that tree; the internal systems and ammunition are
     modelled but never visible from outside, so they are skipped.  See
-    docs/07-objects.md.
+    docs/07-objects/.
     """
 
     MAX_INDIRECTION = 3
@@ -559,7 +559,7 @@ class ModelLibrary:
                     # position alone; it differs only on the 106 whose socket
                     # says something the part does not, and those are the
                     # turrets that hang under a flying chassis.  See
-                    # docs/07-objects.md.
+                    # docs/07-objects/.
                     socket = host.world_pose(component.attach_node)
                     mount = objmesh.compose(socket, objmesh.invert(part.root_pose()))
                     pose = objmesh.compose(pose, mount)
@@ -605,7 +605,7 @@ class ModelLibrary:
                 baked = self.textures.lightmap(wear_record.lightmaps[0])
             # Vertices are authored in their own node's frame; without the
             # node poses applied a multi-part model draws every part piled on
-            # the origin.  See docs/07-objects.md.
+            # the origin.  See docs/07-objects/.
             positions = m.posed_positions()
             wear = m.texture_names
 
@@ -657,10 +657,9 @@ class ModelLibrary:
             # within a median 0.000 to 0.011 of the model's size -- and the
             # chain runs 137445, 34843, 14033 and 5039 triangles, so a distant
             # object costs a quarter, a tenth or a twenty-fifth of a near one.
-            # Every node is drawn except its collision hulls: a building's tall
-            # structure lives in its i* nodes, so filtering those out leaves it
-            # far too short, but a CP_* hull is a crude oversized box the
-            # engine only tests against.
+            # Every node is drawn, a building's rooms with its outside, except
+            # its cockpit: a CP_* node is what the unit's own view draws, and
+            # no other.
             for lod in range(objmesh.LOD_COUNT):
                 wanted: list[int] = []
                 # Which batches belong to a node the file marks internal.  21
@@ -740,7 +739,7 @@ class ModelLibrary:
         # No vertical fudge: a model's own z = 0 is its ground contact point.
         # Over 864 shipped placements a building's origin lands within a
         # median 0.00 of the terrain height under it, and a unit's lowest
-        # exterior vertex within 0.08 -- see docs/07-objects.md.  This only
+        # exterior vertex within 0.08 -- see docs/07-objects/.  This only
         # reads that way once node poses are applied; before that a building's
         # parts pile up on the origin and it looks half-buried.
         centre = ((lox + hix) / 2, (loz + hiz) / 2, -(loy + hiy) / 2)
@@ -845,7 +844,7 @@ class ModelLibrary:
 
 #: Slots of a sky keyframe the viewer draws with: the dome's apex, the
 #: horizon looking along +y (the fog colour that way), and the sun's colour.
-#: See docs/10-sky.md.
+#: See docs/10-sky/.
 SKY_ZENITH_SLOT = sky.APEX_SLOT
 SKY_HORIZON_SLOT = sky.HORIZON_SLOTS[0]
 SKY_SUN_SLOT = sky.SUN_LIGHT_SLOT
@@ -922,10 +921,10 @@ def build_sky_payload(folder: Path, resolver: TextureResolver | None = None) -> 
     index = {id(k): i for i, k in enumerate(frames)}
 
     # Each keyframe carries an event opcode: a body, rain, snow or lightning
-    # starts on one keyframe and stops on a later one.  Rain and snow are
-    # drawn; lightning only named.  No section has the sun and the moon up at
+    # starts on one keyframe and stops on a later one.  Only rain is
+    # drawn; snow and lightning are named.  No section has the sun and the moon up at
     # once, which is what makes two fixed positions a quarter turn apart a
-    # coherent thing for the engine to do.  See docs/10-sky.md.
+    # coherent thing for the engine to do.  See docs/10-sky/.
     weather = [""] * len(frames)
     up: list[list[str]] = [[] for _ in frames]
     for kind, start, stop in atmosphere.windows(0):

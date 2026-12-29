@@ -1,7 +1,7 @@
 //! The cockpit HUD as `iron3d.dll` draws it on its 640 × 480 layout: the weapons list at the
 //! top right, the message box at the top, and the target and own-unit panels in the bottom
 //! corners. Each frame gives the HUD's art as painter batches, its `GAME_FONT` text, and the
-//! views of units its panels hold. See `docs/35-hud.md`.
+//! views of units its panels hold. See `docs/35-hud/`.
 
 pub mod commander;
 pub mod designer;

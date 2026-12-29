@@ -1,4 +1,4 @@
-//! Effects as they run: `docs/11-effects.md`, "How an effect runs" and "Bolts,
+//! Effects as they run: `docs/11-effects/`, "How an effect runs" and "Bolts,
 //! streams and fades", and `engine/design/r5-effects.md`.
 //!
 //! An instance places a template on a frame and keeps its clock; effect time
@@ -30,7 +30,7 @@ pub const FX_NO_FOG: u32 = 0x2000;
 pub const FX_TARGET_POINT: u32 = 0x1000;
 
 /// Where an effect sits: an origin and three axes whose lengths carry a size, as
-/// a control point's vector does (`docs/07-objects.md`, "CTPT").
+/// a control point's vector does (`docs/07-objects/`, "CTPT").
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Frame {
     pub origin: Vec3,
@@ -1376,7 +1376,7 @@ fn progress(e: &Emitter, t: f32) -> Option<f32> {
 /// draws 0. The module seeds thirteen copies of it from `ngiGetClocks` as it loads, one
 /// per translation unit (`0x10002660` and its twelve twins), and every manager, template
 /// and instance in the process shares them — so a draw cannot be reproduced from an
-/// instance's own state. See `docs/11-effects.md`, "The generator".
+/// instance's own state. See `docs/11-effects/`, "The generator".
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Rng {
     lo: u16,
@@ -1629,7 +1629,7 @@ impl Instance {
     /// machine's uptime, in a single"): after a day it goes by 16 ms and now and then 24 at sixty
     /// passes a second, so a pass falls on the very step a particle is due on far oftener.
     ///
-    /// STAND-IN: docs/11-effects.md#the-clock-is-the-machines-uptime-in-a-single--read-measured-and-seen
+    /// STAND-IN: docs/11-effects/evidence/running.md#the-clock-is-the-machines-uptime-in-a-single
     /// -- the game reads *t*, the ages and the draw off the same single, so everything an effect moves
     /// hops with it; here those go on the play's own clock, and only a stream's stamps are on this one.
     pub fn update_after(&mut self, uptime_ms: f64, now_ms: f64) {
@@ -1795,7 +1795,7 @@ impl Instance {
     /// pass updates on every pass** (docs/11, "Who hands a manager its time"). A draw that a
     /// header's `0x800` turns away without the pass sets nothing (`0x10007d44`).
     ///
-    /// STAND-IN: docs/11-effects.md#who-hands-a-manager-its-time--read-and-seen -- the game's
+    /// STAND-IN: docs/11-effects/evidence/running.md#who-hands-a-manager-its-time -- the game's
     /// draw sets the flag too where it is handed no pass but the eye stands inside its sounds'
     /// sphere, each playing sound's place out to its far distance (`0x10007dd0`–`0x10007de5`,
     /// written at `Effect.dll:0x1001314a`–`0x10013157`); the caller here asks only the pass and
@@ -1840,7 +1840,7 @@ impl Instance {
     /// gate next opens. A pass here is a tick, 1/60 s; the game's is a drawn frame, which
     /// nothing caps.
     ///
-    /// STAND-IN: docs/11-effects.md#the-generator--read-and-measured -- the game draws the
+    /// STAND-IN: docs/11-effects/evidence/particles.md#the-generator -- the game draws the
     /// alpha, blue, green and range from the light emitters' module-wide state `0x10024c80`
     /// and the red through the wrapper `0x10002680`, whose state `0x10023688` the bursts'
     /// spawns share; here all five come from the instance's own state for its lights.
@@ -2337,7 +2337,7 @@ impl Instance {
     /// +28 − +24) (`0x10002944`–`0x100299be`) and the draw hands the channel the progress
     /// (`0x10002fb4`). So +24 and +28 are the width at the window's ends, not at the beam's.
     ///
-    /// STAND-IN: docs/11-effects.md#bolts-streams-and-fades--read-and-measured -- its texture
+    /// STAND-IN: docs/11-effects/evidence/beams.md#bolts -- its texture
     /// repeats every +32 along the line (`0x10002e79`); here each sprite spans its cell once.
     fn bolt(&self, e: &Emitter, p: f32, age_ms: f32, seconds: f32, out: &mut Vec<Sprite>) {
         let line = self.frame.origin - self.start_point;
@@ -2399,7 +2399,7 @@ impl Instance {
     /// The first draw of one finds the place its constructor left, (0, 0, 0) of the world
     /// (`0x100092eb`–`0x100092f1`), and points it away from there for that one frame.
     ///
-    /// STAND-IN: docs/11-effects.md#how-a-bursts-particle-is-turned--read-measured-and-seen -- one
+    /// STAND-IN: docs/11-effects/evidence/particles.md#how-a-bursts-particle-is-turned -- one
     /// drawn twice at one time, by the water's mirror and then the scene, has gone nowhere between
     /// the two and in the game points along what rounding leaves, or is not drawn; here it keeps
     /// the way it went since the frame before.

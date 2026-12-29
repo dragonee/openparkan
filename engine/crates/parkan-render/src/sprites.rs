@@ -32,7 +32,7 @@ pub struct Quad {
     pub corners: [Vec3; 4],
     pub alpha: f32,
     /// Drawn over the scene, with the depth test off (effect draw flag 1,
-    /// `docs/11-effects.md`, "Bit 8 and the tested point").
+    /// `docs/11-effects/`, "Bit 8 and the tested point").
     pub overlay: bool,
     /// Each corner's (u, v) across the look's cell, where the quad is a piece of a larger
     /// shape; `None` spans the cell.
@@ -238,7 +238,7 @@ pub fn framed(centre: Vec3, axes: [Vec3; 3], eye: Vec3) -> [Vec3; 4] {
 }
 
 /// A stretched quad's corners reordered so the texture's u runs along its length and v
-/// across it, as a bolt's sprites take theirs (`docs/11-effects.md`, "Bolts, streams and fades").
+/// across it, as a bolt's sprites take theirs (`docs/11-effects/`, "Bolts, streams and fades").
 pub fn lengthwise(corners: [Vec3; 4]) -> [Vec3; 4] {
     [corners[0], corners[3], corners[2], corners[1]]
 }
@@ -333,7 +333,7 @@ const CAMERA_FLOATS: usize = 32;
 pub enum Through {
     Scene = 0,
     /// The mirror's under `REFLECTION`, whose sprites go into the frame before the liquid's tenth
-    /// (docs/03-terrain.md, "What the mirror draws").
+    /// (docs/03-terrain/, "What the mirror draws").
     Mirror = 1,
 }
 
@@ -429,7 +429,7 @@ impl SpriteRenderer {
         });
         // Every blend mode twice: depth-tested, then over the scene with the depth test off.
         // Neither writes depth; the sprites bit 8 draws carry `ZWRITEENABLE` off too
-        // (docs/11-effects.md, "Bit 8 and the tested point").
+        // (docs/11-effects/, "Bit 8 and the tested point").
         let pipelines = (0..6u8)
             .flat_map(|mode| [(mode, false), (mode, true)])
             .map(|(mode, overlay)| {

@@ -1,6 +1,6 @@
 //! The walker (`MWalker`): the places a walk passes, cut a few at a time into the timed points
 //! its unit's Wizard follows, and the hall-way vertex the unit counts itself at. See
-//! `docs/24-motion.md`, "How the AI drives a machine", "A leg's time" and "The trajectory through
+//! `docs/24-motion/`, "How the AI drives a machine", "A leg's time" and "The trajectory through
 //! a building".
 
 use std::collections::VecDeque;

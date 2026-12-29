@@ -1,4 +1,4 @@
-//! The ground under a machine: `docs/24-motion.md`, "Finding the ground".
+//! The ground under a machine: `docs/24-motion/`, "Finding the ground".
 //!
 //! The faces a unit stands on are level 0 of the map's `Land.msh`, less the water
 //! surface, which is a class of its own; under a lake the ground is the bed. The
@@ -334,7 +334,7 @@ impl Ground {
         }
     }
 
-    /// The height the map gives its water (`Terrain.dll:0x10019180`, `ITerrain` slot 11, docs/35-hud.md,
+    /// The height the map gives its water (`Terrain.dll:0x10019180`, `ITerrain` slot 11, docs/35-hud/,
     /// "The altitude"): the z of the first vertex of the first face whose surface is water, or
     /// −1 on a map with none.
     pub fn water_level(&self) -> f32 {

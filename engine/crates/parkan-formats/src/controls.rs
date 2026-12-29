@@ -1,7 +1,7 @@
 //! An input table (`.tbl`): what a key or mouse event sends, and where.
 //!
 //! Plain text, one row of eleven whitespace-separated fields and a `//` note.
-//! See `docs/14-controls.md` and `openparkan/controls.py`.
+//! See `docs/14-controls/` and `openparkan/controls.py`.
 
 use std::path::Path;
 
@@ -198,7 +198,7 @@ pub fn load(path: &Path) -> Result<Vec<Action>, FormatError> {
 }
 
 /// The key bindings `iron3d.dll` looks the game's commands up in during play: group 3 of the
-/// four it loads, `addition.man` (docs/40-command-mode.md, "Input").
+/// four it loads, `addition.man` (docs/40-command-mode/, "Input").
 pub const GAME_BINDINGS: &str = "addition.man";
 /// `iron3d.dll`'s commands the player's target and the hero's Enter answer to
 /// (`openparkan/controls.py`'s `CMD_GAME`).
@@ -246,7 +246,7 @@ pub struct Binding {
 }
 
 /// `BuildDat.lst`: the schemes a builder builds by, each a building Type's upgrade ladder
-/// (docs/14-controls.md, "`BuildDat.lst`").
+/// (docs/14-controls/, "`BuildDat.lst`").
 pub const BUILD_SCHEMES: &str = "BuildDat.lst";
 
 /// One scheme: its name and its `.dat` paths, the first the one a builder builds.

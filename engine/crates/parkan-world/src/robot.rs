@@ -3,7 +3,7 @@
 //!
 //! The chassis's controller drives a [`Walker`], and the turret's controller and control
 //! points give its channels, its guns and, where it has one, its camera. See
-//! `docs/24-motion.md`, `docs/29-weapons.md` and `docs/30-turrets.md`.
+//! `docs/24-motion/`, `docs/29-weapons/` and `docs/30-turrets/`.
 
 use std::rc::Rc;
 
@@ -518,7 +518,7 @@ pub struct Robot {
     pub ground_damage: GroundDamage,
     /// The parts that move by themselves: the chassis controller's generic devices and
     /// radars, which pose chassis nodes, and the turret's, which drive its channels
-    /// (docs/28-chassis.md, "What a device's value turns").
+    /// (docs/28-chassis/, "What a device's value turns").
     pub chassis_devices: Vec<Item>,
     pub turret_devices: Vec<Item>,
     /// What sets its live limits.
@@ -731,7 +731,7 @@ pub fn chassis_size(record: &str) -> u8 {
     }
 }
 
-/// What a unit is and carries, as the HUD shows it (docs/35-hud.md, "The target panel and the
+/// What a unit is and carries, as the HUD shows it (docs/35-hud/, "The target panel and the
 /// player's own unit").
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Designation {
@@ -946,7 +946,7 @@ impl Robot {
         }
 
         // Only one radar counts: a fitted radar part takes over the turret's radar slot
-        // (docs/25-sensors.md, "A scan is a sphere, a falloff and three tests").
+        // (docs/25-sensors/, "A scan is a sphere, a falloff and three tests").
         let mut radar = None;
         for record in assembly.records(&placed.path) {
             let Some(c) = controller(assembly, &record).ok().flatten() else { continue };
@@ -1128,7 +1128,7 @@ impl Robot {
                 let c = &fitted(p, i, c);
                 let mut gun = Gun::new(i, c, &ctl.channels);
                 let kind = self.fit(&mut gun, c, battle, assembly);
-                // STAND-IN: docs/29-weapons.md#a-gun-is-ready-once-its-arm-is-out--read-and-measured
+                // STAND-IN: docs/29-weapons/evidence/firing.md#a-gun-is-ready-once-its-arm-is-out
                 // -- a gun fitted as a part is not given a mount here, so it keeps the 1 its
                 // constructor sets (`Control.dll:0x100295b3`), which is what a gun with no
                 // follower keeps for good; its barrels' recoil is not played. In the game a
@@ -1431,7 +1431,7 @@ impl Robot {
     ///
     /// A tracked chassis's belt is the only thing that carries it. The channel spans no
     /// frames and its device is the skid-steering one, so the value runs with the track's
-    /// own speed and holds where it is while the unit stands (docs/28-chassis.md, "The belt
+    /// own speed and holds where it is while the unit stands (docs/28-chassis/, "The belt
     /// is a material a channel plays").
     pub fn material_phase(&self, part: usize, node: usize) -> Option<f32> {
         let devices = if part == self.chassis_part {
@@ -1607,7 +1607,7 @@ impl Robot {
     /// (`Ngi32.dll:0x100246b0`, `0x1001bd10`, `0x1001fdd0`, `0x1001d7b0`, `0x1001d7f0`): the
     /// angle is the acos of a zero dot, π/2, and positive, the cross being nothing. So its yaw
     /// is asked 0.5708 of a turn whatever the point, on a channel that poses nothing
-    /// (docs/34-progression.md, "How its gun aims").
+    /// (docs/34-progression/, "How its gun aims").
     pub fn aim_at(&mut self, point: Vec3) {
         self.rig.tracing = true;
         let (Some(yc), Some(pc)) = (self.rig.yaw, self.rig.pitch) else { return };
@@ -1638,7 +1638,7 @@ impl Robot {
     /// `CONTACT_PLACE` contact carries — the tracked chassis's twelve belts, and a walker's
     /// feet in the states whose pose stands them up — turned to lie along the ground under
     /// it and put back where it stood ([`parkan_sim::machine::Walker::placed`],
-    /// docs/28-chassis.md, "The belt lies along the ground"; docs/24-motion.md, "A walker's
+    /// docs/28-chassis/, "The belt lies along the ground"; docs/24-motion/, "A walker's
     /// feet lie flat where the animation lays them"). The turn goes on the world side, so it
     /// does not reach the node's own children; every one of the twelve belts is a leaf.
     ///
@@ -1741,8 +1741,8 @@ impl Robot {
     /// merged node that no channel took a segment for the state's two frames and weight
     /// (`0x10008cdd`–`0x10008d1d`, docs/07, "How the engine plays it"). It is what folds the
     /// Transformer's arms, whose 102 frames are its chassis's, and what keeps the hero's sight
-    /// still: his torso turns 10° against each 10° his body yaws in its stride (docs/30, "Aiming
-    /// and the camera").
+    /// still: his torso turns 10° against each 10° his body yaws in its stride (docs/30, "The eye
+    /// holds the heading while the body turns under it").
     pub fn turret_node(&self, mount: &Pose, node: usize) -> Pose {
         if self.turret_part == self.chassis_part {
             return self.chassis_pose(node);

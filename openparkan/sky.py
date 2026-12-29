@@ -59,7 +59,7 @@ use, and **the slot index is the role**: the same nine slots in the same order
 in all 29 missions.  They are material names, so they resolve through
 ``Material.lib`` exactly as the terrain's do.
 
-See ``docs/10-sky.md``.
+See ``docs/10-sky/``.
 """
 
 from __future__ import annotations
@@ -280,7 +280,7 @@ def flare_height_gate(height: float) -> float:
 #: **Where the sun stands, and it is not in any file.**  ``CSun``'s two angles
 #: are constants in ``Terrain.dll``, picked by whether the starting keyframe's
 #: name is exactly ``sun``: an azimuth and a tilt from the zenith, in whole
-#: degrees.  See ``docs/10-sky.md``.
+#: degrees.  See ``docs/10-sky/``.
 BODY_ANGLES = {"sun": (90.0, 30.0), "moon": (0.0, 50.0)}
 
 #: The same three-int block's fourth field is the ``sky.wea`` slot the body

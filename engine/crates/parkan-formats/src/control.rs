@@ -1,5 +1,5 @@
 //! A `.ctl` controller: parameters, animation states, channels, components and
-//! action groups. See `docs/13-control.md`, `docs/24-motion.md` and
+//! action groups. See `docs/13-control/`, `docs/24-motion/` and
 //! `openparkan/control.py`.
 
 use serde::{Deserialize, Serialize};
@@ -105,7 +105,7 @@ pub const CONTACT_SUPPORT: u32 = 0x1;
 /// it has just found, and marks the carrier with node mask `0x10`, which makes the pose
 /// walk turn that node's world matrix by the rotation between them and put it back where
 /// it was. *Measured*: the 12 contacts that carry it **as authored** are the four belts of
-/// each tracked chassis and nothing else (docs/28-chassis.md, "The belt lies along the
+/// each tracked chassis and nothing else (docs/28-chassis/, "The belt lies along the
 /// ground"); another 2217 gain it from their state's own pose through
 /// [`CONTACT_PLACE_BY_POSE`], which is how a walker's feet are laid flat.
 pub const CONTACT_PLACE: u32 = 0x2;
@@ -124,7 +124,7 @@ pub const CONTACT_SUPPORT_BY_POSE: u32 = 0x10;
 /// laid flat on the terrain in the states whose animation has it flat, and left alone
 /// mid-stride. *Measured*: 2410 of the install's 2634 contacts carry it — every walking
 /// chassis's feet, and nothing with a wheel or a belt — and 2217 of those stand up
-/// (docs/24-motion.md, "A walker's feet lie flat where the animation lays them").
+/// (docs/24-motion/, "A walker's feet lie flat where the animation lays them").
 pub const CONTACT_PLACE_BY_POSE: u32 = 0x20;
 /// How close to the model's up a contact's posed axis must stand for
 /// [`CONTACT_PLACE_BY_POSE`] to place it: z above 0 and within this of 1 (`0x1003c038`).
@@ -139,7 +139,7 @@ pub const CHANNEL_TURRET: i32 = 0x8;
 /// Plays its node's material rather than posing it: the value is the fraction the material
 /// manager's slot 5 takes (`World3D.dll:0x10003680`), not an animation frame. *Measured*: the
 /// 12 channels that carry it are the tracked chassis's belts and nothing else
-/// (docs/28-chassis.md, "The belt is a material a channel plays").
+/// (docs/28-chassis/, "The belt is a material a channel plays").
 pub const CHANNEL_MATERIAL: i32 = 0x10;
 /// Takes the previous channel's value.
 pub const CHANNEL_FOLLOWS: i32 = 0x40;
@@ -147,38 +147,38 @@ pub const CHANNEL_FOLLOWS: i32 = 0x40;
 pub const TURRET_TYPE: i32 = 1;
 pub const GUN_TYPE: i32 = 2;
 /// `CICLS_SIMPLE`: a generic device, which turns wheels and rotors from the machine's
-/// motion (docs/28-chassis.md).
+/// motion (docs/28-chassis/).
 pub const SIMPLE_TYPE: i32 = 3;
 pub const CAMERA_TYPE: i32 = 4;
 pub const ENGINE_TYPE: i32 = 5;
 /// `CICLS_RADAR`: values 0–2 its sensitivities, 3 its range, 4 how long a scan holds
-/// (docs/25-sensors.md).
+/// (docs/25-sensors/).
 pub const RADAR_TYPE: i32 = 8;
 pub const RADAR_RANGE: usize = 3;
 pub const RADAR_PERIOD: usize = 4;
 /// A guided round's seeker: value 0 its cone in radians, 1 its reach, 2 the lock its
-/// gun waits, in ms (docs/29-weapons.md).
+/// gun waits, in ms (docs/29-weapons/).
 pub const SEEKER_TYPE: i32 = 17;
 pub const SEEKER_CONE: usize = 0;
 pub const SEEKER_REACH: usize = 1;
 pub const SEEKER_LOCK: usize = 2;
 /// The hero turret's weapon arms, one a gun, in the guns' order.
 pub const ARM_TYPE: i32 = 24;
-/// `CICLS_FIGHTSHIELD`, the shield generator's six sectors (docs/26-damage.md).
+/// `CICLS_FIGHTSHIELD`, the shield generator's six sectors (docs/26-damage/).
 pub const FIGHT_SHIELD_TYPE: i32 = 9;
-/// `CICLS_DETECTSHIELD` (docs/25-sensors.md).
+/// `CICLS_DETECTSHIELD` (docs/25-sensors/).
 pub const DETECT_SHIELD_TYPE: i32 = 10;
-/// `CICLS_REPAIRSYS` (docs/26-damage.md).
+/// `CICLS_REPAIRSYS` (docs/26-damage/).
 pub const REPAIR_TYPE: i32 = 15;
-/// `CICLS_POWERSTOR`, a battery: value 0 its capacity (docs/23-economy.md).
+/// `CICLS_POWERSTOR`, a battery: value 0 its capacity (docs/23-economy/).
 pub const BATTERY_TYPE: i32 = 19;
 pub const BATTERY_CAPACITY: usize = 0;
-/// The deflector, which decides how much of each shield sector stops (docs/26-damage.md).
+/// The deflector, which decides how much of each shield sector stops (docs/26-damage/).
 pub const DEFLECTOR_TYPE: i32 = 21;
-/// A building's efficiency (docs/23-economy.md). Nine of its thirty-one records also name
+/// A building's efficiency (docs/23-economy/). Nine of its thirty-one records also name
 /// channels -- the three mines' rotors, the Main Teleport's rings and the energy bridge's
 /// hub -- and it is built as the plain base item, so those turn like a generic device's
-/// (docs/28-chassis.md, "What a device's value turns").
+/// (docs/28-chassis/, "What a device's value turns").
 pub const EFFICIENCY_TYPE: i32 = 26;
 /// The class only the Small and Large Towers carry, one record each, naming the channels
 /// that raise the gun mast out of the ground. It falls to the component factory's default
@@ -186,7 +186,7 @@ pub const EFFICIENCY_TYPE: i32 = 26;
 pub const MAST_TYPE: i32 = 29;
 pub const MOUNT_UPRIGHT: u32 = 0x0400_0000;
 /// A turret's flag that makes its unit an HQ, which `IsHQ` asks (`iron3d.dll:0x10076f50`,
-/// docs/30-turrets.md, "An HQ unit in play").
+/// docs/30-turrets/, "An HQ unit in play").
 pub const TURRET_HQ: u32 = 0x0800_0000;
 
 fn f32_at(b: &[u8], at: usize) -> f32 {
@@ -211,7 +211,7 @@ fn name(b: &[u8], at: usize) -> Option<String> {
     Some(latin1(&field[..end]))
 }
 
-/// One of a state's 16-byte conditions: a foot, wheel or leg (`docs/13-control.md`,
+/// One of a state's 16-byte conditions: a foot, wheel or leg (`docs/13-control/`,
 /// "Section 1's conditions are contacts").
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Contact {
@@ -350,7 +350,7 @@ pub struct Component {
     pub started: i32,
     pub stopped: i32,
     /// The two floats at `+0x24`: a generic device's or a radar's input weights
-    /// (docs/28-chassis.md, "The class-3 records turn the wheels").
+    /// (docs/28-chassis/, "The class-3 records turn the wheels").
     pub weights: [f32; 2],
 }
 

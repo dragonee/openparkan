@@ -1,4 +1,4 @@
-//! `Land.msh`, a map's terrain. See `docs/03-terrain.md`.
+//! `Land.msh`, a map's terrain. See `docs/03-terrain/`.
 
 use std::path::Path;
 

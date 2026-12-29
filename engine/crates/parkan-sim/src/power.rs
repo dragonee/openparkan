@@ -1,7 +1,7 @@
 //! A unit's power tick (`Control.dll:0x1002d340`): every device reports what it gives or wants
 //! over the tick, the channels are served from what the batteries give in a fixed order, and the
-//! batteries drain by what was used. See `docs/23-economy.md`, "Bots spend power through the same
-//! code, priced by part", and `docs/26-damage.md`, "Repair".
+//! batteries drain by what was used. See `docs/23-economy/`, "Bots spend power through the same
+//! code, priced by part", and `docs/26-damage/`, "Repair".
 
 use serde::{Deserialize, Serialize};
 

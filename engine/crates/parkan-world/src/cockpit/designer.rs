@@ -2,7 +2,7 @@
 //! parts on the left, the project in the middle and its own slots in the destination panel
 //! on the right, the buttons under the project, and the turning previews. What a design is,
 //! what the pages offer and every number shown are [`crate::designs`]'. See
-//! `docs/37-designer.md` and `docs/38-designs.md`.
+//! `docs/37-designer/` and `docs/38-designs/`.
 
 use std::collections::BTreeMap;
 
@@ -51,7 +51,7 @@ pub const RED: u32 = 0xffff_0000;
 pub const FIGURE: u32 = 0xffb4_b4ff;
 /// A row's text colour.
 ///
-/// STAND-IN: docs/37-designer.md#the-rows--read-and-seen -- the game hands the font a
+/// STAND-IN: docs/37-designer/evidence.md#the-rows -- the game hands the font a
 /// gradient down the glyph, `0xffc8c8c8`, white, `0xffc8c8c8` on a selected row and
 /// `0xff323296`, white, `0xff9696fa` on the rest (`iron3d.dll:0x10046c5e`); a text run here
 /// takes one colour, the light grey the recording reads.
@@ -115,7 +115,7 @@ pub const LIST_DOWN: [f32; 4] = [392.0, 413.0, 405.0, 426.0];
 /// A load row's text: a gradient down the glyph from `0xff326496` to `0xff96c8fa`, halfway
 /// `0xff9696c8` (`0x10045fac`–`0x10045fcb`).
 ///
-/// STAND-IN: docs/37-designer.md#the-rows--read-and-seen -- a text run here takes one colour:
+/// STAND-IN: docs/37-designer/evidence.md#the-rows -- a text run here takes one colour:
 /// the gradient's middle.
 pub const LIST_TEXT: u32 = 0xff96_96c8;
 /// The files load leaves out: any whose name holds one of these (`strstr`,
@@ -530,7 +530,7 @@ pub struct Screen {
     /// Where save writes `<name>.dat`, which load lists too. With none the designs saved are
     /// only kept here, as they always also are.
     ///
-    /// DEPARTURE: docs/37-designer.md#the-buttons--read-and-seen -- the game writes a design
+    /// DEPARTURE: docs/37-designer/evidence.md#the-buttons -- the game writes a design
     /// into its own `units/`, which an install need not let the player write; the engine
     /// writes it to a folder of the player's own, and `--save-to-game` to `units/`.
     pub saves: Option<std::path::PathBuf>,
@@ -1421,7 +1421,7 @@ fn draw_session(
     s: &mut Session,
     now_ms: f64,
 ) -> Vec<Preview> {
-    // DEPARTURE: docs/35-hud.md#how-the-radar-draws--read -- the screen keeps its 640 × 480
+    // DEPARTURE: docs/35-hud/evidence/cockpit.md#how-the-radar-draws -- the screen keeps its 640 × 480
     // shape centred on a wide window, as the HUD keeps its own, with the black ground over
     // the whole window; `--stretch-hud` stretches it as the game's does.
     ink.painter.pin = Pin::CENTRE;
@@ -1687,7 +1687,7 @@ fn draw_session(
         let x = x0 + ((x1 - x0 - w) / 2.0).round_ties_even();
         let down = ((y1 - y0 - text_height) / 2.0).round_ties_even();
         let a = ((y1 - y0 - text_height) / 2.0).trunc();
-        // STAND-IN: docs/37-designer.md#the-rows--read-and-seen -- idle, the field's text is
+        // STAND-IN: docs/37-designer/evidence.md#the-rows -- idle, the field's text is
         // a gradient from `0xff323264` through `0xffc8c8ff` halfway; a text run takes the
         // middle.
         let colour = if field.active { FIELD_ACTIVE } else { FIELD_IDLE };

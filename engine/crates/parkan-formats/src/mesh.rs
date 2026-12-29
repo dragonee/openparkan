@@ -1,5 +1,5 @@
 //! Object geometry: a `MESH` member is an NRes archive of streams.
-//! See `docs/07-objects.md` and `openparkan/mesh.py`.
+//! See `docs/07-objects/` and `openparkan/mesh.py`.
 
 use crate::cursor::{FormatError, latin1};
 use crate::nres::Archive;
@@ -17,7 +17,7 @@ pub const FACE_STRIDE: usize = 16;
 pub const NO_FACE: u16 = 0xFFFF;
 pub const STREAM_POSE_KEY: u32 = 8;
 pub const STREAM_NAME: u32 = 9;
-/// One label a node: a socket's part prefix, `e_tur_bb` on a chassis (docs/38-designs.md).
+/// One label a node: a socket's part prefix, `e_tur_bb` on a chassis (docs/38-designs/).
 pub const STREAM_LABEL: u32 = 10;
 pub const STREAM_BATCH: u32 = 13;
 pub const STREAM_LIGHTMAP_UV: u32 = 18;
@@ -187,7 +187,7 @@ pub fn key_rotation(packed: [i16; 4]) -> [f64; 4] {
 }
 
 /// One flat patch of a building that shines on the units standing in it: a lamp, or the floor
-/// or the ceiling of a dock's or a pod's room (docs/07-objects.md, "Stream 20"). The rooms
+/// or the ceiling of a dock's or a pod's room (docs/07-objects/, "Stream 20"). The rooms
 /// themselves are lit by their lightmaps and take none of it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RoomLight {
@@ -397,7 +397,7 @@ impl Mesh {
 }
 
 /// A `MESH` payload's node labels, stream 10: each a `uint32` length, then that many bytes
-/// and a NUL when the length is not 0 (docs/38-designs.md, "Sockets carry the part prefix
+/// and a NUL when the length is not 0 (docs/38-designs/, "Sockets carry the part prefix
 /// they take"). Empty when the mesh has no such stream.
 pub fn labels(blob: &[u8], name: &str) -> Result<Vec<String>, FormatError> {
     let inner = Archive::parse(blob.to_vec(), name.to_owned())?;

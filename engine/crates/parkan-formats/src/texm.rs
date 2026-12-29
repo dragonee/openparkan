@@ -20,7 +20,7 @@ pub const FMT_ARGB8888: u32 = 8888;
 /// the eleven shipped fonts sets `ALPHA_SURFACE`, and on an alpha surface the
 /// palette's index 0 is cleared to alpha 0 (`0x1000f698`) while 1-255 are made
 /// opaque (`0x1000f6b0`) -- the colour key the text pass alpha-tests against.
-/// See `docs/12-rsli.md`, "How a glyph is drawn".
+/// See `docs/12-rsli/`, "How a glyph is drawn".
 pub const ALPHA_SURFACE: u32 = 0x0100_0000;
 pub const FADE_PALETTE: u32 = 0x0200_0000;
 

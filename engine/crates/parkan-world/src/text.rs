@@ -1,5 +1,5 @@
 //! The game font from `gamefont.rlb`, and strings laid out in it for the screen.
-//! See `docs/12-rsli.md`, "How a glyph is drawn".
+//! See `docs/12-rsli/`, "How a glyph is drawn".
 //!
 //! A glyph record gives its left and right edge and its top as texture coordinates,
 //! and its advance; the font's header gives the glyph height, the extra pen step and

@@ -1,8 +1,8 @@
 //! A mission's progression as it plays: every clan's script's `Init`, the player clan's
 //! `Mission` handler on its cadence, and each clan's takt walking its planner's problem
 //! list — the drain, the `_Continue` pass, `Problems<n>` and the `_Start` pass. What the
-//! game says for it, and the orders the scripts give. See `docs/34-progression.md` and
-//! `docs/15-behaviour.md`.
+//! game says for it, and the orders the scripts give. See `docs/34-progression/` and
+//! `docs/15-behaviour/`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -29,7 +29,7 @@ pub const STRING_VACANT_VEHICLE: u32 = 3040;
 pub const STRING_OBJECTIVE_COMPLETE: u32 = 5040;
 pub const STRING_OBJECTIVE_FAILED: u32 = 5041;
 pub const STRING_IN_HISTORY: u32 = 6170;
-/// The message box's headers (docs/35-hud.md, "The message box").
+/// The message box's headers (docs/35-hud/, "The message box").
 pub const STRING_FROM_SYSTEM: u32 = 1541;
 pub const STRING_FROM_TRAINING: u32 = 3057;
 pub const STRING_FROM_INFORMATION: u32 = 6214;
@@ -157,7 +157,7 @@ pub struct RecentSite {
 /// (`0x10055228`-`0x10055374`): one game's every clan shares them, and the first SuperAI built
 /// after the level is set up clears them (`0x1000f9a2`).
 ///
-/// STAND-IN: docs/15-behaviour.md#function-18-puts-a-building-site-on-a-spiral-about-the-base--read --
+/// STAND-IN: docs/15-behaviour/evidence/functions.md#function-18-puts-a-building-site-on-a-spiral-about-the-base --
 /// the game stamps a site with `timeGetTime`, real time; the engine with game time. And the
 /// buildings a site keeps off are the clan areal map's snapshot, at most 5.9 s old, where the
 /// engine reads them as they stand ([`Answers::building_site`]).
@@ -203,7 +203,7 @@ impl Sites {
 /// `_ftol`, into its "out" operand: 3,567,583,232, the low word of 999,999,995,904.
 pub const UNBEATEN_STRENGTH: f32 = 999_999_995_904.0;
 
-/// Whom a line is from, which heads its message box (`iron3d.dll:0x1007f750`, docs/35-hud.md,
+/// Whom a line is from, which heads its message box (`iron3d.dll:0x1007f750`, docs/35-hud/,
 /// "The message box"): the game's own lines are kind 2, the System's; a script's message
 /// is the Information assistant's when it sets `info_system`, the Training assistant's
 /// otherwise.
@@ -583,7 +583,7 @@ impl Answers<'_> {
     /// in the same run is judged against the first, as the game judges it, and function 50 sees
     /// it.
     ///
-    /// STAND-IN: docs/34-progression.md#what-the-scripts-ask--read-and-measured-1 -- the
+    /// STAND-IN: docs/34-progression/evidence/missions.md#function-15-and-when-its-order-lands -- the
     /// engine judges here only the refusals it can see from the progression: `AddOrder`'s float
     /// test and its leave to be ordered, a build an idle factory cannot start for want of a
     /// mind, a task that will not take its target, and any order but 18 to a building whose
@@ -1331,7 +1331,7 @@ impl Host for Answers<'_> {
                 .progress
                 .contact(args.dword(0) as i32)
                 .map_or(planner::ERROR, |c| u32::from(c.size_class)),
-            // STAND-IN: docs/15-behaviour.md#what-the-functions-do -- the engine answers the
+            // STAND-IN: docs/15-behaviour/evidence/functions.md#what-the-functions-do -- the engine answers the
             // functions the campaign's scripts need for their messages, objectives, orders,
             // targets and planning; any other call does nothing and answers 0. Left
             // unanswered: 16 and 17, the clan's resource totals a SuperAI asks for; 65, whose yes
@@ -1916,7 +1916,7 @@ impl Progression {
     }
 
     fn string(&self, id: u32) -> Option<Say> {
-        // The game's own lines go through `0x1007eb60`, as kind 2 (docs/35-hud.md).
+        // The game's own lines go through `0x1007eb60`, as kind 2 (docs/35-hud/).
         self.strings.get(&id).map(|s| Say::Text(Sender::System, s.clone()))
     }
 

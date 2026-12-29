@@ -1,6 +1,6 @@
 //! The objectives screen (`iron3d.dll:0x1006a210`, drawn by `0x1006a9d0`): the mission's
 //! objectives and their states over a dimmed view. It opens by itself as a mission starts and
-//! closes 7 s after it is first drawn; F12 opens and closes it. See `docs/35-hud.md`, "The
+//! closes 7 s after it is first drawn; F12 opens and closes it. See `docs/35-hud/`, "The
 //! objectives screen".
 
 use super::{Cockpit, Ink, WHITE, argb};

@@ -1,0 +1,1601 @@
+# Every address of the game's code that docs/13-control/ cites.  Format: analysis/README.md.
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000149d"
+kind = "site"
+name = "agent message 7: forwarded to its control system, +0x158"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100014b2"
+kind = "site"
+name = "agent message 7: forwarded to its behaviour, +0x17c"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100014cb"
+kind = "site"
+name = "agent message 7: forwarded to its Wizard, +0x178"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100032e7"
+kind = "site"
+name = "the only caller of the three-field message dispatch"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000535a"
+kind = "site"
+name = "IAnimation slot 4: hands back the node record's +0x20, its world matrix, when asked with 2"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10005500"
+kind = "function"
+name = "IAnimation slot 8 (+0x20): set or clear node mask bits; bit 3 gives the node its own frame segment"
+doc = "docs/13-control/"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10005630"
+kind = "function"
+name = "IAnimation slot 10 (+0x28): a node's own phase -> +0x114 and weight -> +0x118; also: AniMesh slot 10: set node n's value and weight; frames +0x100..+0x104 lerp by it"
+doc = "docs/13-control/"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100056c0"
+kind = "function"
+name = "IAnimation slot 12 (+0x30): a node's own frame pairs -> +0x100..+0x10c"
+doc = "docs/13-control/"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100058a3"
+kind = "site"
+name = "IAnimation slot 25: stores nothing, the weight included, when the time is unchanged"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10009096"
+kind = "site"
+name = "pose walk: the root's world matrix +0x20 = the object's world matrix x the root's +0x60"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10009186"
+kind = "site"
+name = "pose walk: any other node's +0x20 = its parent's +0x20 x its own keyed pose +0xa0"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100174c0"
+kind = "function"
+name = "interface 6 QueryInterface: 0 and 6 itself, anything else the owner at +4"
+read = true
+doc = "docs/13-control/"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10017570"
+kind = "function"
+name = "CGameObject GetParent (interface 6 slot 3): +8; also: IGameObject slot 3: the parent (+8)"
+read = true
+doc = "docs/13-control/"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10020d28"
+kind = "datum"
+name = "CGameObject interface 6 vtable: 0 QI, 2 SetParent, 3 GetParent"
+read = true
+doc = "docs/13-control/"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100037c8"
+kind = "site"
+name = "behaviour constructor: clears the device manager's repair latch, +0xaf"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10005e34"
+kind = "site"
+name = "QI 5 is ITerrain: 'Root object not support ITerrain'"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10017cfc"
+kind = "site"
+name = "repair decision: switches the unit's repair systems on"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10017d3e"
+kind = "site"
+name = "repair decision: switches the unit's repair systems off"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10018b3a"
+kind = "site"
+name = "place tick: each place starts with its work byte clear"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10018c6c"
+kind = "site"
+name = "place tick: an in place sets the work byte whenever its clan is not neutral and holds every generator"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10019348"
+kind = "site"
+name = "place tick: a dock sets the work byte on any unit of the building's clan or an ally's"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001950f"
+kind = "site"
+name = "place tick: an ore place sets the work byte on a transport or a builder of its own clan"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10019646"
+kind = "site"
+name = "place tick: the other ore place sets the work byte on a transport or a builder of its own clan"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10019a9b"
+kind = "site"
+name = "repair sender: keeps the state it sends in the device manager's latch +0xaf"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10002280"
+kind = "function"
+name = "condition bytes +0x378..+0x387 cleared"
+read = true
+doc = "docs/13-control/"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100022c0"
+kind = "function"
+name = "section-5 record gate: 0x40000000 any / 0x20000000 all masked condition bytes (+4 mask, +8 inversion); neither always runs"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10002790"
+kind = "function"
+name = "condition bytes 0..10 = (surface id == i)"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000286d"
+kind = "site"
+name = "action interpreter: condition byte 15 = +0x618 before each group"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100028a0"
+kind = "site"
+name = "action interpreter: the cursor steps 100 bytes from one record of a group to the next"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100028b2"
+kind = "site"
+name = "action interpreter: 0x80000000 opens a run; 0x10000000 closes it and runs when nothing since the opening did"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10002972"
+kind = "site"
+name = "action 3: an effect by name on node v4 (rebased by the part's first node, AniMesh slot 14), id v7 or a fresh one"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100029bb"
+kind = "site"
+name = "action 3: AniMesh slot 14 (the part's first node) - 1 added to v4, a node"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100029ee"
+kind = "site"
+name = "action 3: makes the effect on the owner and an attach point of (object, node)"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10002a8d"
+kind = "site"
+name = "action 4: an effect by name on three control points (v4..v6) at their centroid, id v7"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10002acc"
+kind = "site"
+name = "action 4: an effect's key is the part's id x 0x10000 plus the record's v7"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10002c09"
+kind = "site"
+name = "action 4: compares the three points' directions for exact equality, component by component"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10002c84"
+kind = "site"
+name = "action 4: the square root that gives the length of the one direction"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10002c8b"
+kind = "site"
+name = "action 4: the one direction divided by its length, a unit vector"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10002cd2"
+kind = "site"
+name = "action 4: scales all three axes of the frame about one direction by its length"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10002e0e"
+kind = "site"
+name = "action 5: an effect by name in the world frame of the controller's sphere (+0x38), id v7"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10002fa6"
+kind = "site"
+name = "action 10: the effect's key, the part's id x 0x10000 plus the record's v4"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10002fc5"
+kind = "site"
+name = "action 11: the effect's key, the part's id x 0x10000 plus the record's v4"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10002fd4"
+kind = "site"
+name = "action 8: delete the effect with id v4"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10002ff3"
+kind = "site"
+name = "action 18: switch on the effect with id v4"
+doc = "docs/13-control/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10003031"
+kind = "site"
+name = "action 14: the effect with id v4 reads its time from mesh node v5, counted from its part's first node (AniMesh slot 14)"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10003087"
+kind = "site"
+name = "action 7: node v4 takes its whole life as damage"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100030ce"
+kind = "site"
+name = "action 27: node v4's explosion becomes the named .exp and the node takes its whole life, so it plays"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100030e8"
+kind = "site"
+name = "action interpreter: moves the cursor on 0x24, to the record's names, so +0x20 there is the member name"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10003341"
+kind = "site"
+name = "action 15: the object is marked 0xfffe and its death time +0x59c set to the clock +0xe4 plus +0x4b8 (the controller's +92), with no explosion"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100033d0"
+kind = "site"
+name = "action 17: clear invulnerability (+0x5b0) and kill through ILifeSystem slot 7, so node 0's .exp plays"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100034ac"
+kind = "site"
+name = "action 12: IControl slot 3 with v4..v6 x 0.001"
+doc = "docs/13-control/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100034ed"
+kind = "site"
+name = "action 13: IControl slot 4 with v4..v6 x 0.001"
+doc = "docs/13-control/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000352e"
+kind = "site"
+name = "action 20: kind-3 agent -> CGameObject GetParent -> QI 5 ITerrain -> slot 3 (CLandscape::PlaceBuilding) with the object"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10003650"
+kind = "function"
+name = "a vector's dot product with itself, whose root action 4 takes as a direction's length"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10003e40"
+kind = "function"
+name = "static initialiser: writes the x axis (1, 0, 0) at 0x10041d80"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10003e60"
+kind = "function"
+name = "static initialiser: writes the y axis (0, 1, 0) at 0x10041d90"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10003f18"
+kind = "site"
+name = "frame about one direction: the side as the level perpendicular (-y, x, 0), normalised where z is not 0"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10003f65"
+kind = "site"
+name = "frame about one direction: the side is the x axis where x is exactly 0, the y axis where only y is"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000400b"
+kind = "site"
+name = "frame about one direction: writes the axes direction, side, direction x side, and the place, as 16 floats"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100063c5"
+kind = "site"
+name = "globals: critical fractions 0.2 and 0.3, burn rate 0.1 (0x100424b0)"
+read = true
+doc = "docs/13-control/"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100063d9"
+kind = "site"
+name = "static initialiser: writes the burn's 0.1 at 0x100424b0"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10006c56"
+kind = "site"
+name = "control system constructor: keeps the agent kind it was loaded with at +0x50"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10006f65"
+kind = "site"
+name = "control system constructor: the first of the defaults it writes into the parameter block +0x470 to +0x4d8"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000728d"
+kind = "site"
+name = "control system constructor: installs its six vtables at +0, +4, +8, +0xc, +0x10 and +0x14"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10007830"
+kind = "function"
+name = "base control system's message dispatcher, IControl slot 2: load 0x80000020, message 7, message 12"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10007bdc"
+kind = "site"
+name = "base control system: takes message 7 here, for a round alone"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10007be9"
+kind = "site"
+name = "control message 7: argument 2 sets +0x618 (condition byte 15); 0 and 1 clear it"
+read = true
+doc = "docs/13-control/"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10007bf7"
+kind = "site"
+name = "base control system, a round's, message 7: +0x618, condition byte 15, = (argument is 2)"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10007c1a"
+kind = "site"
+name = "base control system, message 7 with argument 2: clears 0x10000000 in +0x61c"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10007c32"
+kind = "site"
+name = "base control system, message 7: the refresh 0x1002dc20 when +0x618 changed"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10007c37"
+kind = "site"
+name = "base control system, message 7: arguments 0 and 1 go on from here"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10007cab"
+kind = "site"
+name = "control message 12: runs block entry 9 (+0x500)"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10008b21"
+kind = "site"
+name = "part load: the part's id taken from the message's +0xc0"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10008be1"
+kind = "site"
+name = "loader: the third name pair's 36-byte records (the .cpt) into the control point table +0x54"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10008c6b"
+kind = "site"
+name = "loader: the second name pair's 76-byte records (the .ndp) into node records"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10008ea0"
+kind = "site"
+name = "controller loader: reads the five section counts, then copies the 27-dword parameter block to +0x470"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10008fb9"
+kind = "site"
+name = "loader: a section-2 record becomes a channel -- node +0x00, two control points +0x10/+0x14, flags +0x20"
+doc = "docs/13-control/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100093f9"
+kind = "site"
+name = "part load: a part whose id is 0, the root, does not run its load group here"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10009950"
+kind = "function"
+name = "channel init: the node gets its own frame segment (first, last) and its initial value, wrapped (flag 1) or clamped, inverted by flag 2"
+doc = "docs/13-control/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000b110"
+kind = "function"
+name = "merges a part's 21 group indices into the system's +0x4dc, each only where the system holds -1"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000b210"
+kind = "function"
+name = "control point entry: record pointer, a second word, node = record +4 (-1 without a record); also: control point entry: record, part, node = the record's second slot or -1"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000bd14"
+kind = "site"
+name = "machine tick: leaves at once when under 1 ms has passed since the last"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000bd2f"
+kind = "site"
+name = "machine tick: an object not started goes no further than keeping the time"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000c298"
+kind = "site"
+name = "machine tick: an agent of kind 10 goes straight to the life update's draw"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000c722"
+kind = "site"
+name = "machine tick: the sub-step loop's end, from which every tick reaches the life update's draw"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000c7c1"
+kind = "site"
+name = "machine tick: the life update runs once the wait drawn, +0xec, has passed since the last"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000fa85"
+kind = "site"
+name = "load: +0x594 = full life x 0.2 (global 0x100424a8), x 0.3 on kind 10 (0x100424ac)"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000fae9"
+kind = "site"
+name = "weigh routine: the live payload +0x4d8 taken from the authored one"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000fc85"
+kind = "site"
+name = "weigh routine: the live payload +0x4d8 written with what is still spare, never below 0"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000fd5d"
+kind = "site"
+name = "live limits: the authored top speed (+44, +48, +52) multiplied into the live top speed"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10010df3"
+kind = "site"
+name = "shared loss: hands a node minus the lesser of its life and what is still owed, last node first"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10010e13"
+kind = "site"
+name = "shared loss: the walk from node 0 that raises stages, after the loss is taken"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10010fe6"
+kind = "site"
+name = "node damage: with the third argument and +0x618 set, the damage is added to +0x10 and the life put back"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012a83"
+kind = "site"
+name = "life update: returns unless the byte +0x598, a node's life changed, is set, and clears it"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012ab2"
+kind = "site"
+name = "life update: sums the life fractions of the nodes whose .ndp flags carry 0x70, the running gear"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012ad6"
+kind = "site"
+name = "node update after damage: critical when running-gear (.ndp 0x70) life fractions sum to n/2 - 1 or less"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012b12"
+kind = "site"
+name = "leaving critical: block entry 7 (+0x4f8), condition byte 14 cleared"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012bda"
+kind = "site"
+name = "node update: with no running gear, critical below +0x594 (full life x 0.2, x 0.3 on kind 10)"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012bfb"
+kind = "site"
+name = "becoming critical: block entry 6 (+0x4f4), condition byte 14 set, +0x594 = life now"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012c1c"
+kind = "site"
+name = "while critical: loses 0.1 x the life at the break x dt (0x10010ba0)"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012c49"
+kind = "site"
+name = "life update: the walk from node 0 that raises stages, once the changed byte is set"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012c71"
+kind = "site"
+name = "life update: asks each device its class, looking for class 15, repair systems, from the last down"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012c8e"
+kind = "site"
+name = "life update: sends a repair system property 0x600 with 0, switched off by the burn"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10014400"
+kind = "function"
+name = "motion body stop (action 0): command +0x08, velocity +0x14, spin +0x20, step velocity +0x4c zeroed"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10014b15"
+kind = "site"
+name = "spin integrator: triple 5 (+68) taken as the share of the hull's tilt righted each step"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10014e8d"
+kind = "site"
+name = "lean: state +0x08 byte per axis, low 7 bits a source (table 0x1001538c), 0x80 negates; x live triple 6"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10014f37"
+kind = "site"
+name = "lean sources 8-10: the step's change of velocity (body +0x170) over authored triple 1"
+read = true
+doc = "docs/13-control/"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100151ae"
+kind = "site"
+name = "lean body +0xa0 held within +-live triple 6 per axis; also: lean (body +0xa0) held within +/- live triple 6"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10015251"
+kind = "site"
+name = "lean turned into the tilt quaternion +0x90 (previous kept at +0x80)"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10015906"
+kind = "site"
+name = "velocity integrator end: body +0x170 = new velocity - the velocity the step began with; also: velocity integrator: body +0x170 = this step's change of velocity"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001789a"
+kind = "site"
+name = "serialises the lean, the body's per-axis tilt at +0x254"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10017d29"
+kind = "site"
+name = "serialiser: writes +0x618, so whether the object is simulated here is kept in a save"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10017d3c"
+kind = "site"
+name = "serialiser: writes +0x61c beside +0x618"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10017d9b"
+kind = "site"
+name = "serialises the lean, the body's per-axis tilt at +0x254"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10019e2c"
+kind = "site"
+name = "state pass: poses the mesh first, both frame pairs to (0, 0) through IAnimation slot 26"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10019e39"
+kind = "site"
+name = "state pass: poses the mesh first, time and weight to 0 through IAnimation slot 25"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10019e54"
+kind = "site"
+name = "state pass: takes the root's own travel at frame 0 through IAnimation slot 32"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10019fc1"
+kind = "site"
+name = "state pass: a contact node's flag 8, its own segment, cleared while its point is read"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001a017"
+kind = "site"
+name = "contact load: the point's position at load goes into the live contact record (+0xc..+0x14) copied in by 0x1001b6a0"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001a01c"
+kind = "site"
+name = "state pass: adds the root's travel to a contact point's place at frame 0"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001a07a"
+kind = "site"
+name = "state pass: the contact's record copied into the live list through 0x1001b6a0"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001a092"
+kind = "site"
+name = "state pass: a contact node's flag 8, its own segment, set again after its point is read"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001a2d5"
+kind = "site"
+name = "state load, per contact: the point at the state's last pose (pair B last frame, weight 1) plus the root's height, against the live record's +0x14"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001a331"
+kind = "site"
+name = "state pass: contact flag 0x20 sets or clears 0x2 by the point's axis within 0.05 of upright"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001ab21"
+kind = "site"
+name = "ground contact: rewrites condition bytes 0 to 10 whenever the ground's surface id changes"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001ab2d"
+kind = "site"
+name = "ground contact, surface change: condition byte 7 = world face flag 0x400, the liquid bed"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001b081"
+kind = "site"
+name = "ground contact, per contact: skipped without +0x59; planted byte +0x5a clear and state contact 0x1000 runs group +8 and sets it; set without 0x1000 clears it"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001b6a0"
+kind = "function"
+name = "copies a contact's record into the live contact list"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10020931"
+kind = "site"
+name = "generic device stops (state 0 or state 1): section-5 group record +0x14, +0x99 cleared"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10020951"
+kind = "site"
+name = "generic device starts working: section-5 group record +0x10 (0x100221e0), then +0x99 set"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10020985"
+kind = "site"
+name = "generic device rate: selector(flags byte 1) x record +0x24 + selector(byte 2) x record +0x28"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10020c7a"
+kind = "site"
+name = "simple device update: +0x54 of a 0x5c-byte ground-contact entry, not a component's value"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10020ea0"
+kind = "function"
+name = "device input (axis, kind): spin, -spin, lean / authored triple 6, velocity / authored top speed; axis -1 lengths; also: simple device source by (axis, kind): control +0x1d4 spin, +0x254 lean / authored +0x3c, +0x1c8 velocity / authored +0x18"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10021a30"
+kind = "function"
+name = "component channels: value = from + (to - from) x progress through the step, short way when wrapping; IAnimation slot 0x28 on the node"
+doc = "docs/13-control/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10021d00"
+kind = "function"
+name = "component slot 4: value id -> float[low byte] x condition (0x100) x level (0x200)"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10021d72"
+kind = "site"
+name = "shared component parser: the record's +4, its model node, kept at the component's own +4"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10021d8e"
+kind = "site"
+name = "shared component parser: takes the sixteen values at +0x54 whole, naming none of them"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10021de7"
+kind = "site"
+name = "component parser: each 4-byte entry + the part's first channel -> a 20-byte channel link at +0x1c"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10021fe0"
+kind = "site"
+name = "shared component slot 14: moves the sixteen values at +0x54 as one block"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100220b5"
+kind = "site"
+name = "shared component slot 15: moves the sixteen values at +0x54 as one block"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10022ca7"
+kind = "site"
+name = "repair system's state setter: hands any other state to the generic setter 0x10021f30"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10023459"
+kind = "site"
+name = "camera class constructor: installs the class's vtable 0x1003c720"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100238db"
+kind = "site"
+name = "camera: makes no view while +0x618 is set, unless the owner's scene node is kind 3, a building"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10023a1f"
+kind = "site"
+name = "camera's state setter: the same test of +0x618, unless the owner is a building"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10023a9d"
+kind = "site"
+name = "camera's state setter: hands any other state to the generic setter 0x10021f30"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10024620"
+kind = "function"
+name = "detection test: target props 0x45/0x43/0x44 x values 0-2 x range falloff >= 1"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100265b2"
+kind = "site"
+name = "detection shield's state setter: a state with no bit of 0xf000 goes to the generic setter 0x10021f30"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002dc20"
+kind = "function"
+name = "refresh run when message 7 changes +0x618"
+doc = "docs/13-control/evidence.md"
+read = false
+
+[[entry]]
+module = "Control.dll"
+at = "0x100314da"
+kind = "site"
+name = "derived control system constructor: installs its own six vtables, 0x1003d198 at +0x14"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100314f0"
+kind = "function"
+name = "derived control system's IControl slot 2: takes messages 4 and 7, passes the rest to 0x10007830"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100319d2"
+kind = "site"
+name = "derived control system: message 7 to its own handler 0x100319ed, the rest to the base class's"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100319ff"
+kind = "site"
+name = "derived control system, message 7: +0x618, condition byte 15, = (argument is 2)"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10031a1b"
+kind = "site"
+name = "derived control system, message 7 with argument 2: clears 0x10000000 in +0x61c"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10031a33"
+kind = "site"
+name = "derived control system, message 7: the refresh 0x1002dc20 when +0x618 changed"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10031a49"
+kind = "site"
+name = "derived control system, message 7: arguments 0 and 1 go on from here"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10031a79"
+kind = "site"
+name = "derived control system, message 7: clears the strafe angle through IControl slot 20"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003b4e0"
+kind = "datum"
+name = "the control system's sixth vtable, at +0x14"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003b4e8"
+kind = "datum"
+name = "the control system's fifth vtable, at +0x10"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003b544"
+kind = "datum"
+name = "the control system's interface 0x202 vtable, at +8"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003b5e0"
+kind = "datum"
+name = "the control system's IControl vtable, at +0"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003b8cc"
+kind = "datum"
+name = "the base control system's vtable, a round's"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003b924"
+kind = "datum"
+name = "slot 22 of the base control system's vtable: a round's tick 0x1000cbb0"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003c038"
+kind = "datum"
+name = "0.05f: how near upright a contact's axis must stand for flag 0x20 to set 0x2"
+read = true
+doc = "docs/13-control/"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003c03c"
+kind = "datum"
+name = "0.1f: how near a contact's last-pose height must lie to its live height to be planted (0x1000)"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003d198"
+kind = "datum"
+name = "the derived control system's vtable at +0x14"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003d2f0"
+kind = "datum"
+name = "slot 22 of the derived control system's vtable 0x1003d298: the machine tick 0x1000bcf0"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10041d80"
+kind = "datum"
+name = "the world's x axis (1, 0, 0), written by the static initialiser 0x10003e40"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10041d90"
+kind = "datum"
+name = "the world's y axis (0, 1, 0), written by the static initialiser 0x10003e60"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100424b0"
+kind = "datum"
+name = "0.1, the share of the life at the break that the burn takes a second; only the burn reads it"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x10003f81"
+kind = "site"
+name = "effect manager attach: asks its owner for interface 0xb, IAnimation, kept at +0x1c"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x100061ae"
+kind = "site"
+name = "instance tick: an effect goes out while its node is hidden, flying or damaged, flags 0x10 and 0x8000 aside"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x1000626c"
+kind = "site"
+name = "instance tick: an effect with no node takes the owner's world matrix, interface 6 slot 8"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x10007ac0"
+kind = "function"
+name = "puts out an effect instance's emitters, as its node is hidden, flying or damaged"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063e08"
+kind = "site"
+name = "mode handler 4 to 4: sets ebx to 0, the argument its message 7 carries"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063e41"
+kind = "site"
+name = "mode handler 4 to 4: message 7 with ebx, which is 0"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063ed1"
+kind = "site"
+name = "mode handler 4 to 2: message 7 with 0"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006402a"
+kind = "site"
+name = "mode handler 0 to 6, a tower's Manual: message 7 with 1, the player's"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100640b5"
+kind = "site"
+name = "mode handler: message 7 with 0"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10064125"
+kind = "site"
+name = "mode handler into mode 6, a tower's Manual: message 7 with 1, the player's"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100641ab"
+kind = "site"
+name = "mode handler: message 7 with ebx, which is 0"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10064235"
+kind = "site"
+name = "mode handler 3 to 6, a tower's Manual: message 7 with 1, the player's"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100642ab"
+kind = "site"
+name = "mode handler 6 to 3: message 7 with ebx, which is 0"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10064366"
+kind = "site"
+name = "mode handler 2 to 6, a tower's Manual: message 7 with 1, the player's"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100643e6"
+kind = "site"
+name = "mode handler 6 to 2: message 7 with 0"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007508a"
+kind = "site"
+name = "drive switch: message 7 with 0, the unit goes to the AI"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100750c1"
+kind = "site"
+name = "drive switch: message 7 with 1, a bot taken at auto-driver level 0 or 1 is the player's"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075111"
+kind = "site"
+name = "drive switch: message 7 with 0, the unit goes to the AI"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000df10"
+kind = "function"
+name = "CLandscape::PlaceBuilding(object): its placement, then insertion attempts ('Building insertion finally failed!')"
+read = true
+doc = "docs/13-control/evidence.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100191a0"
+kind = "function"
+name = "first of the IControl stubs, one every 32 bytes, each logging only its own name (SetTangAccel)"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001a120"
+kind = "function"
+name = "landscape QueryInterface: 0/6 +4, 1 +0x13c, 5 ITerrain +0x134, 0xd material manager, 0x18 +0x138"
+read = true
+doc = "docs/13-control/"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009a438"
+kind = "datum"
+name = "ITerrain vtable (landscape +0x134): slot 3 CLandscape::PlaceBuilding 0x1000df10"
+read = true
+doc = "docs/13-control/"
+
+[[entry]]
+module = "Wizard.dll"
+at = "0x10001ca2"
+kind = "site"
+name = "Wizard, message 1: the frame goes to the manual manager, the unit's .tbl, only while the mode is 1"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Wizard.dll"
+at = "0x10001ce5"
+kind = "site"
+name = "Wizard, message 7: argument 2 sets +0x1f6, a mirror, and leaves the mode as it was"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Wizard.dll"
+at = "0x10001ced"
+kind = "site"
+name = "Wizard, message 7: any argument but 2 is kept as the mode, +0x1fc"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "Wizard.dll"
+at = "0x10001d0b"
+kind = "site"
+name = "Wizard, message 7: leaving a mirror's 2 for 0 hands every group word to the AI, slot 9 with 0xfff and 1"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10005e34"
+kind = "site"
+name = "SetStateForGameObjects: message 7 with the state handed in, to every object of one player"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100067b8"
+kind = "site"
+name = "GMSG_CHANGE_OBJECT_OWNER handler: message 7 with 0, the AI's mode"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10007dae"
+kind = "site"
+name = "CreateObject: message 7 with 0, the AI's mode"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100084b9"
+kind = "site"
+name = "AddNewObjectToGame: message 7 with 0, the AI's mode"
+doc = "docs/13-control/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000a064"
+kind = "site"
+name = "LoadObject: message 7 with 0, the AI's mode"
+doc = "docs/13-control/evidence.md"
+read = true

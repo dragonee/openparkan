@@ -3,7 +3,7 @@
 //! Nothing here draws or opens files: the readers in `parkan-formats` supply the
 //! data, and the caller supplies the time and the input. Where the game's
 //! behaviour is not established the code says `STAND-IN` and names the doc
-//! section, and `engine/README.md` lists it.
+//! section, and `engine/STAND-INS.md` lists it.
 
 pub mod behaviour;
 pub mod briefing;

@@ -410,7 +410,7 @@ class Route:
     ``IMission`` slot 8 (``MisLoad.dll:0x10001380``) sets as many tactical
     areals as there are routes and gives areal *i* the points of the route
     whose id is *i*.  A unit is in it when ``contains`` holds for its x and y;
-    the script function 32 asks that of a logical id (docs/34-progression.md).
+    the script function 32 asks that of a logical id (docs/34-progression/).
     """
 
     id: int

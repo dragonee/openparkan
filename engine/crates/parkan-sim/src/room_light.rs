@@ -1,4 +1,4 @@
-//! The light a building's rooms shine on whoever stands in them (docs/24-motion.md, "A building's
+//! The light a building's rooms shine on whoever stands in them (docs/24-motion/, "A building's
 //! rooms light whoever stands in them").
 //!
 //! A room is lit by its lightmaps, which a unit in it cannot take. What it takes instead is six

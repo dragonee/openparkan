@@ -1,6 +1,6 @@
 //! A clan's ore and power: what each unit and building holds, every building's batteries and
 //! efficiency, a mine's digging, the distribution step that shares ore and power out, and the
-//! Ore and Energy rows the commander reads. See `docs/23-economy.md`, "Mission 03's economy,
+//! Ore and Energy rows the commander reads. See `docs/23-economy/`, "Mission 03's economy,
 //! tick by tick".
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -46,7 +46,7 @@ pub const BUILDER: u32 = 0x0100_4000;
 pub const JITTER_SEED: u32 = 0x2545_f491;
 /// The efficiency component, `CICLS_` 26 (docs/23, "Efficiency is a building's size").
 pub const EFFICIENCY_TYPE: i32 = 26;
-// STAND-IN: docs/23-economy.md#how-often-and-where-it-settles--read-with-a-derived-settle-point --
+// STAND-IN: docs/23-economy/evidence/power.md#how-often-and-where-it-settles --
 // what is left of a mission's load once the clans' `Init` has run is as long as the machine takes,
 // and nothing in the files holds it. A second stands for it: over the timer's 255 ms, so the first
 // takt has its step.
@@ -120,7 +120,7 @@ pub struct Site {
 impl Site {
     /// The building's efficiency now: KPD.
     ///
-    /// STAND-IN: docs/23-economy.md#efficiency-is-a-buildings-size -- KPD is asked as `0x300`,
+    /// STAND-IN: docs/23-economy/evidence/power.md#efficiency-is-a-buildings-size -- KPD is asked as `0x300`,
     /// so the value getter also multiplies it by the life left in the efficiency part's node
     /// (`Control.dll:0x10021d00`), 1 intact and 0 destroyed; here every part is intact.
     pub fn kpd(&self) -> f32 {

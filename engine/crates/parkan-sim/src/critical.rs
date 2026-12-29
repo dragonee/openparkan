@@ -1,6 +1,6 @@
 //! A control system's life update (`Control.dll:0x10012a40`): when it runs, when it runs block
 //! entries 6 and 7, the wreck's burn that follows, and the life fraction its owner's effects read
-//! (docs/13-control.md, "Critical damage: block entries 6 and 7"; docs/26-damage.md, "Hit
+//! (docs/13-control/, "Critical damage: block entries 6 and 7"; docs/26-damage/, "Hit
 //! points").
 //!
 //! Every control system but a round's runs it from its tick (`0x1000c7f5`): `LoadControlSystem`

@@ -1,7 +1,7 @@
 //! A mission's words and voices, found in the install: its objectives, its messages'
 //! text and sound, its ambient music, and the game's own strings.
 //!
-//! See `docs/20-resources.md` and `docs/34-progression.md`.
+//! See `docs/20-resources.md` and `docs/34-progression/`.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

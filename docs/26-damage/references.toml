@@ -1,0 +1,3697 @@
+# Every address of the game's code that docs/26-damage/ cites.  Format: analysis/README.md.
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10001370"
+kind = "function"
+name = "agent message dispatch (interface 6): message 1 to behaviour +0x17c, wizard +0x178, collision object +0x170, control system +0x158, then 0x1c to the collision object"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100013d8"
+kind = "site"
+name = "agent message 1: the collision object hears it before the control system ticks"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000145a"
+kind = "site"
+name = "agent message 1: message 0x1c to the collision object right after the control system's tick"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10001492"
+kind = "site"
+name = "agent message 7: the mirror byte +0x6f0 set, for an object not simulated here"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10001602"
+kind = "site"
+name = "agent message 6 with 0x16: KillGameObject on itself"
+read = true
+doc = "docs/26-damage/evidence/hits.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000209e"
+kind = "site"
+name = "agent SetMatrix: event 0 told to the parent before the matrix is set"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10002427"
+kind = "site"
+name = "agent SetMatrix: event 1 told to the parent after the matrix is set"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10002fe0"
+kind = "function"
+name = "agent IGameObject slot 21: the mirror byte +0x6f0, set by message 7 with 2"
+read = true
+doc = "docs/26-damage/evidence/hits.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10003100"
+kind = "site"
+name = "agent build: the part a tree or a stone shares with a robot"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10003174"
+kind = "site"
+name = "agent build: an agent with a parent takes the parent's kind (IGameObject slot 11) instead of its tag's"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100031be"
+kind = "site"
+name = "agent build: a STAT tag makes the collision kind 10"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100031cf"
+kind = "site"
+name = "agent build: kinds 3, 4 and 10 are given the sub-object at +0x6f4"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000337b"
+kind = "site"
+name = "agent build: CreateCollObject, interface 0x28 kept at +0x170"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100033d1"
+kind = "site"
+name = "agent build: the branch on the kind, 3 a building's and 4 a unit's"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10003488"
+kind = "site"
+name = "agent build, kind 3: wizard, behaviour, hall-way graph (0x303), man manager, own collision manager (0x203)"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10005221"
+kind = "site"
+name = "mesh node query 0xa: the runtime record's flags word, +0x14"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000523d"
+kind = "site"
+name = "IAnimation slot 3 query 0xd: the node record's parent +0x18"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10005242"
+kind = "site"
+name = "IAnimation slot 3 query 0xe: the mesh node's flags word"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100052f5"
+kind = "site"
+name = "mesh node query: an id outside 0xa to 0x10 answers nothing"
+doc = "docs/26-damage/evidence/wrecks.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100052fc"
+kind = "table"
+name = "jump table of the mesh node query, ids 0xa to 0x10"
+doc = "docs/26-damage/evidence/wrecks.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100054e0"
+kind = "function"
+name = "IAnimation slot 7: a node's flags word, +0x14"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100055be"
+kind = "site"
+name = "IAnimation slot 8, mode 0x200: the flag given to every node whose parent this is, down the tree"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10005840"
+kind = "function"
+name = "IAnimation slot 18: a node's stage count, variants 0-2 in a row with a level-0 slot"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10006b38"
+kind = "site"
+name = "mesh object constructor: its interfaces' vtables set, from +0 on"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100070c4"
+kind = "site"
+name = "mesh message handler: the load's 0x1000af10 called, whose visitor takes every node"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100072de"
+kind = "site"
+name = "mesh message handler: +0x1fd set, the object has moved"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10007378"
+kind = "site"
+name = "mesh message 21, event 2: an attached child added to the list of those that answer 0x18"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000738f"
+kind = "site"
+name = "mesh message 21, event 3: a child taken out of that list"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10007f52"
+kind = "site"
+name = "flat walk over a mesh: the visitor's slot 0 asked before any batch or triangle of a node"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10008120"
+kind = "function"
+name = "mesh visitor: node, batch and triangle filters (required/excluded masks), three callbacks"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10008173"
+kind = "site"
+name = "one-node walk over a mesh: the visitor's slot 0 asked before any batch or triangle"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100081fa"
+kind = "site"
+name = "mesh visitor: the query's +0x10 and +0x14 against the batch's flags"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000824a"
+kind = "site"
+name = "mesh visitor: the query's +0x18 and +0x1c against the triangle's first word"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10009153"
+kind = "site"
+name = "pose walk, second half: every node's world matrix made again when the object has moved (+0x1fd)"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10009510"
+kind = "function"
+name = "posed bounding sphere: part centres weighted by radius, radius max(|c - C| + r), centre x scales, radius x the largest scale"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000a2a0"
+kind = "function"
+name = "mesh: marks the nodes to be posed afresh, one or all, clearing +0x110"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000a2c0"
+kind = "site"
+name = "mesh pose marker: a node flagged 4 or 8 keeps its posed byte"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000a891"
+kind = "site"
+name = "part attach: the part record copies its mesh's stream-2 header box, sphere (+0x60) and cylinder; the root part also into the object (+0x54, +0x114, +0x134)"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000b040"
+kind = "function"
+name = "the load's node visitor, slot 0: takes every node"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000b620"
+kind = "function"
+name = "mesh: add a child to, or take it out of, the list of attached children that answer 0x18 (message 21 events 2 and 3)"
+read = true
+doc = "docs/26-damage/evidence/hits.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000ce99"
+kind = "site"
+name = "walk-face query's node visitor, interface 0x25 slot 2: flag 1 tested, a hidden node not stood on"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000f40c"
+kind = "site"
+name = "IJointMesh slot 3: a node with no level-0 slot answers a sphere of radius 0"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10010251"
+kind = "site"
+name = "IJointMesh slot 6, a subtree's draw: a node with flag 1 is not drawn, its children walked"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100106a9"
+kind = "site"
+name = "IJointMesh slot 7, the point-inside test: the low bit of the count of crossings answered"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100106d0"
+kind = "function"
+name = "point-inside test's node visitor: is the point inside the node's faces"
+read = true
+doc = "docs/26-damage/evidence/hits.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100106d9"
+kind = "site"
+name = "point-inside test's node visitor: flag 1 tested, a hidden node answers not inside"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10010a50"
+kind = "function"
+name = "part vs segment: slot [variant*5+0] in the node's frame; hit = {object id, node, batch, triangle in batch, triangle, world point, dist^2}"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10010a8b"
+kind = "site"
+name = "part against segment: the query's +0x0c, where 1 skips the per-part pass"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10010c33"
+kind = "site"
+name = "hit test: node slot record with variant -1 (current) and lod 0, so a hull is never struck"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10010dc0"
+kind = "function"
+name = "segment hit node visitor: answers nothing for a node with flag 1"
+read = true
+doc = "docs/26-damage/evidence/hits.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10010dcd"
+kind = "site"
+name = "segment query's node visitor: flag 1 tested, no triangle of a hidden node tried"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10011090"
+kind = "function"
+name = "triangle callback: plane from stream-7 normal, one-sided unless batch word bit 2, point in triangle, keep if dist^2 <= best"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100110d9"
+kind = "site"
+name = "triangle test: the face's plane built from its three vertices and its stream-7 normal"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1001110c"
+kind = "site"
+name = "triangle test: the covering batch's flags, bit 1 for a two-sided batch"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10011136"
+kind = "site"
+name = "triangle test, a two-sided batch: the plane test again with the segment's ends swapped"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100111ac"
+kind = "site"
+name = "triangle test: mrnPointInPoly called with the plane, three vertices and the hit point"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10013ef0"
+kind = "function"
+name = "object segment query (iface 0x18 slot 6): every part once, mode 1 (no recursion); max = |segment| squared"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100142d0"
+kind = "function"
+name = "mesh interface 0x18 slot 8: the attached children whose spheres meet a swept sphere"
+read = true
+doc = "docs/26-damage/evidence/hits.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10014388"
+kind = "site"
+name = "mesh's children in a sphere: a child's sphere against the one asked about"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10014580"
+kind = "function"
+name = "interface 0x18 slot 9: the bounding sphere; type 2 moves the centre to world space (matrix +0x160), radius as is"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100145b5"
+kind = "site"
+name = "IMesh2 slot 9: the object's sphere, +0x110, moved into the world; no node is read"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10014e57"
+kind = "site"
+name = "mesh draw: a node with flag 1 is skipped"
+read = true
+doc = "docs/26-damage/evidence/hits.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10014e65"
+kind = "site"
+name = "mesh draw: the slot for the node's stage (variant -1)"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100150a2"
+kind = "site"
+name = "second draw loop: a node with flag 1 is skipped"
+read = true
+doc = "docs/26-damage/evidence/hits.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10015b69"
+kind = "site"
+name = "walk-face query's node visitor, IMesh2 slot 7: flag 1 tested, a hidden node not stood on"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10017560"
+kind = "site"
+name = "CGameObject::SetParent: keeps the node a child is hung at as its joint"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10017d60"
+kind = "function"
+name = "agent IGameObject slot 9: the object's id, +0x120"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10017e00"
+kind = "function"
+name = "agent IGameObject slot 15: its interface 0x18 slot 8 with the two centres and the radius, else every child"
+read = true
+doc = "docs/26-damage/evidence/hits.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1001db51"
+kind = "site"
+name = "string-to-integer routine of the C runtime: bit 0 of its flags argument, not a node's"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10020a20"
+kind = "datum"
+name = "vtable of the point-inside test's node visitor, IJointMesh slot 7"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10020a2c"
+kind = "datum"
+name = "vtable of the segment query's node visitor, IJointMesh slot 10"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10020b84"
+kind = "datum"
+name = "vtable of the walk-face query's node visitor, IMesh2 slot 7"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x100154e1"
+kind = "site"
+name = "CreateObjectFromScheme: the world's root, queue slot 12, taken as the new object's parent"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10003940"
+kind = "site"
+name = "MBehaviour constructor: runs the difficulty block's own constructor"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10003c85"
+kind = "site"
+name = "MBehaviour constructor: the only clear of flags 0x1000 and 4"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004d54"
+kind = "site"
+name = "MBehaviour takt: a behaviour flagged killed (0x1000) does nothing more"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004d65"
+kind = "site"
+name = "MBehaviour takt: the object's clan word 0xfffe sets the killed flag 0x1000"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004e1f"
+kind = "site"
+name = "behaviour takt: own life to full, under DeterminMode or while a demo records or plays"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100050a2"
+kind = "site"
+name = "takt dispatch: a building (Type bit 31) runs +0xe4, a unit with flag 0x10 runs +0xe0"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10005110"
+kind = "function"
+name = "MBehaviour unit takt (vtable +0xe0): dock and attack self-orders, else repair decision"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100054a0"
+kind = "function"
+name = "MBehaviour building takt (vtable +0xe4): ammunition, repair decision on timer +0x930"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100067b0"
+kind = "function"
+name = "IBehaviour mode set (vtable +0x28): argument bits 2, 4, 8 -> flags 0x10, 0x20, 0x40"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10008ae5"
+kind = "site"
+name = "behaviour profile by Type: loads prof_war by name through slot 25 with kind 2"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10008cc0"
+kind = "site"
+name = "Capture(): dwNewClan == DETID_KILLED, 0xfffe, sets the killed flag"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000934c"
+kind = "site"
+name = "MBehaviour slot 18: own life to full on one internal message"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000a1a0"
+kind = "function"
+name = "MBehaviour slot 25: opens a resource file and binds a member by name into one of five blocks by kind"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000a2ed"
+kind = "site"
+name = "MBehaviour slot 25, kind 5: the member is bound into the difficulty block at +0x8d4"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000a2f4"
+kind = "site"
+name = "MBehaviour slot 25: takes the address of the difficulty block, +0x8d4"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10014680"
+kind = "function"
+name = "behaviour profile getter: [+0x20] + 0x820; 17 callers read only +0x54..+0x68"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100146a0"
+kind = "function"
+name = "difficulty profile getter: [+0x20] + 0x8d4 (RepairOn +0x10, RepairOff +0x14)"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100156b0"
+kind = "function"
+name = "lists Outposts, plants and generators of the clan or an ally, but none whose property 0x20c reads 1"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10015732"
+kind = "site"
+name = "the refit's list of buildings: property 0x20c asked, one that reads 1 passed over"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10017a48"
+kind = "site"
+name = "self-given task: refused for a building, the top bit of its Type"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10017c70"
+kind = "function"
+name = "repair decision: on if (needs service or life < Decision_RepairOn) and charge > 0.3; off if (not needed and life > Decision_RepairOff) or charge < 0.1"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10018100"
+kind = "function"
+name = "docked unit: life fraction and shield fill each + 0.1 x dt"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001816a"
+kind = "site"
+name = "dock: life fraction set (0x31) on a unit standing in the place"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100181e0"
+kind = "function"
+name = "docked unit: each class-2 gun's ammunition + 10% of its maximum a second (at least 1), value 1 + 0.1 x dt"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100199b0"
+kind = "function"
+name = "place set: every class-29 item to word 1 (open) or 2 (close), latched at +0xad; its one caller, the fight module, passes 1"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10019a10"
+kind = "function"
+name = "device manager: every detection shield's camouflage on (0x1000) or off (0x2000)"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10019a80"
+kind = "function"
+name = "device manager: every repair system to CIS_SWITCHON (0x20) or off, skipped when unchanged (+0xaf)"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10019ae0"
+kind = "function"
+name = "device manager: empty stub called at task start with 1"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10019bd0"
+kind = "function"
+name = "difficulty profile bound: Speed_MaximumFactor, Router_RandomError, Fire_MissAngle, Fire_FreqFactor, Decision_RepairOn/Off, Decision_Dormancy"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001c660"
+kind = "function"
+name = "set own object's life fraction (0x31) to 1"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001c69b"
+kind = "site"
+name = "sets the behaviour's own object to full life, property 0x31"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001c700"
+kind = "function"
+name = "needs service: life < 0.5 (a building < 0.9), property 0x32 < 0.6, or a device's 0x400 < 0.2"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001c788"
+kind = "site"
+name = "needs service: a building's life is compared with 0.9"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10023b60"
+kind = "function"
+name = "refit's dock pick: among the buildings 0x100156b0 lists, one whose dock vertex is not hidden"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10023c55"
+kind = "site"
+name = "refit's dock pick: its buildings taken from 0x100156b0"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10023d5e"
+kind = "site"
+name = "refit's dock pick: the hall-way vertex's node asked for its flags, a hidden one passed over"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10023f9f"
+kind = "site"
+name = "fire control: reads the difficulty block for Fire_FreqFactor"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10029a71"
+kind = "site"
+name = "construct task set-up: a factory's creation vertex, its node asked for its flags"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100324d3"
+kind = "site"
+name = "transport's tick, state 1 or 3: property 0x20c asked again, 1 sends it back to state 0"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100325dd"
+kind = "site"
+name = "transport's tick, state 1 or 3: property 0x20c asked again, 1 sends it back to state 0"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10032917"
+kind = "site"
+name = "transport's route, ore aboard: property 0x20c asked of the storage picked"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10032944"
+kind = "site"
+name = "transport's route, no ore aboard: property 0x20c asked of the mine picked"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10032ad8"
+kind = "site"
+name = "transport's mine: the vertex's node asked for its flags, a hidden one passed over"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10032d28"
+kind = "site"
+name = "transport's storage: the vertex's node asked for its flags, a hidden one passed over"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1003356f"
+kind = "site"
+name = "Task_Upgrade makes the upgrading unit invulnerable (property 162 = 1)"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100344b0"
+kind = "table"
+name = "CreateTaskFromOrder jump table, order - 1: 8 and 9 share the M_Task_Reload case"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10034976"
+kind = "site"
+name = "MTaskStack::StartTask: a task's start switches repair off"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100592b4"
+kind = "datum"
+name = "MBehaviour vtable, the entry of slot 25"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10002926"
+kind = "site"
+name = "action 0: stop the body (0x10014400)"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10002e6f"
+kind = "site"
+name = "action 5: asks slot 12 for a building's construction sphere, whose frame its effects stand in"
+doc = "docs/26-damage/evidence/shields.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10006350"
+kind = "function"
+name = "static initialiser: knock-off switch 0x100424a0 = 1, flight 0x100424a4 = 3000.0"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100063cf"
+kind = "site"
+name = "static initialiser: the 0.3 of a tree's or a stone's low-life mark"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100070c1"
+kind = "site"
+name = "control system constructor: +0x54c, the firer's id (property 0x7f), set to 0"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000710f"
+kind = "site"
+name = "control system constructor: the hit queue, +0x57c, set empty"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100075f5"
+kind = "site"
+name = "control system destructor: the hit queue, +0x57c, let go"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100076f0"
+kind = "function"
+name = "control system QueryInterface: 0xa IControl +0, 0x16 ILifeSystem +4, 0x202 +8, 0x204 IDeviceManager +0xc, 0x26 +0x10"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10008000"
+kind = "function"
+name = "ILifeSystem slot 6's thunk to the property setter 0x1000e980"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10008bc0"
+kind = "site"
+name = "control system part load: a .ndp record by index, from the cache at 0x10042700"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10008c56"
+kind = "site"
+name = "control system part load: a second .ndp record by index, from the same cache"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10009ee0"
+kind = "function"
+name = "volume scale (+0x548 = product of the object's three scales): node life rescaled by new / old"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10009f90"
+kind = "function"
+name = "set the level ratio (+0x660): every node's life and max, and the totals, scaled by new / old"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000a200"
+kind = "function"
+name = "global .exp table: record by index"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000a220"
+kind = "function"
+name = "resource table add: a mapped NRes member by archive and name, reference-counted; returns its index"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000b360"
+kind = "function"
+name = "node-table property handler: id 0 -> property 0xa2, id 1 -> life fraction 0x31"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000b382"
+kind = "site"
+name = "object property handler: ids 0 and 1 set invulnerability and the life fraction"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000c286"
+kind = "site"
+name = "controller tick: whether the object has a parent, before it is set down on the ground"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000c833"
+kind = "site"
+name = "controller tick: the one call of the knocked-off parts' flight update"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000c93f"
+kind = "site"
+name = "control tick: the death time against the clock"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000c977"
+kind = "site"
+name = "control tick: World3D!KillGameObject once the death time has passed"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000cbb0"
+kind = "function"
+name = "round slot 22 tick: dt from +0xe4, script, seeker, command, update 0x100059a0, hit queue, range +0x4c8 minus distance moved"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000cf5f"
+kind = "site"
+name = "round tick: the body's update, which goes on moving a round whose node 0 is dead"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000cf70"
+kind = "site"
+name = "round tick: the round's own hit queue walk"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000cf75"
+kind = "site"
+name = "round tick: the range left, less the distance moved"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000d069"
+kind = "site"
+name = "round tick: range spent -> +0x664, which runs block entry 4 next"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000d080"
+kind = "site"
+name = "control tick (second body): the death time against the clock"
+read = true
+doc = "docs/26-damage/evidence/hits.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000d0af"
+kind = "site"
+name = "control tick (second body): World3D!KillGameObject"
+read = true
+doc = "docs/26-damage/evidence/hits.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000d0c0"
+kind = "function"
+name = "round slot 23 (GMSG 0x1b): bubbles nearer than the face hit, penetrate if life > strength; else stop at the face or map edge, action group +0x4e4 (face) / +0x4e8 (edge)"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000d19b"
+kind = "site"
+name = "round slot 23: the sector pick, asked for every round contact with a bubble"
+doc = "docs/26-damage/evidence/shields.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000d1b4"
+kind = "site"
+name = "round response: passes a shield sector when its life exceeds the sector's strength, losing that strength"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000d212"
+kind = "site"
+name = "collision: a loss of life handed to the node update (first of two)"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000d23f"
+kind = "site"
+name = "round response: a round stopped by a bubble writes {object, node -2, sector} as its face reference"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000d2f9"
+kind = "site"
+name = "collision: a loss of life handed to the node update (second of two)"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000d35b"
+kind = "site"
+name = "round response: a face hit runs action group +0x4e4"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000d36e"
+kind = "site"
+name = "round response: the map edge runs action group +0x4e8"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000d390"
+kind = "function"
+name = "round: block entry 4 (range end) when +0x664 is set"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000e980"
+kind = "function"
+name = "property set: 0x31 life fraction (heals incl. destroyed parts), 0x7f attacker id, 0xa2 invulnerable, 0xb4 level ratio (+0x660, forwards 0x11)"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000e9c2"
+kind = "site"
+name = "property 0x31 set: node update by max x fraction - life, destroyed nodes included"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000e9d2"
+kind = "site"
+name = "property 0x7f's setter: +0x54c, the id of the object that fired a round; then the collision object's slot 6"
+read = true
+doc = "docs/26-damage/evidence/hits.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000e9df"
+kind = "site"
+name = "property set 0x7f: owner id +0x54c, passed to the collision object"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000eb70"
+kind = "function"
+name = "ILifeSystem slot 7: kill -- every node damaged by the total max, unless invulnerable (+0x5b0)"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000eb95"
+kind = "site"
+name = "ILifeSystem slot 7, the kill: node 0 handed the damage, its stage alone run"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000ebc0"
+kind = "function"
+name = "ILifeSystem slot 8, take a hit: kind 2 straight to the struck node, kinds 3/4 shield first then every node; not self, not invulnerable"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000ebdf"
+kind = "site"
+name = "ILifeSystem slot 8: message 0x19 to the target's object, who fired, before anything else"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000ec81"
+kind = "site"
+name = "ILifeSystem slot 8: the .exp's first word, the kind, read"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000ed26"
+kind = "site"
+name = "ILifeSystem slot 8: a blast's shield step, on a copy of the hit"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000ed2b"
+kind = "site"
+name = "ILifeSystem slot 8: a blast the shield left nothing of ends here"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000ed40"
+kind = "site"
+name = "ILifeSystem slot 8: a blast on an invulnerable target ends here"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000ed4e"
+kind = "site"
+name = "slot 8's firer test for a blast: the target's object id (+0x1c slot 9) against the hit's +0x18; equal, and no node is touched"
+read = true
+doc = "docs/26-damage/evidence/hits.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000ed5f"
+kind = "site"
+name = "ILifeSystem slot 8: every node of the target through the falloff"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000ed83"
+kind = "site"
+name = "ILifeSystem slot 8: every destroyed node offered to the knock-off, slot 25"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000edfe"
+kind = "site"
+name = "ILifeSystem slot 8, a direct hit that names a node: the invulnerable test"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000ee0c"
+kind = "site"
+name = "slot 8's firer test for a direct hit on a node, the same compare"
+read = true
+doc = "docs/26-damage/evidence/hits.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000ee29"
+kind = "site"
+name = "ILifeSystem slot 8, a direct hit: the one node struck takes it"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000ee2e"
+kind = "site"
+name = "take a hit, kind 2: the struck node, once destroyed, is offered to the knock-off"
+doc = "docs/26-damage/evidence/wrecks.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000ee97"
+kind = "site"
+name = "ILifeSystem slot 8: a direct hit that carries a bubble's sector runs the shield step alone"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000f1f0"
+kind = "function"
+name = "ILifeSystem owner-word setter: refuses to write 0xfffe, or over a word that reads it"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000f97f"
+kind = "site"
+name = "life loader: node query 0xd, a node's parent"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000f9a1"
+kind = "site"
+name = "life loader: node query 0xe, a mesh node's own flags word"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000f9aa"
+kind = "site"
+name = "life loader: mesh node flag 0x200 -> status 1, vital"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000f9bd"
+kind = "site"
+name = "life loader: mesh node flag 0x100 -> status 2, never hidden at the last stage"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000f9d0"
+kind = "site"
+name = "life loader: mesh node flag 0x400 -> status 4, copies the parent's life fraction"
+read = true
+doc = "docs/26-damage/evidence/life.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000f9e3"
+kind = "site"
+name = "life loader: mesh node flag 1 without 0x80 -> status 8, copies the parent's stage"
+read = true
+doc = "docs/26-damage/evidence/life.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000fa0b"
+kind = "site"
+name = "life loader: a stage count of 0 (IAnimation slot 18) is held to 1"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000fa82"
+kind = "site"
+name = "life loader: total maximum to +0x58c and +0x590, x 0.3 (kind 10) or 0.2 to +0x594"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000ff00"
+kind = "function"
+name = "shield filter: sector named by the hit or picked by direction when the blast crosses the bubble; absorbs min(damage, sector)"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000ff6a"
+kind = "site"
+name = "shield filter: a blast asks for the bubble's sphere, which it must cross from outside"
+doc = "docs/26-damage/evidence/shields.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000ffc1"
+kind = "site"
+name = "shield filter: the sector pick, asked for a blast that crosses the bubble"
+doc = "docs/26-damage/evidence/shields.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10010030"
+kind = "function"
+name = "node takes a hit: kind 2 whole, kind 3 x ((R + r - d) / 2R)^3 by sphere overlap, kind 4 nothing; armour min(D, a1 D + a2 D^2)"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10010052"
+kind = "site"
+name = "falloff: a destroyed node is passed over"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10010066"
+kind = "site"
+name = "falloff: the node that exploded is passed over"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10010074"
+kind = "site"
+name = "falloff: a node whose parent is destroyed is passed over"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10010093"
+kind = "site"
+name = "falloff: the .exp's first word, the kind, read"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100100ea"
+kind = "site"
+name = "falloff: the node's sphere asked for, interface 0x20 slot 3"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100100ed"
+kind = "site"
+name = "falloff: the .exp's first word, the kind, read again"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10010101"
+kind = "site"
+name = "blast falloff: a node sphere of radius 0 multiplies the damage by 0"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10010226"
+kind = "site"
+name = "falloff: the armour's square factor, +8, times the damage"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10010235"
+kind = "site"
+name = "falloff: the armour's linear factor, +4, added"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10010253"
+kind = "site"
+name = "hit on a node: armoured damage clamped at 0"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100102a0"
+kind = "function"
+name = "main slot 25: knock a destroyed non-root part off; status 0x40, mesh flag 4, a flight record for 3000 ms"
+read = true
+doc = "docs/26-damage/evidence/life.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100102dc"
+kind = "site"
+name = "knock-off: refused for status 0x1ce (kept, copying, flying or marked)"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10010398"
+kind = "site"
+name = "knock-off: the push, the hit's damage x 0.08 over the mass, held to 1 or more"
+doc = "docs/26-damage/evidence/wrecks.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100103b9"
+kind = "site"
+name = "knock-off: the way it flies, from the hit's centre to the middle of the box, made unit"
+doc = "docs/26-damage/evidence/wrecks.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10010433"
+kind = "site"
+name = "knock-off: the pivot, the middle of the box less the node's origin"
+doc = "docs/26-damage/evidence/wrecks.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001044c"
+kind = "site"
+name = "knock-off: the turn, the push along the hit's axis crossed with the way it flies"
+doc = "docs/26-damage/evidence/wrecks.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10010562"
+kind = "site"
+name = "knock-off: the push is held to 0.03 m/ms for the velocity"
+doc = "docs/26-damage/evidence/wrecks.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10010595"
+kind = "site"
+name = "knock-off: the turn is held to 0.01 rad/ms"
+doc = "docs/26-damage/evidence/wrecks.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100105aa"
+kind = "site"
+name = "knock-off: with a push and a turn of 1e-5 or less both, nothing is knocked off"
+doc = "docs/26-damage/evidence/wrecks.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100105d2"
+kind = "site"
+name = "knock-off: a turn under 1e-4 is none at all"
+doc = "docs/26-damage/evidence/wrecks.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10010613"
+kind = "site"
+name = "knock-off: the flight's end, now + 3000.0 from 0x100424a4"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10010655"
+kind = "site"
+name = "knock-off: writes the velocity, the way x the held push"
+doc = "docs/26-damage/evidence/wrecks.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10010720"
+kind = "site"
+name = "knock-off: the 0x88-byte flight record added to the list at +0x568"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10010741"
+kind = "site"
+name = "knock-off: IAnimation slot 8 sets mesh flag 4"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10010760"
+kind = "function"
+name = "a node's intact subtree: its box, area and mass, for a flying part"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100107ec"
+kind = "site"
+name = "subtree box and mass: a child already destroyed, status 0x10, is left out"
+doc = "docs/26-damage/evidence/wrecks.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10010b10"
+kind = "function"
+name = "repair need: max - life over living nodes, or over every node on a type-3 object"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10010ba0"
+kind = "function"
+name = "node update: heal tops nodes up in index order (or pro rata), destroyed nodes only when flagged; a loss is held to the total life and taken pro rata (flag 1 clear) or from the last node down"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10010cd4"
+kind = "site"
+name = "node update: the gain loop, in index order, each node filled before the next takes any"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10010d07"
+kind = "site"
+name = "node update: a destroyed node takes its share only when the flag is set"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10010d47"
+kind = "site"
+name = "node update: takes a node's share off what is left and stops when nothing is"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10010d78"
+kind = "site"
+name = "node update: the stage walk from node 0, straight after a gain"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10010fbf"
+kind = "site"
+name = "node damage: returns at once when the clamped new life equals the old"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10011098"
+kind = "site"
+name = "node damage: node 0 or a vital node at 0 writes 0xfffe over the owner word +0x550"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100110ab"
+kind = "site"
+name = "a type-3 object is not killed when node 0 or a vital node dies"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100110b1"
+kind = "site"
+name = "death: the controller's +92 (+0x4b8) ms read for the death time"
+read = true
+doc = "docs/26-damage/evidence/hits.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100110ce"
+kind = "site"
+name = "death: +0x59c = clock + the delay"
+read = true
+doc = "docs/26-damage/evidence/hits.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100110ee"
+kind = "site"
+name = "death: message 0x15 with 7 to the object at +0x34"
+read = true
+doc = "docs/26-damage/evidence/hits.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10011105"
+kind = "site"
+name = "death: node 0 hit for minus the unit's total life"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001110f"
+kind = "site"
+name = "death: node 0's stage"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001111e"
+kind = "site"
+name = "node damage: a node whose life is above 0 loses its destroyed bit 0x10"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10011126"
+kind = "site"
+name = "node damage: end; an object of kind 3 comes here past the death time and message 0x15"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10011130"
+kind = "function"
+name = "node stage update: children of a destroyed node are destroyed with it"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100111ab"
+kind = "site"
+name = "child walk: a child not yet 0x40/0x100 is marked 0x80 under a flying parent, 0x100 otherwise"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100111ae"
+kind = "site"
+name = "child walk: a node flying off, status 0x40, is left as it is"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100111bd"
+kind = "site"
+name = "child walk: a node under one that flies off is marked as carried"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100111d4"
+kind = "site"
+name = "child walk: the child's mark stored"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100111df"
+kind = "site"
+name = "child walk: a parent whose stage rose or which is destroyed hits the child for minus its life"
+read = true
+doc = "docs/26-damage/evidence/hits.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100111ed"
+kind = "site"
+name = "child walk: the hit that kills the child"
+read = true
+doc = "docs/26-damage/evidence/hits.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10011220"
+kind = "function"
+name = "node damage stage N - ceil(N x fraction); a step plays the .exp: damage ratio x exp + life lost, radius exp (x node radius unless a round)"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10011265"
+kind = "site"
+name = "stage check: a flying node given life back has its flight dropped from the list"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100112e8"
+kind = "site"
+name = "stage check: a node no longer destroyed has bits 0x1c0 cleared and is handed back to its mesh"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10011306"
+kind = "site"
+name = "damage stage: a destroyed node flying off (status 0x40 or 0x80) skips its stage"
+read = true
+doc = "docs/26-damage/evidence/hits.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001130e"
+kind = "site"
+name = "damage stage: status 4 copies +0x14 and status 8 +0x18 from the parent record"
+read = true
+doc = "docs/26-damage/evidence/life.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10011344"
+kind = "site"
+name = "damage stage: the copied stage joins the held-to-N compare"
+read = true
+doc = "docs/26-damage/evidence/life.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10011346"
+kind = "site"
+name = "damage stage: N - ceil(N x life fraction)"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10011389"
+kind = "site"
+name = "damage stage: the stage held to the count N"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10011394"
+kind = "site"
+name = "stage check: a node whose stage holds skips the kill of what hangs at it"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100113b2"
+kind = "site"
+name = "damage stage: a rise plays the node's .exp"
+read = true
+doc = "docs/26-damage/evidence/life.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100113be"
+kind = "site"
+name = "damage stage: no .exp named (+0x24 == -1), nothing plays"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100113db"
+kind = "site"
+name = "node stage: the only fetch of an .exp record; +4, +8, +0x14 and the names are read, +0xc and +0x10 not"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100113e0"
+kind = "site"
+name = "node damage stage: from here the .exp's hit is made, for a round and any other object alike"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10011479"
+kind = "site"
+name = "node stage: the round's contact reference (object, node, batch or sector) copied into the hit +0xc/+0x10/+0x14"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001150b"
+kind = "site"
+name = "node damage stage: a contact record with no face gives surface 10 and keeps the contact's point"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001158a"
+kind = "site"
+name = "node damage stage: the exploding node's own sphere, interface 0x20 slot 3, the hit's centre"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100115d6"
+kind = "site"
+name = "node damage stage: the .exp's placement word, +0x14, read"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100115e3"
+kind = "site"
+name = "node damage stage: .exp placement (+0x14) picks the effect's axis: node columns, object columns, or 7 the struck face's vector (face +8)"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10011749"
+kind = "site"
+name = "node damage stage: effect scale = .exp radius on a round (agent kind 9), x the node's bounding radius otherwise"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10011755"
+kind = "site"
+name = "node damage stage: off a round, the hit's radius is the .exp's times the node sphere's"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001175c"
+kind = "site"
+name = "node damage stage: the .exp's radius, +8, read for a hit off a node that is no round's"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10011766"
+kind = "site"
+name = "damage stage: the hit's firer at +0x18 is the object's +0x54c (property 0x7f) or, when that is 0, its own id; no object for the id, or a mirror, and the damage is 0"
+read = true
+doc = "docs/26-damage/evidence/hits.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10011783"
+kind = "site"
+name = "node damage stage: GetIGObject on the firer's id"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001178d"
+kind = "site"
+name = "node damage stage: IGameObject slot 21 on the firer, whether it is a mirror"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10011794"
+kind = "site"
+name = "node damage stage: the hit's damage, level ratio x .exp damage + the life lost since the last stage"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100117a7"
+kind = "site"
+name = "node damage stage: the .exp's damage, +4, read"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100117b8"
+kind = "site"
+name = "node damage stage: a hit whose firer is gone or a mirror gets damage 0"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100117d0"
+kind = "site"
+name = "node damage stage: surface 0..10 plays .exp slot surface + 1"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100117f7"
+kind = "site"
+name = "node damage stage: no surface, or its slot fails to load, plays slot 0"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100117fa"
+kind = "site"
+name = "node damage stage: the .exp's name pairs, +0x18 and +0x38, read"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100118a9"
+kind = "site"
+name = "stage check: a rise and a fall alike come here, to kill what hangs at the node"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100118b1"
+kind = "site"
+name = "damage stage: min(stage, N - 1) for IAnimation slot 17"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100118cd"
+kind = "site"
+name = "damage stage: a node without status 2 at stage N is hidden (0x10011920 with 0)"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100118d8"
+kind = "site"
+name = "stage check: a stage falling from the last shows the node again"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100118e2"
+kind = "site"
+name = "damage stage: the hide or restore call"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100118ea"
+kind = "site"
+name = "node damage stage: the life record's +0xc set to the life, for the next stage's loss"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10011900"
+kind = "table"
+name = "node damage stage: placement jump table, 7 entries"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001199e"
+kind = "site"
+name = "leaving the last stage: IAnimation slot 8 clears mesh flags 1 and 4"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10011a52"
+kind = "site"
+name = "last stage: status 0x20 and IAnimation slot 8 sets mesh flag 1, hidden"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10011af0"
+kind = "function"
+name = "stage change: every child hung at the node (GetChildren, joint by slot 16) is handed its life system's kill, slot 7"
+read = true
+doc = "docs/26-damage/evidence/life.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100121a0"
+kind = "function"
+name = "makes a box's eight corners out of two opposite ones"
+doc = "docs/26-damage/evidence/wrecks.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012310"
+kind = "function"
+name = "grows an eight-corner box to take in a point"
+doc = "docs/26-damage/evidence/wrecks.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100126f5"
+kind = "site"
+name = "initialiser of the falloff's sphere request: its fourth word set to 1"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100129f0"
+kind = "function"
+name = "hit record: +0 the .exp (its first word the kind), +4/+8 source, +0xc/+0x10/+0x14 struck object, node, face, +0x34 damage, +0x38 radius"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012b0a"
+kind = "site"
+name = "life update: recovered, so block entry 7 (+0x4f8) runs and the critical byte is cleared"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012bdc"
+kind = "site"
+name = "life update: total life +0x590 against the low-life mark +0x594, then the burn"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012c37"
+kind = "site"
+name = "life update: the burn, 0.1 of the mark a second, handed to the node update"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012c4e"
+kind = "site"
+name = "life update: a critical object's own repair systems are switched off"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012ce0"
+kind = "function"
+name = "hit queue: area blasts hit own nodes and every object in reach through ILifeSystem slot 8; kind 2 goes to the struck object"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012d17"
+kind = "site"
+name = "hit queue walk: the mean centre of the tick's blasts, weighted by their radii"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012d24"
+kind = "site"
+name = "hit queue walk, the blasts' mean centre: the .exp's first word, the kind, read"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012de0"
+kind = "site"
+name = "hit queue walk: the radius about that centre that holds every blast of the tick"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012e44"
+kind = "site"
+name = "hit queue walk: the blast's class mask 0x61c, classes 2, 3, 4, 9 and 10"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012e82"
+kind = "site"
+name = "hit queue walk: the gather, CWorld slot 3 with the blasts' sphere"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012eb2"
+kind = "site"
+name = "hit queue walk: one of its six reads of the queue, +0x57c, after the gather"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012f0b"
+kind = "site"
+name = "hit queue: a hit whose damage is not above 0 is passed over before its kind is read"
+read = true
+doc = "docs/26-damage/evidence/hits.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012f1f"
+kind = "site"
+name = "hit queue walk: the .exp's first word, the kind, read"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012f23"
+kind = "site"
+name = "hit queue walk: the kind compared; a kind-1 hit does nothing"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012f3b"
+kind = "site"
+name = "hit queue walk: a blast on the exploding object's own nodes, through the falloff alone"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012f63"
+kind = "site"
+name = "hit queue walk: the exploding object passed over, by its id, among the objects gathered"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012f9a"
+kind = "site"
+name = "hit queue walk: a gathered object handed the hit, through its ILifeSystem slot 8"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012fce"
+kind = "site"
+name = "hit application: every node with status 0x10 is offered to main slot 25, knock-off"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012fe2"
+kind = "site"
+name = "hit application: the knock-off call through main slot 25"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10013007"
+kind = "site"
+name = "hit queue walk: one of its six reads of the queue, +0x57c, the fourth"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100130b8"
+kind = "site"
+name = "hit queue walk: one of its six reads of the queue, +0x57c, the fifth"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100130d6"
+kind = "site"
+name = "hit queue walk: one of its six reads of the queue, +0x57c, the last"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10013127"
+kind = "site"
+name = "hit application: after damage, the child walk from node 0"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10013136"
+kind = "site"
+name = "hit application: the child walk call"
+read = true
+doc = "docs/26-damage/evidence/hits.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10013180"
+kind = "function"
+name = "flight update: turns, drops and moves every knocked-off part, and ends its flight"
+doc = "docs/26-damage/evidence/wrecks.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100131d1"
+kind = "site"
+name = "flight update: the world's gravity, its slot 4"
+doc = "docs/26-damage/evidence/wrecks.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100131da"
+kind = "site"
+name = "flight update: each record of the list at +0x568"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10013243"
+kind = "site"
+name = "flight update: the angle grows by the rate x dt"
+doc = "docs/26-damage/evidence/wrecks.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10013298"
+kind = "site"
+name = "flight update: the matrix it left with, times a turn about the pivot"
+doc = "docs/26-damage/evidence/wrecks.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10013367"
+kind = "site"
+name = "flight update: a part that does not turn keeps the matrix it left with"
+doc = "docs/26-damage/evidence/wrecks.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100133a2"
+kind = "site"
+name = "flight update: the part's velocity z lowered each tick"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100133ae"
+kind = "site"
+name = "flight update: the way flown +0x70 gains the velocity x dt"
+doc = "docs/26-damage/evidence/wrecks.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100133bb"
+kind = "site"
+name = "flight update: the way flown is added to the matrix's translation"
+doc = "docs/26-damage/evidence/wrecks.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100133fe"
+kind = "site"
+name = "flight update: the part's matrix handed to the mesh, IAnimation slot 5"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10013449"
+kind = "site"
+name = "flight update: builds the world query, landscape and buildings, that ends a flight"
+doc = "docs/26-damage/evidence/wrecks.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10013494"
+kind = "site"
+name = "flight update: ends once its end time has passed"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100134c1"
+kind = "site"
+name = "flight update: a world query at +0x44 slot 8 that can end it earlier (not read)"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100134c8"
+kind = "site"
+name = "flight update: ends it where a face stands above the bottom of the node's sphere, centre z - r"
+doc = "docs/26-damage/evidence/wrecks.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10013568"
+kind = "site"
+name = "flight end: status 0x40 cleared"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001357c"
+kind = "site"
+name = "flight end: status 0x100 set, so the part's stage runs and hides it"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100135b6"
+kind = "site"
+name = "flight end: the child walk from node 0"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100135bb"
+kind = "site"
+name = "flight update: a dead object's death time waits for its last part in the air, plus the controller's +92"
+doc = "docs/26-damage/evidence/wrecks.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10013ed5"
+kind = "site"
+name = "initialiser: sets the fourth word of the request at 0x10043918 to 1"
+doc = "docs/26-damage/evidence/wrecks.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001958d"
+kind = "site"
+name = "set down a tree, a stone or an object with no parent: PlaceObjectOnWorldFace, IWorld slot 11"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001c040"
+kind = "function"
+name = "collision pass (manager slot 3): moving entries vs world, pairs j<i swept-sphere broadphase, then GMSG 0x1b to each entry whose record flags are set"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001c057"
+kind = "site"
+name = "collision pass: the array of filed objects it walks"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001c318"
+kind = "site"
+name = "collision pass: message 0x1b sent at once to an object whose contact record was filled, queue slot 8"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001c330"
+kind = "function"
+name = "manager slot 4: set context (+0x3c), the world's collision entry"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001c340"
+kind = "function"
+name = "manager slot 5: add entry {internal, contact record}"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001cd50"
+kind = "function"
+name = "collision manager ctor (CreateCollManager, 0x44 bytes, vtable 0x1003c178; Terrain creates the world's)"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001d630"
+kind = "function"
+name = "pair resolve: round vs kind-3/4 bubble (skips the shooter's own unit), bubble contacts sorted by distance (flag 4), then its mesh; non-rounds to 0x1001daf0"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001d6af"
+kind = "site"
+name = "pair resolve: a kind-4 unit whose id is the round's owner gives no contact"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001d9d0"
+kind = "function"
+name = "round segment vs an entry's geometry (iface 0x18 slot 6, excl. batch 8|0x200, tri 0x24): nearest face, record flag 1"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001d9fa"
+kind = "site"
+name = "round query masks: triangles flagged 0x24 and batches flagged 8 excluded, 0x200 too unless collision flag 4"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001da6b"
+kind = "site"
+name = "a round against an object: its mesh asked, IMesh2 slot 6"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001e1e0"
+kind = "function"
+name = "round vs map box (world slot 10, top doubled): nearest exit point by squared distance, record flag 2"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001e9f0"
+kind = "function"
+name = "swept sphere vs swept sphere: overlap at start, else first contact t in [0,1] (flag 4)"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001f290"
+kind = "function"
+name = "collision object ctor (0x68; internal block at +0x20: kind, id +4, owner +8, flags +0x10, start +0x18, end +0x24, radius +0x30 = -1)"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001f530"
+kind = "function"
+name = "collision object messages: 1 start = end = centre, 4 attach interfaces, 21 register, 0x1c end = centre"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001f670"
+kind = "function"
+name = "collision flags from type: 0x20000 -> 2 (no segment target), 0x4000000 -> 4 (tests 0x200 batches), no 4 -> 8"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001fe40"
+kind = "function"
+name = "collision object registers with the first ancestor answering 0x203 (manager slot 5)"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001fec0"
+kind = "function"
+name = "collision object message 1: start = end = world bounding-sphere centre (iface 0x18 slot 9 type 2), radius"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10020010"
+kind = "function"
+name = "collision object message 0x1c: end = world bounding-sphere centre"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10021d20"
+kind = "site"
+name = "component slot 4: the value is multiplied by its node's share of life (id bit 0x100)"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10021d86"
+kind = "site"
+name = "component parser: record +0x18 is the initial state unless -1"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10021f30"
+kind = "function"
+name = "component set state: +0x50 = state, +0x34 |= 0x10000 when it changes"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10022ae0"
+kind = "function"
+name = "class-15 (repair system) constructor: state +0x50 = 0, switched off"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10022b00"
+kind = "function"
+name = "repair slot 1: flags a type-3 object's repair system to restore destroyed parts"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10022b0e"
+kind = "site"
+name = "repair system: sets +0x94 when its owner is of kind 3, a building"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10022bb0"
+kind = "function"
+name = "repair slot 6: points = (level x draw - idle) / value 1, never negative"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10022bf1"
+kind = "site"
+name = "repair slot 6: short of power, the charge left buys charge / value 1 points"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10022c1c"
+kind = "site"
+name = "repair slot 6: with a value 1 of 0 it restores what it asked for"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10022c2e"
+kind = "site"
+name = "repair slot 6: hands +0x94 to the question of what the object lacks"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10022c79"
+kind = "site"
+name = "repair slot 6: hands +0x94 to the node update"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10022c87"
+kind = "site"
+name = "repair slot 6: the node update on its own object, the points restored"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10022c90"
+kind = "function"
+name = "repair slot 3 set state: CIS_SWITCH_INV (0x40) toggles 0x20 and 0"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10025460"
+kind = "function"
+name = "fight shield constructor: six sector fractions at +0x98 start at 1, max multiplier +0x11c = 1"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100254e0"
+kind = "function"
+name = "fight shield slot 1: loads its hit effect three times, instances 0x20000001-3 on node 0"
+doc = "docs/26-damage/evidence/shields.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100255c0"
+kind = "function"
+name = "fight shield value get: value 0 (sector max) x +0x11c (level ratio)"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10025600"
+kind = "function"
+name = "fight shield slot 9: re-parses its slot from a fitted generator, figures and effect names, keeping the node"
+doc = "docs/26-damage/evidence/shields.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100257b0"
+kind = "function"
+name = "fight shield slot 6: charge = level x draw - idle; points = charge / value 2 (negative drains), spread by 0x10025a90"
+doc = "docs/26-damage/evidence/shields.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10025a90"
+kind = "function"
+name = "shield recharge: each sector gains in proportion to what it lacks (drain: to what it holds)"
+doc = "docs/26-damage/evidence/shields.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10025bc0"
+kind = "function"
+name = "sector strength = value 0 x sector fraction"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10025be0"
+kind = "function"
+name = "add points to one sector, clamped to 0..max"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10025ca0"
+kind = "function"
+name = "fight shield: plays the next of its three flashes, placed on node 0 and scaled by the bubble's radius"
+doc = "docs/26-damage/evidence/shields.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a368"
+kind = "site"
+name = "a barrel's shot: the world's root, queue slot 12, taken as the new round's parent"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a398"
+kind = "site"
+name = "a barrel's shot: from here the gun's object's id is fetched and set on the round as property 0x7f"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a3cb"
+kind = "site"
+name = "a barrel's shot: the round is given the gun's owner word, through slot 10"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a3e8"
+kind = "site"
+name = "a barrel's shot: push 0x7f, the one push of it in front of a property call in the 21 modules"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a3fb"
+kind = "site"
+name = "a class-2 gun hands its +0x180 (the level ratio) to the round it fires as property 180"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a57e"
+kind = "site"
+name = "a barrel's shot: AddObjectToGame called with no parent, push 0"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002c1b6"
+kind = "site"
+name = "component query 0x1100: class 15 value 0 x condition, class 9 value 1 x condition, else nothing"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002c500"
+kind = "function"
+name = "IDeviceManager slot 12: al = shield bubble up (a fight shield +0x5cc and a deflector +0x5d0, both on and intact); and writes the bubble's sphere, IBuilding slot 15 for a building, else interface 0x18 slot 9"
+doc = "docs/26-damage/evidence/shields.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002c590"
+kind = "function"
+name = "IDeviceManager slot 13: sector by the hit's dominant axis: 0 +y, 1 -y, 2 -x, 3 +x, 4 +z, 5 -z"
+doc = "docs/26-damage/evidence/shields.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002c5cf"
+kind = "site"
+name = "IDeviceManager slot 13: asks slot 12 for the bubble's sphere, and gives up when none is up"
+doc = "docs/26-damage/evidence/shields.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002c666"
+kind = "site"
+name = "shield sector: the hit offset turned into the object's frame (g_FastProc +0x8c, the matrix's transpose)"
+doc = "docs/26-damage/evidence/shields.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002c83e"
+kind = "site"
+name = "IDeviceManager slot 13: no flash unless the sector's deflected strength is above 0"
+doc = "docs/26-damage/evidence/shields.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002c844"
+kind = "site"
+name = "IDeviceManager slot 13: builds the flash's matrix, its first axis from the bubble's centre to the hit"
+doc = "docs/26-damage/evidence/shields.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002ca30"
+kind = "function"
+name = "IDeviceManager slot 14: effective sector = deflector value 0x300+i (x condition x level) x sector strength"
+doc = "docs/26-damage/evidence/shields.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002ca80"
+kind = "function"
+name = "IDeviceManager slot 15: set effective sector -- the shield loses absorbed / deflector coefficient"
+doc = "docs/26-damage/evidence/shields.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002e887"
+kind = "site"
+name = "interface 0x202 slot 3 id 0x77: component query 0x1100"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003b59c"
+kind = "datum"
+name = "ILifeSystem vtable: 3 node query, 5/6 property get/set, 7 kill, 8 take a hit, 10/11 attacker id"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003c648"
+kind = "datum"
+name = "repair system vtable: 1 restore-destroyed flag, 3 set state, 5 draw, 6 flow"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003c938"
+kind = "datum"
+name = "fight shield (class 9) vtable"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003ccb0"
+kind = "datum"
+name = "deflector value ids by sector: 0x300..0x305"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003e1bc"
+kind = "datum"
+name = "static initialiser table entry for 0x10006350"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100424a0"
+kind = "datum"
+name = "byte: parts knock off when set; only 0x10006350 writes it"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100424a4"
+kind = "datum"
+name = "float: a knocked-off part's flight, 3000 ms"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10042700"
+kind = "datum"
+name = "the cache of .ndp records, 0x4c bytes each"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10042750"
+kind = "datum"
+name = "the cache of .exp records"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100436e0"
+kind = "datum"
+name = "the falloff's request for a node's sphere, whose fourth word is 1"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10043918"
+kind = "datum"
+name = "request with a fourth word of 1: a node's own sphere (zeros in the file)"
+doc = "docs/26-damage/evidence/wrecks.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10028e93"
+kind = "site"
+name = "GAME_LEVEL stored at settings +0x150 (0 EASY, 1 MEDIUM, else HARD)"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005e487"
+kind = "site"
+name = "[CS] INVULNERABILITY debug key: property 162 = 1 on the hero"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060732"
+kind = "site"
+name = "game callback, message 2: a deleted object's unit record dropped"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006f621"
+kind = "site"
+name = "stat panel field 13 'regener': interface 0x202 slot 3, id 0x77, device 0"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006f62c"
+kind = "site"
+name = "stat panel field 13, regener: asks interface 0x202 slot 3 for id 0x77 on device 0"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10072cb0"
+kind = "function"
+name = "one of the clan's building lists and counts that meets the 0xfffe guard"
+doc = "docs/26-damage/evidence/life.md"
+read = false
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10076010"
+kind = "function"
+name = "LEVEL_RATIO: warriors, HQs and heroes not allied with the player get property 180 = [LEVEL_RATIO] EASY/MEDIUM/HARD"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10076e10"
+kind = "function"
+name = "player unit's repair system on: first class-15 component in state 0x20"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007d4b0"
+kind = "function"
+name = "applies the level ratio to every registered object once a mission has loaded"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007de68"
+kind = "site"
+name = "a clan's counts by Type: an object whose owner word is 0xfffe is passed over"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007dee0"
+kind = "function"
+name = "registered-object walker: records whose +0x24 equals the argument and whose +0x2c has no bit outside a mask, skipping any whose object answers 0xfffe"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007df9c"
+kind = "site"
+name = "a clan's buildings within a mask: an object whose owner word is 0xfffe is passed over"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a4331"
+kind = "site"
+name = "mission placement: a tree or stone is added with the type 10"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a4e50"
+kind = "function"
+name = "the command camera's place at the hero's loss: his x and y, 16 m over the top surface, facing as he faced"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a5485"
+kind = "site"
+name = "VOICE_REPAIR_SYS_ON / _OFF when the repair switch changes"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e5c8c"
+kind = "datum"
+name = "float 16.0; at the hero's loss, the command camera's height over the top surface"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10001e60"
+kind = "function"
+name = "mrnPointInPoly, ordinal 202: whether a point is in a polygon, edge by edge, with one axis dropped"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000344f"
+kind = "site"
+name = "g_FastProc set-up: slot +0xb4 given the x87 segment-plane build 0x10024410"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100037e6"
+kind = "site"
+name = "g_FastProc set-up: slot +0xb4 given a second build of the segment-plane test, 0x1001bbf0"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10004094"
+kind = "site"
+name = "g_FastProc set-up: slot +0xb4 given the SSE segment-plane build 0x1001d560"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1001ca00"
+kind = "site"
+name = "g_FastProc +0x8c (SSE): v' = M^T v over the 3x3, in place"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1001ca90"
+kind = "site"
+name = "g_FastProc +0x8c (SSE, aligned matrix): v' = M^T v over the 3x3, in place"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1001d560"
+kind = "site"
+name = "g_FastProc slot +0xb4, SSE build: a one-sided segment-plane test, the point by rcpss and one Newton step"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10024410"
+kind = "site"
+name = "g_FastProc +0xb4 segment-plane (x87): n.v < 0, n.p0 + d >= 0, n.p1 + d < 0"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100311d4"
+kind = "datum"
+name = "float 0.0, what mrnPointInPoly compares each edge's product with"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10037220"
+kind = "datum"
+name = "the zero one build of the segment-plane test compares with; it holds -1.2e-37"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10037224"
+kind = "datum"
+name = "float 0.0, what the SSE build of the segment-plane test compares with"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001b6d0"
+kind = "function"
+name = "landscape interface 0x18 slot 9: a sphere of 10,000 about the world's origin"
+read = true
+doc = "docs/26-damage/evidence/life.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001cc70"
+kind = "function"
+name = "landscape interface 0x18 slot 8: the objects in the grid cells a swept sphere covers whose spheres meet it, once each"
+read = true
+doc = "docs/26-damage/evidence/hits.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001cfdd"
+kind = "site"
+name = "landscape's objects in a sphere: an object's sphere against the one asked about"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001d0e1"
+kind = "site"
+name = "landscape's objects in a sphere: part of the step that keeps each object once"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001dbe0"
+kind = "function"
+name = "landscape cell faces vs segment: face mask filter, one-sided plane unless face bit 8, point in triangle, nearest by squared distance"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001f576"
+kind = "site"
+name = "landscape's child handler: the switch on the event"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001f57d"
+kind = "site"
+name = "landscape's child handler, event 1: a moved child refiled in each cell its sphere covers"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100205c0"
+kind = "function"
+name = "CLadnscape::GetFirstIntersectedFace (iface 0x18 slot 6): grid walk along the segment, first cell with a hit"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100208e3"
+kind = "site"
+name = "GetFirstIntersectedFace: the query's class pair turned into the landscape's own face mask"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100209a9"
+kind = "site"
+name = "GetFirstIntersectedFace: the query's flags pair turned into the landscape's own face mask"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002512f"
+kind = "site"
+name = "segment query: the object asked for IMesh2, interface 0x18"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002545e"
+kind = "site"
+name = "segment query: the object's mesh asked, IMesh2 slot 6"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10025d10"
+kind = "function"
+name = "the gather's walk: an object is taken by its class bit, interface 0x18 and d^2 <= (r + R)^2, and asked for its children near the sphere (IGameObject slot 15) whether taken or not"
+read = true
+doc = "docs/26-damage/evidence/hits.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10025d1b"
+kind = "site"
+name = "the gather's walk: the object's class bit against the mask"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10025d51"
+kind = "site"
+name = "the gather's walk: the object asked for interface 0x18"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10025d89"
+kind = "site"
+name = "the gather's walk: the object's sphere against the blast's, d^2 <= (r + R)^2"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10025ef4"
+kind = "site"
+name = "the gather's walk: the object asked for its children near the sphere, IGameObject slot 15"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10025f40"
+kind = "function"
+name = "CWorld slot 3: every object of a class mask whose sphere meets a sphere, walked from the root"
+read = true
+doc = "docs/26-damage/evidence/hits.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10025fc0"
+kind = "function"
+name = "CWorld::PlaceObjectOnWorldFace (IWorld slot 11): hangs the object on the face's object at the face's part, where the object's agent's sphere lies wholly inside that object's; else nothing"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100261fc"
+kind = "site"
+name = "PlaceObjectOnWorldFace: the two agents' spheres (interface 0x18 slot 9 with 2); (R - r)^2 < distance^2 leaves the object on what it hung on"
+read = true
+doc = "docs/26-damage/"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10055ee1"
+kind = "site"
+name = "CBuilding constructor: interface 0x18 asked for; its error names IMesh2"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10055fbd"
+kind = "site"
+name = "CBuilding constructor: interface 0x20 asked for; its error names IJointMesh"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10056ae0"
+kind = "function"
+name = "CBuilding IGameObject slot 15: passed to its agent"
+read = true
+doc = "docs/26-damage/evidence/hits.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10056b40"
+kind = "function"
+name = "CBuilding interface 0x18 slot 9: its mesh's sphere"
+read = true
+doc = "docs/26-damage/"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100573f0"
+kind = "function"
+name = "CBuilding IGameObject slot 9, the object's id: passed to its agent"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10057470"
+kind = "function"
+name = "CBuilding: listing its children, handed to its agent"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10057b30"
+kind = "function"
+name = "CBuilding IGameObject slot 13: send a message; interface 6 goes on to its agent (+0x30)"
+doc = "docs/26-damage/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10057da0"
+kind = "function"
+name = "CBuilding IGameObject slot 11: kind 3"
+doc = "docs/26-damage/evidence/life.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10058b7a"
+kind = "site"
+name = "CBuilding: a part drawn through IJointMesh slot 6"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005a724"
+kind = "site"
+name = "CBuilding::GetFirstIntersectedFace: forwarded to its mesh, slot 6"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005ab4d"
+kind = "site"
+name = "CBuilding::GetFirstIntersectedFace: a point-inside test asked of a part, IJointMesh slot 7"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008a87c"
+kind = "site"
+name = "CGameObject::AttachChild: event 2, a child added, told to the parent"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008b020"
+kind = "function"
+name = "landscape IGameObject slot 15: its interface 0x18 slot 8 with the two centres and the radius, else every child"
+read = true
+doc = "docs/26-damage/evidence/hits.md"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10006bf0"
+kind = "function"
+name = "world frame: broadcast message 1, collision pass (world 0x203 slot 3), broadcast 0x1c, then the posted queue"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100079d0"
+kind = "function"
+name = "queue slot 12: the world's root, the first object slot 13 lists for 1"
+read = true
+doc = "docs/26-damage/evidence/hits.md"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10007f71"
+kind = "site"
+name = "AddObjectToGame: with no parent named, none is added"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100087e0"
+kind = "function"
+name = "DeleteGameObject"
+read = true
+doc = "docs/26-damage/evidence/wrecks.md"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10008855"
+kind = "site"
+name = "DeleteGameObject: game message 2 sent to the host's callback"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100088a0"
+kind = "function"
+name = "KillGameObject: the object by id, then DeleteGameObject"
+read = true
+doc = "docs/26-damage/evidence/hits.md"

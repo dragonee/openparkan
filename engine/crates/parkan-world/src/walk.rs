@@ -1,6 +1,6 @@
 //! A unit's walker in the world: its task's walks planned by the search, their places cut into
 //! points as the unit comes along them, over its building's floors and through its doors, and the
-//! points its Wizard has passed kept account of. See `docs/24-motion.md`, "How the AI drives a
+//! points its Wizard has passed kept account of. See `docs/24-motion/`, "How the AI drives a
 //! machine" and "Dropping the points a unit has passed".
 
 use glam::Vec3;

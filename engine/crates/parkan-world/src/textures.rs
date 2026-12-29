@@ -2,7 +2,7 @@
 //!
 //! A mesh batch or terrain layer names a material; each key of the material's track 0
 //! names an entry, whose texture, cell and colours the draw takes, and its directory
-//! flags byte the blend mode. See `docs/07-objects.md`, "How a material reaches the
+//! flags byte the blend mode. See `docs/07-objects/`, "How a material reaches the
 //! device".
 
 use std::collections::BTreeMap;
@@ -89,7 +89,7 @@ impl Animation {
     /// is through its interval: the period is the last key's time; key i is the largest whose
     /// interval, from the previous key's time, holds t, or 0 when none does.
     ///
-    /// STAND-IN: docs/07-objects.md#how-a-material-reaches-the-device--read-and-measured --
+    /// STAND-IN: docs/07-objects/evidence/materials.md#how-a-material-reaches-the-device --
     /// a mesh batch's material starts at the world clock's 0. The game's starts when its
     /// object's wear is loaded: every object has a manager of its own (`LoadAgent` →
     /// `LoadMatManager`, `AniMesh.dll:0x1000329a`), whose wear loader (slot 6) stamps each entry
@@ -156,7 +156,7 @@ impl Animation {
     /// The phase a fraction picks (slot 5, `0x10003680`): a fraction outside 0..1 becomes
     /// 0.5, and the time is the period -- the last key's time -- times it. This is how a
     /// `CHANNEL_MATERIAL` channel plays its node's material: the value is where the loop
-    /// stands, not when it is (docs/28-chassis.md, "The belt is a material a channel plays").
+    /// stands, not when it is (docs/28-chassis/, "The belt is a material a channel plays").
     pub fn by_fraction(&self, fraction: f32) -> Phase {
         self.at(self.time_of(fraction))
     }
@@ -197,7 +197,7 @@ impl Look {
     /// not the look's (`crate::models::Group::see_through`): that, and not its material, is
     /// what files a palm's leaf (docs/07, "What a blended batch writes").
     ///
-    /// STAND-IN: docs/07-objects.md#what-a-blended-batch-writes-and-the-alpha-tests-reference--read
+    /// STAND-IN: docs/07-objects/evidence/materials.md#what-a-blended-batch-writes-and-the-alpha-tests-reference
     /// -- the game tests the phase it draws each time (`0x1004555e`); here a look is translucent
     /// when any of its phases is, decided once.
     pub fn translucent(&self) -> bool {

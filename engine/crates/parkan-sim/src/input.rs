@@ -1,5 +1,5 @@
 //! The player's hands: an input table's rows turned into what they move.
-//! `docs/14-controls.md`, "From a row to a command", and `docs/24-motion.md`,
+//! `docs/14-controls/`, "From a row to a command", and `docs/24-motion/`,
 //! "From input to motion".
 //!
 //! Keys and mouse axes arrive as the table's scan names (`SCAN_W`,
@@ -44,7 +44,7 @@ pub const STILL: f32 = 0.001;
 /// The mouse's signs. The game's are +1 on both (`MOUSE_REV_Y` clear), and its attitude
 /// integrator turns the hull by −(z − 0.5) × 2π (`Control.dll:0x10014858`); here the
 /// integrator does not negate, so mouse X's sign carries that negation instead. On
-/// screen the two agree, as docs/30-turrets.md derives: the mouse moved right turns the
+/// screen the two agree, as docs/30-turrets/ derives: the mouse moved right turns the
 /// hull right, and moved down lowers the sight.
 ///
 /// The negation is the hull's alone: a turret's stored yaw takes the game's sign, which its
@@ -213,7 +213,7 @@ impl Pilot {
     }
 
     /// Every key still down comes up, as `stdClearKeyboard` leaves the keyboard when the
-    /// player's view changes hands (docs/39-boarding.md, "Boarding").
+    /// player's view changes hands (docs/39-boarding/, "Boarding").
     pub fn release_all(&mut self, hands: &mut Hands) {
         // Walk straight comes up with them: nothing is holding the unit forward any more.
         if std::mem::take(&mut self.walk_straight) {
@@ -225,7 +225,7 @@ impl Pilot {
     }
 
     /// The rows a chord selects (`World3D.dll:0x1000f5ee`-`0x1000f6d9`,
-    /// docs/14-controls.md, "A chord with no row of its own").
+    /// docs/14-controls/, "A chord with no row of its own").
     ///
     /// A row whose key and press/release match fires when its modifier is held. A **plain**
     /// row fires unless one of the modifiers that another row pairs with **the same key** is
@@ -272,7 +272,7 @@ impl Pilot {
     /// matching row active, stamped with the game clock, and clears its other row
     /// (`World3D.dll:0x1000f5a4`), and the input update runs it. A row without one runs
     /// once, as its key goes down or comes up: the handler clears it after its run
-    /// (`0x100109e7`, docs/14-controls.md, "A row that stays down").
+    /// (`0x100109e7`, docs/14-controls/, "A row that stays down").
     pub fn key(&mut self, key: &str, pressed: bool, hands: &mut Hands) {
         let mut rows = self.matching(key, pressed);
         self.held.retain(|k| k != key);
@@ -409,7 +409,7 @@ impl Pilot {
             MCMD_WALK_F | MCMD_WALK_B | MCMD_FORWARD => self.walk(row, row.value, hands.body),
             code @ (MCMD_LEFT | MCMD_RIGHT) => self.strafe(code == MCMD_LEFT, row.pressed, hands.body),
             // `World3D.dll:0x1001059b`: the command's z, which a flyer climbs and sinks by
-            // (docs/39-boarding.md, "Driving").
+            // (docs/39-boarding/, "Driving").
             controls::MCMD_UP | controls::MCMD_DOWN => hands.body.command[2] = row.value,
             // `World3D.dll:0x1000fe77` → `IControl` slot 4: the spin's z, a fraction of the live
             // turn rate, and no normalised turn pending (`Control.dll:0x10004491`).
@@ -464,7 +464,7 @@ impl Pilot {
     }
 
     /// The handler `MCMD_WALK_F`, `MCMD_WALK_B` and `MCMD_FORWARD` share (`World3D.dll:0x100101b2`;
-    /// docs/24-motion.md, "From input to motion"). `value` is what the axis function gives
+    /// docs/24-motion/, "From input to motion"). `value` is what the axis function gives
     /// the row: its magnitude, or a ramp's step.
     ///
     /// A walk key coming up while the other is held walks the other way and does nothing
@@ -501,7 +501,7 @@ impl Pilot {
     }
 
     /// `MCMD_LEFT` (`0x10010350`) or `MCMD_RIGHT` (`0x10010457`) going down or up:
-    /// `SetTangAccel` and `SetStrafeAngle` (docs/24-motion.md, "From input to motion").
+    /// `SetTangAccel` and `SetStrafeAngle` (docs/24-motion/, "From input to motion").
     ///
     /// Going down sets the command's y to ±1 by the sign of the y it finds, and the angle to
     /// f × π/2 left or −f × π/2 right: f is 1 standing, and while walking ½ with y's sign, so

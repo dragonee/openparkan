@@ -1,0 +1,1089 @@
+# Every address of the game's code that docs/36-factory/ cites.  Format: analysis/README.md.
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1000a760"
+kind = "function"
+name = "IHallWay slot 5: a vertex's world position through its joint node"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100044c9"
+kind = "site"
+name = "MakeNewOrder: 0 for anything but another 18 while the head task answers 18"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100049d3"
+kind = "site"
+name = "MakeNewOrder: the way out that returns 0"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004a00"
+kind = "function"
+name = "MBehaviour slot 40: one entry taken out of the task stack and the order list by its index"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004b4b"
+kind = "site"
+name = "MBehaviour AddOrder: a building's order handed straight to MakeNewOrder"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004bb0"
+kind = "function"
+name = "IAgent slot 6: copy the current order; progress x 100 (100 with none)"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000522d"
+kind = "site"
+name = "task stack takt: the running task's progress stored at MBehaviour +0xa38"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000a860"
+kind = "site"
+name = "property 0x803 answers +0x9ec, FreeBotNum"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10010b90"
+kind = "function"
+name = "the order list's remove (slot 5): a count of entries from an index, the rest moved down"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10017970"
+kind = "function"
+name = "task stack remove by index, and the task then at the head started again"
+doc = "docs/36-factory/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100179a1"
+kind = "site"
+name = "task stack remove by index: the task at the head started again"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001d180"
+kind = "function"
+name = "CreateObjectFromScheme: read a 0xf0f1 design file, create its unit"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001d440"
+kind = "function"
+name = "create a unit: free mind, place inside a building at a hall-way vertex"
+read = true
+doc = "docs/36-factory/"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001d4fe"
+kind = "site"
+name = "placing robot inside building: translation from the vertex's world position"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100299a0"
+kind = "function"
+name = "construct task set-up: creation vertex 0x800 then 0x80, joint alive, target by name"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10029bfa"
+kind = "site"
+name = "construct task start: no free mind, refused"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10029c9b"
+kind = "site"
+name = "construct task start: a scheme that is missing, not 0xf0f1 or unreadable, refused"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10029d0f"
+kind = "site"
+name = "construct task start: the design's size from its root part's letter, t 1, l and h 2, m 3, b 4"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10029e5b"
+kind = "site"
+name = "construct task start: a size larger than the factory's own, +0x960, refused"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10029efc"
+kind = "site"
+name = "construct task start: FreeBotNum tested, after the size and before the technology"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002a0f4"
+kind = "site"
+name = "construct task start, a paid bot: every part must be researched and in the clan's tree"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002a480"
+kind = "table"
+name = "byte table of the size letters, whose switch refuses a letter it does not know"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002a9c4"
+kind = "site"
+name = "a factory's new unit: its height, a ray's hit from above plus 15"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002aa6e"
+kind = "site"
+name = "a factory's new unit: ORDER_ROBOT_LEAVE (20)"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10032a9d"
+kind = "site"
+name = "a slot-13 call with three or four arguments, on another interface than the camera's"
+doc = "docs/36-factory/evidence.md"
+read = false
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10035e30"
+kind = "function"
+name = "M_Task_Construct slot 0: answers order 12"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10035ee0"
+kind = "function"
+name = "ShowUpgrade slot 0: answers order 18"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003338f"
+kind = "site"
+name = "a building record's first pass in the game frame: callback 2 registered on its object through slot 37"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10033398"
+kind = "site"
+name = "register object callback 2 (0x10033490)"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10033490"
+kind = "function"
+name = "object callback 2: clan SuperAI slot 4 event 1, VOICE_UNIT_READY for the player"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100514a0"
+kind = "site"
+name = "designer, the exit path: camera flag 8 cleared"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100517d2"
+kind = "site"
+name = "designer accept: the factory panel selects project 0"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100517d9"
+kind = "site"
+name = "designer accept, a failure: System line 2111, 'Cannot build warbot!'"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10051843"
+kind = "site"
+name = "designer, the accept path: camera flag 8 cleared"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100558da"
+kind = "site"
+name = "recent projects: count the filled of five 0x7c slots"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10055c90"
+kind = "site"
+name = "designer open: 9 passed to slot 13 of the view the world is drawn from, its camera flags"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10055cb2"
+kind = "site"
+name = "designer open: the cursor shown the same way"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10055d27"
+kind = "site"
+name = "designer close: camera flag 8 cleared"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10055f04"
+kind = "site"
+name = "designer, the Esc path: camera flag 8 cleared"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100586c6"
+kind = "site"
+name = "cursor draw, state 1: the object ARROW, 0x1010b2d8"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005abb7"
+kind = "site"
+name = "a slot-13 call with three or four arguments, on another interface than the camera's"
+doc = "docs/36-factory/evidence.md"
+read = false
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005c512"
+kind = "site"
+name = "game constructor: the pause byte +0xe8 written"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ed5d"
+kind = "site"
+name = "game frame, before the Mission handler: the pause byte, the state word at 3, the view state at 5"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005edbe"
+kind = "site"
+name = "game frame: the clan's factory records walked"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005f630"
+kind = "site"
+name = "pause setter: its store to the pause byte +0xe8"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100611b0"
+kind = "site"
+name = "pod callback, another clan's building: the ownership change called"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100611cc"
+kind = "site"
+name = "pod callback, the player's own building: the opening called straight away"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006270f"
+kind = "site"
+name = "same-clan pod, a plant: view mode 5 pushed with the building"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10062723"
+kind = "site"
+name = "same-clan pod, a plant: the commander panel turned to page 5"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10062756"
+kind = "site"
+name = "pod, same clan: a research centre pushes view mode 5 and turns the commander panel to page 4"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006276a"
+kind = "site"
+name = "same-clan pod, a research centre: the commander panel turned to page 4"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100627b6"
+kind = "site"
+name = "same-clan pod, a tower: mode 6 only while its turret lives (0x10033e40)"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10064430"
+kind = "function"
+name = "view mode transition 0 -> 5: hero handed back, view building and unit"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10064452"
+kind = "site"
+name = "CState handler 0 -> 5: World3D stdClearKeyboard"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10064480"
+kind = "site"
+name = "CState handler 0 -> 5: the hero's Wizard slot 9 with mask 1 and 3, its own word given to the player"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100644b0"
+kind = "function"
+name = "view mode transition 5 -> 0: hero handed to the player again"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10064616"
+kind = "site"
+name = "CState handler 0 -> 7: slot 11 of the interface's +0xc, the game menu, with 1"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006d59c"
+kind = "site"
+name = "resource rows draw: a value's colour, #80ff80, or #ff3232 at 0"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006d6cc"
+kind = "site"
+name = "resource rows draw: the pen starts at x 640 and goes left, Ore at y 0"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006d770"
+kind = "site"
+name = "resource rows draw: Ore's displayed value, +0x24, handed to the bar"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006d7b0"
+kind = "site"
+name = "resource rows draw: Energy at y 21"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006d860"
+kind = "site"
+name = "resource rows draw: Energy's displayed value, +0x28, handed to the bar"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10070700"
+kind = "function"
+name = "a unit's name in yellow GAME_FONT at the pen"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10070df2"
+kind = "site"
+name = "key-down handler, Esc: a pause lifted"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10071753"
+kind = "site"
+name = "game listener's slot 8: the letter keys that turn the page, first tested against mode 4"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10071782"
+kind = "site"
+name = "game listener's slot 8: the letter keys that turn the page tested against the mode"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075122"
+kind = "site"
+name = "handing a unit back: every Wizard word to 2 (mask 0xfff), then mask 0x10's to 1, the AI's"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007db80"
+kind = "function"
+name = "select a building: VOICE_SELECTED if new, deselect units, factory panel"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100836f0"
+kind = "function"
+name = "commander panel draw: resource rows, column unless arg 2, page header and page"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100838e2"
+kind = "site"
+name = "commander panel draw, page 5: the factory panel drawn with the pen at (51, 21)"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100838eb"
+kind = "site"
+name = "commander panel draw: the list of factories passed over with the column left out"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10083a20"
+kind = "function"
+name = "commander page header: title by page (5: 1607 Factory) and the exit button"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10083a6b"
+kind = "site"
+name = "commander page header: page 5's title, string 1607 Factory"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10083aa8"
+kind = "site"
+name = "commander page header: the pen starts at (51, 0)"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10083bc5"
+kind = "site"
+name = "commander page header: the exit button's tooltip, 6169 Close"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100841a0"
+kind = "function"
+name = "commander panel click: exit button, page 5 to the factory panel"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10084389"
+kind = "site"
+name = "commander panel click: where mode 5 goes, past the exit button, to the test for the column"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008439b"
+kind = "site"
+name = "commander panel click: the column's buttons reached only in modes 3 and 4"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100846ac"
+kind = "site"
+name = "commander exit button: page 0, pop view mode 5"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10084ae2"
+kind = "site"
+name = "commander panel click, page 5: handed to the factory panel"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10084d80"
+kind = "site"
+name = "commander panel page switch: 5 = buildings of Type 0x80000010"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10084de3"
+kind = "site"
+name = "commander page switch: page 5's word written to +0x5f0"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100861fe"
+kind = "site"
+name = "commander row click, a factory row: the page setter with 5"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10086cf0"
+kind = "function"
+name = "factory record: idle and not batch"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10086d10"
+kind = "function"
+name = "factory record: the order query's progress (0-100)"
+read = true
+doc = "docs/36-factory/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10086e20"
+kind = "function"
+name = "factory record: building property 0x803, FreeBotNum"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10086e80"
+kind = "function"
+name = "factory record refresh: idle = current order != 12; batch restart"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10086f7f"
+kind = "site"
+name = "factory record refresh: an idle factory in batch given its file again"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10086f90"
+kind = "function"
+name = "start a design: 0xf0f1 file, ORDER_BUILDING_CONSTRUCT by name (0x205), replacing"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10087150"
+kind = "site"
+name = "start a design: the order's target, TARGET_BY_NAME (0x205) with the file name"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008718c"
+kind = "site"
+name = "start a design, the order refused: the record's file and batch word cleared"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10087260"
+kind = "function"
+name = "stop: abort the factory's order 12 (IAgent slot 40), clear file and batch"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100874b0"
+kind = "function"
+name = "per frame: refresh each factory record, restart a batch while a mind is free"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100875e0"
+kind = "function"
+name = "add a factory record: project -1, no file, idle, not batch"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d3b8"
+kind = "site"
+name = "screens' draw, mode 0: cursor state 1, the byte cleared, ShowCursor(FALSE) until the count is negative"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d444"
+kind = "site"
+name = "screens' draw, view mode 5: designer, or the commander panel without column; no HUD; also: screens draw, CState mode 5: the designer (0x10055dc0) while the holder's +0x2c is set"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d457"
+kind = "site"
+name = "screens' draw, mode 5 with the designer up: the cursor shown the same way"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d4a9"
+kind = "site"
+name = "screens' draw, mode 5 with a driven bot as the view's unit: the cursor turned off"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d4f1"
+kind = "site"
+name = "screens' draw, mode 5 over the hero: the cursor-shown byte 0x1010b5c8 set"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d508"
+kind = "site"
+name = "screens' draw, mode 5: ShowCursor(TRUE) until the count is positive, when the display's slot 12 answers"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d518"
+kind = "site"
+name = "screens' draw, mode 5: the commander panel's draw with its icon column left out"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008e1b1"
+kind = "site"
+name = "the pick's early exit: kind 0"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009063f"
+kind = "site"
+name = "world click: the panel's page chosen by the Type of the unit picked"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10096650"
+kind = "function"
+name = "factory panel constructor: box (51,20)-(369,148), 14 hq.cfg pieces, 10 tooltips"
+read = true
+doc = "docs/36-factory/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009716c"
+kind = "site"
+name = "factory panel box: +0x10 20, +0x1c 148, +0xc 51, +0x18 369"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10097410"
+kind = "function"
+name = "hand the factory panel a building: its clan factory record"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10097490"
+kind = "function"
+name = "factory panel draw at the pen: box, empty texts 6240/6241 or the project, icons, bottom row"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100975f0"
+kind = "site"
+name = "factory panel draw: its box framed and filled in 0x80008000"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10097a06"
+kind = "site"
+name = "factory panel draw: with recent projects and none shown, project 0 or the one in +4 selected"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10097a7f"
+kind = "site"
+name = "factory panel draw, no project: line 6240, 'There are no available projects.'"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10097b16"
+kind = "site"
+name = "factory panel draw, no project: line 6241, 'Use warbot constructor to build bots.'"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10098000"
+kind = "function"
+name = "factory panel hit test: (x, y)-(x+318, y+164)"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10098040"
+kind = "function"
+name = "factory panel click: constructor, build, batch, active project, recent projects; also: factory screen click: the constructor button's rectangle (+0x818-+0x828) opens the designer"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100982a0"
+kind = "function"
+name = "select recent project i: parts researched; write view_unit and (idle) bld_unit files; preview; also: factory screen: take the accepted design / pick a project (not read)"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100985b1"
+kind = "site"
+name = "selecting a project: its preview made anew"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100985f0"
+kind = "function"
+name = "show the unit in production: project -1, preview from the production file"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100986bc"
+kind = "site"
+name = "showing the unit in production: its preview made anew"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100986e0"
+kind = "function"
+name = "start production (batch flag) when the clan has a free mind"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100986fb"
+kind = "site"
+name = "start production: does nothing without a free mind"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10098720"
+kind = "function"
+name = "stop production when the button's batch kind matches; reselect project 0"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009872a"
+kind = "site"
+name = "stop production: only when the button's kind matches the record's batch word"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10098750"
+kind = "site"
+name = "stop production: project 0 selected when none is"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10098780"
+kind = "function"
+name = "selecting a project: the i-th part of the project, a 0x78-byte record, or 0 past the end"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009a260"
+kind = "function"
+name = "compound-control pen: exit button, icon 13x13 at (+15,+3)"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009a530"
+kind = "site"
+name = "bar primitive: the fill's colour from the percentage, 0x80800000 < 20, 0x80808000 < 80, 0x80008000 from 80"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009a665"
+kind = "site"
+name = "bar primitive, the other direction: the fill's colour from the percentage"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009a9e0"
+kind = "function"
+name = "compound-control pen: long icon button, icon 30x15 at (+10,+2) by variant colour"
+read = true
+doc = "docs/36-factory/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009e1b0"
+kind = "function"
+name = "the factory panel's 115 x 115 preview of a unit made, its turn from 0"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a49d9"
+kind = "site"
+name = "ownership change: System line 5039, 'Building is captured' (one of three branches, one a voice)"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a4aa6"
+kind = "site"
+name = "ownership change: System line 5039, 'Building is captured' (one of three branches, one a voice)"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a4b73"
+kind = "site"
+name = "ownership change: System line 5039, 'Building is captured' (one of three branches, one a voice)"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a4c02"
+kind = "site"
+name = "ownership change, a plant: the clan's factory record made"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a4e1e"
+kind = "site"
+name = "ownership change: where every branch joins, on the way to the opening"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a4fb2"
+kind = "site"
+name = "view state setter: the view 0x100a1c30 picks stored at the level's +0"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100cd060"
+kind = "function"
+name = "import jump to ArealMap's CreateObjectFromScheme, which loads the view file as a unit"
+doc = "docs/36-factory/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e41bc"
+kind = "datum"
+name = "the import of USER32's ShowCursor"
+doc = "docs/36-factory/evidence.md"
+read = true

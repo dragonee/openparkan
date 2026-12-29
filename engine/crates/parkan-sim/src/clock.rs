@@ -1,5 +1,5 @@
 //! The clock the game's machines go by: the computer's uptime, kept in a single
-//! (`docs/24-motion.md`, "The state clock is a single").
+//! (`docs/24-motion/`, "The state clock is a single").
 //!
 //! The queue hands every machine `timeGetTime`'s whole milliseconds, which count from the
 //! computer's start, and the control system puts them into a **single** (`Control.dll:0x1000787a`).
@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 
 /// How long the computer had been on as a thing's own time stood at 0, in whole milliseconds.
 ///
-/// STAND-IN: docs/24-motion.md#the-state-clock-is-a-single--read-measured-and-heard -- 0, a
+/// STAND-IN: docs/24-motion/evidence/states.md#the-state-clock-is-a-single -- 0, a
 /// computer just switched on, whose clock rounds nothing; `--uptime` asks for another's.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Uptime(f64);
@@ -36,7 +36,7 @@ impl Uptime {
 
     /// When a step of `ms` begun at `from` is up, on the thing's own time.
     ///
-    /// DEPARTURE: docs/24-motion.md#the-state-clock-is-a-single--read-measured-and-heard -- where
+    /// DEPARTURE: docs/24-motion/evidence/states.md#the-state-clock-is-a-single -- where
     /// the clock is too coarse to hold the step the game's sum is the time it began at, and its loop
     /// over the steps due never ends. Here such a step takes the least the clock can move by.
     pub fn after(self, from: f64, ms: f64) -> f64 {

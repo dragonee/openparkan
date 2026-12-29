@@ -2,7 +2,7 @@
 //! (`iron3d.dll:0x10036d60`–`0x10037dd0`). Keys move it at a speed that ramps up and dies
 //! away, the cursor at an edge of the screen turns and tilts it, and it is held 36 to 236
 //! over what is below and within 200 of its bunker on each axis. Over an HQ unit (mode 3) it
-//! rides with the unit instead (`0x10037e00`, `0x100380e0`). See `docs/40-command-mode.md`,
+//! rides with the unit instead (`0x10037e00`, `0x100380e0`). See `docs/40-command-mode/`,
 //! "The camera" and "An HQ's command mode: mode 3".
 
 use glam::Vec3;

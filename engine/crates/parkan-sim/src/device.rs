@@ -5,8 +5,8 @@
 //! calls it and keeps its update). The time driver (`0x1002d260`) starts an item's next
 //! step once game time passes the last one's end, the update (`0x10020900`) sets where
 //! each channel is headed and how long that takes, and `0x10021a30` plays the channels
-//! across the step. See `docs/28-chassis.md`, "What a device's value turns", and
-//! `docs/25-sensors.md`, "The dish turns while the radar runs".
+//! across the step. See `docs/28-chassis/`, "What a device's value turns", and
+//! `docs/25-sensors/`, "The dish turns while the radar runs".
 
 use parkan_formats::control::{CHANNEL_WRAP, Channel, Component};
 use serde::{Deserialize, Serialize};
@@ -241,7 +241,7 @@ impl Item {
     /// `AniMesh.dll:0x1001505a` for a unit), so whatever is on the screen turns smoothly, as
     /// here.
     ///
-    /// STAND-IN: docs/28-chassis.md#when-the-picture-moves-between-steps--read-and-seen -- an object not
+    /// STAND-IN: docs/28-chassis/evidence.md#when-the-picture-moves-between-steps -- an object not
     /// drawn for 100 ticks has its channels played only as each step starts, at the step's end
     /// value, and the faces its nodes carry move in those jumps; here every item plays on every
     /// tick, seen or not.

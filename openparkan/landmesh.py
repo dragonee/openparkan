@@ -58,7 +58,7 @@ FACE, as 14 little-endian uint16::
          that edge is the shared one, or 3 where there is no neighbour.
          This is the mesh's winged-edge link -- see EDGE_TWIN_BITS
 
-See ``docs/03-terrain.md`` for how each of these was established.
+See ``docs/03-terrain/`` for how each of these was established.
 """
 
 from __future__ import annotations
@@ -157,7 +157,7 @@ FLAGS_LAYER2_BIT = 0x0004
 #: ``0x1001ad7f``).  Beside the liquid surface that is landscape ``0x20`` and
 #: ``0x40000`` -- the flags word's ``0x20`` and the surface word's ``0x04``.
 #: **No shipped face carries either**: 0 of 275882 across all 33 maps.  See
-#: ``docs/24-motion.md``, "Finding the ground".
+#: ``docs/24-motion/``, "Finding the ground".
 FLAGS_NOT_GROUND_BIT = 0x0020
 SURFACE_NOT_GROUND_BIT = 0x0004
 
@@ -174,7 +174,7 @@ SURFACE_WATER_BIT = 0x02
 #: which kind a map is, because on those four a clear bit means nothing.
 #:
 #: Pooling the maps is what hid this: the four that never set the bit
-#: contribute 23439 clear faces with no lava under them, which buries the 6711
+#: contribute 23539 clear faces with no lava under them, which buries the 6711
 #: that carry the signal and leaves "about 95% set, in connected regions".
 SURFACE_NOT_LAVA_BIT = 0x10
 

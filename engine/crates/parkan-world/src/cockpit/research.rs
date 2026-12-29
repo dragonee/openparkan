@@ -2,7 +2,7 @@
 //! player's research centre's pod opens. Its box shows the selected technology with its
 //! descendants and its part turning, the batch button, the scroll row, and a row for each
 //! technology open to research with its start or stop button and its progress. See
-//! `docs/41-commander.md`, "The research page, 4".
+//! `docs/41-commander/`, "The research page, 4".
 
 use glam::Vec3;
 

@@ -198,7 +198,7 @@ fn the_heros_laser_kills_a_small_target_in_two_hits() {
     play.hero.rig.aim[1] = 1.0 - value;
 
     // A unit answers for its material: the base's skin is class 5, so a strike on it plays
-    // the `.exp`'s `mt` slot (docs/11-effects.md, "What an explosion plays").
+    // the `.exp`'s `mt` slot (docs/11-effects/, "What an explosion plays").
     let (o, s) = play.hero.sight().unwrap();
     let (_, _, part) =
         play.battle.combat.first_hit(&play.ground, None, o + s * 5.0, o + s * 200.0, 0.0).unwrap();
@@ -1393,7 +1393,7 @@ fn mission_01s_trees_and_stones_carry_node_life_at_their_placement_scale_cubed()
 ///
 /// *Measured* over `fortif.rlb`: 898 of its 34 building models' 1034 wear materials are
 /// class 5, so a strike on a building is the same sparks-on-metal a strike on a bot is
-/// (docs/11-effects.md, "What an explosion plays").
+/// (docs/11-effects/, "What an explosion plays").
 #[test]
 #[ignore = "needs the game install"]
 fn a_strike_on_mission_01s_bridge_plays_the_machine_surface_a_strike_on_a_unit_does() {

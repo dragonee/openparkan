@@ -72,7 +72,8 @@ cargo run --release -p parkan          # the main menu, and the missions from th
 ```
 
 - **[engine/README.md](engine/README.md)** has the state of every mission, how to run and test the
-  engine, how a release is made, and where it still guesses at the game.
+  engine, and how a release is made; [engine/STAND-INS.md](engine/STAND-INS.md) has where it still
+  guesses at the game.
 - **[docs/](docs/README.md)** has the game's formats and behaviour written down, and the Python
   toolkit that reads its files and checks every claim made there.
 - **[OPEN-QUESTIONS.md](OPEN-QUESTIONS.md)** has what nobody knows yet.

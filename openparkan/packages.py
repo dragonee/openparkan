@@ -8,7 +8,7 @@ them.  The player gives orders through the commander's menus in
 to the robot types in their mask.  A unit's Type (its ``.dat`` class word, see
 ``objects.TYPE_*``) picks both its menu entries and its behaviour profile.
 
-Everything here is a number the game ships; see ``docs/31-packages.md``.
+Everything here is a number the game ships; see ``docs/31-packages/``.
 """
 
 from __future__ import annotations

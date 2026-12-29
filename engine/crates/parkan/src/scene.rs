@@ -73,7 +73,7 @@ pub fn world(game: &Path, loaded: &Loaded, tell: &mut dyn FnMut(Step)) -> Result
     let objects = models::build(&mut assembly, &mut store, &loaded.mission)?;
     tell(Step::Models);
     // The sibling `sky.wea` names the nine slots' materials, the body sprites' among them
-    // (docs/10-sky.md, "The sibling `sky.wea`"); it is a separate file, so `parse` never
+    // (docs/10-sky/, "The sibling `sky.wea`"); it is a separate file, so `parse` never
     // holds it and a mission without one simply draws no sun.
     let atmosphere = gamedir::resolve(&loaded.dir, "sky.ske")
         .and_then(|p| std::fs::read(&p).ok().map(|b| (b, p)))
@@ -97,7 +97,7 @@ pub fn world(game: &Path, loaded: &Loaded, tell: &mut dyn FnMut(Step)) -> Result
     let body_textures = looks.each_ref().map(|l| l.as_ref().and_then(|l| l.still.texture));
     let body_cells = looks.each_ref().map(|l| l.as_ref().map_or([0.0, 0.0, 1.0, 1.0], |l| l.still.cell));
     // The rest of the sky's own slots, resolved the same way and at the same moment. The
-    // stars, slot 1, ride the nebula's draw as its second texture (`docs/10-sky.md`, "The stars
+    // stars, slot 1, ride the nebula's draw as its second texture (`docs/10-sky/`, "The stars
     // ride the nebula's draw").
     let mut role = |role: &str| {
         atmosphere
@@ -127,7 +127,7 @@ pub fn world(game: &Path, loaded: &Loaded, tell: &mut dyn FnMut(Step)) -> Result
 
 /// The bodies to draw this frame: each one up, along its own arc, with its slot's texture. The
 /// sprite's colour is slot 17's, alpha and all (`Terrain.dll:0x1007cd98`), which the render phase
-/// multiplies into the texture's colour and the texture's alpha (docs/10-sky.md, "The sun and the
+/// multiplies into the texture's colour and the texture's alpha (docs/10-sky/, "The sun and the
 /// moon are drawn"); with the camera's `infrared` on it goes through the shader component's
 /// filter and comes out green (`0x1007d945`-`0x1007d968`).
 pub fn body_sprites(world: &World, seconds: f64, infrared: bool) -> Vec<parkan_render::body::Sprite> {
@@ -174,7 +174,7 @@ pub fn sun_line_clear(world: &World, play: Option<&Play>, seconds: f64, eye: Vec
 ///
 /// The clock starts at the file's closing time and plays the sections in turn; the sun
 /// object's two lights shine while a body is up, the first along the body's travel and the
-/// second against it (docs/10-sky.md).
+/// second against it (docs/10-sky/).
 ///
 /// With the camera's `infrared` on (docs/10, "The colour filter is the camera's infrared"):
 /// the fog colour and every colour of the dome go through the shader component's slot 5 and
@@ -232,13 +232,13 @@ pub fn lighting(
 }
 
 /// The sky's textured layers this frame: the mission's own nebula and clouds, the clouds'
-/// material wearing slot 18 as its diffuse colour (`docs/10-sky.md`, "The clouds are lit, and
+/// material wearing slot 18 as its diffuse colour (`docs/10-sky/`, "The clouds are lit, and
 /// fogged on a range of their own"); the slot's alpha is not read.
 /// The stars ride the nebula's draw.
 pub fn sky_layers(world: &World, seconds: f64) -> parkan_render::dome::Layers {
     let mut layers = world.sky_layers;
-    // The layers slide by the time since the sky's `+8` (docs/10-sky.md, "The layers drift").
-    // STAND-IN: docs/10-sky.md#the-layers-drift--read-and-measured -- the game's time is
+    // The layers slide by the time since the sky's `+8` (docs/10-sky/, "The layers drift").
+    // STAND-IN: docs/10-sky/evidence/dome.md#the-layers-drift -- the game's time is
     // `timeGetTime` less the pauses and the field is never written, so its phase is the
     // machine's; here the slide starts at the sky's clock's 0.
     let clock_ms = seconds * 1000.0;
@@ -261,7 +261,7 @@ pub fn sky_layers(world: &World, seconds: f64) -> parkan_render::dome::Layers {
 /// (`Terrain.dll:0x1007e7ee`-`0x1007e7f9`), or where a face stands on the sun's ray
 /// (`0x1007e7d4`, [`sun_line_clear`]).
 ///
-/// The second of its two gates is here, on how high the body stands (`docs/10-sky.md`,
+/// The second of its two gates is here, on how high the body stands (`docs/10-sky/`,
 /// "The lens flare"); the first is on the view, so the renderer takes it from the camera
 /// the frame is actually drawn with.
 pub fn flare(
@@ -409,7 +409,7 @@ pub fn draw_outcome(
     true
 }
 
-/// Draw the briefing's screen over the flythrough (docs/21-briefing.md, "The screen"): the
+/// Draw the briefing's screen over the flythrough (docs/21-briefing/, "The screen"): the
 /// fade and the bars, the title in `MENU_FONT` and the subtitle in `GAME_FONT`.
 pub fn draw_briefing(
     renderer: &mut parkan_render::Renderer,
@@ -445,7 +445,7 @@ pub const HUD_MENU_SLOTS: [usize; 2] = [3, parkan_render::OVER_WORDS_SLOT + 1];
 /// The slot the tooltip's text draws in, `TOOL_FONT`, over its box (docs/37, "A tooltip").
 pub const HUD_TIP_SLOT: usize = parkan_render::TIP_TEXT_SLOT;
 
-/// The cockpit HUD (docs/35-hud.md): its state, and `GAME_FONT` and `MENU_FONT` to lay its text
+/// The cockpit HUD (docs/35-hud/): its state, and `GAME_FONT` and `MENU_FONT` to lay its text
 /// out in.
 pub struct Hud {
     pub cockpit: parkan_world::cockpit::Cockpit,
@@ -677,7 +677,7 @@ fn previews(
 }
 
 /// The instances that draw `unit` (a battle target, or the hero with none) as its nodes stand
-/// now, each with its node's colour by its life (docs/35-hud.md, "The unit in the middle").
+/// now, each with its node's colour by its life (docs/35-hud/, "The unit in the middle").
 fn unit_instances(
     renderer: &parkan_render::Renderer,
     queue: &wgpu::Queue,
@@ -853,7 +853,7 @@ impl LumpOwner {
 /// hangs on a building's interior node, the owner's own owner-only lights, and every other light
 /// whose reach meets the owner's sphere; the caller hands it those ([`LumpOwner`]).
 ///
-/// STAND-IN: docs/11-effects.md#type-10-is-a-lump-of-geometry--read-measured-and-seen -- a light
+/// STAND-IN: docs/11-effects/evidence/particles.md#type-10-is-a-lump-of-geometry -- a light
 /// that lights everything is taken by its reach at each corner, where the game's gather takes
 /// one whose sphere meets its owner's; and a round's lumps take none of the round's own
 /// owner-only lights.
@@ -921,7 +921,7 @@ fn point_lights(play: &Play) -> Vec<parkan_render::frame::PointLight> {
 }
 
 /// The water's mirror in a frame the renderer draws one, which under `REFLECTION_SHIFTED` is
-/// the frame's first camera (docs/03-terrain.md, "When it draws"): the eye mirrored in the
+/// the frame's first camera (docs/03-terrain/, "When it draws"): the eye mirrored in the
 /// water plane, the pyramid from it through the water box, and its texture's square over the
 /// scene camera's `field`. Under `REFLECTION` it is the scene's camera, `scene`, reflected in the
 /// plane, at the picture's own size.
@@ -956,7 +956,7 @@ pub fn mirror(
 /// liquid's face, which is what lets the next frame draw the water's mirror: the scene camera's
 /// cell draw marks the shade as it meets one (`Terrain.dll:0x10044488`), the frame's end keeps the
 /// mark for the next (`0x10046b40`), and the reflection draw does nothing without it
-/// (`0x10042910`, docs/03-terrain.md, "When it draws"). Each square is asked at the level it is
+/// (`0x10042910`, docs/03-terrain/, "When it draws"). Each square is asked at the level it is
 /// drawn at. Only a map with water can.
 pub fn meets_liquid(world: &World, eye: Vec3, view_proj: glam::Mat4, field: f32) -> bool {
     let (land, levels) = (&world.terrain.land, &world.terrain.levels);
@@ -1189,7 +1189,7 @@ pub fn sync(
         .collect();
     let light = EffectLight { frame: lighting, points, owners: lit_as };
     // The mirror drawn into the frame holds the sprites too, turned to its own eye, and the discs,
-    // but no shadow and no weather (docs/03-terrain.md, "What the mirror draws"). It draws first.
+    // but no shadow and no weather (docs/03-terrain/, "What the mirror draws"). It draws first.
     if let Some(m) = mirror.filter(|m| m.in_frame) {
         let mirrored = play.sprites_after_mirror(m.eye, m.view_proj, mirror, |owner| mirrors(play, owner));
         let mut quads = effect_quads(play, mirrored, m.eye, &light);
@@ -1243,7 +1243,7 @@ pub fn sync(
     }
 }
 
-/// Every robot's shadow this frame as quads in group 1's layer 4 (docs/07-objects.md, "A robot
+/// Every robot's shadow this frame as quads in group 1's layer 4 (docs/07-objects/, "A robot
 /// casts a shadow on the ground under it"), each cell of the shadows' page that is due drawn
 /// again on the way. A robot is a unit drawn node by node and the hero on foot; a building
 /// casts none, `BldShadowsOn` being 0 (docs/10, "The render settings").
@@ -1260,7 +1260,7 @@ pub fn sync(
 /// `0x10014580`): [`parkan_world::robot::Robot::collision`] about where the robot is drawn. A
 /// building's guns are its own, class 3, and cast nothing (`0x10051609`).
 ///
-/// STAND-IN: docs/07-objects.md#a-robot-casts-a-shadow-on-the-ground-under-it--read-and-measured
+/// STAND-IN: docs/07-objects/evidence/shadows.md#a-robot-casts-a-shadow-on-the-ground-under-it
 /// -- the twenty a frame are the nearest, where the game's are the first its landscape draws,
 /// in the order of their interface `0x18`'s address in memory (`Terrain.dll:0x1001c593`,
 /// `0x10024660`, `0x1001c7d2`), which the allocator sets; and the point lights a robot's way
@@ -1505,7 +1505,7 @@ fn add_node(
     Ok(Some(instance))
 }
 
-/// Draw the hero from now on as its own view does (docs/07-objects.md, "The fifth slot is
+/// Draw the hero from now on as its own view does (docs/07-objects/, "The fifth slot is
 /// what the unit's own view draws"): every node's slot `variant × 5 + 4`, the cockpit and
 /// whatever of the hull and guns has one, and nothing of a node without. The hero's
 /// placement, its level 0, leaves `objects`. The chassis and the turret are the meshes
@@ -1515,7 +1515,7 @@ fn add_node(
 /// ([`parkan_render::frame::PassPlanes::OWN_VIEW`]), so a cockpit is neither cut by the world's
 /// near plane nor hidden by anything in the world.
 ///
-/// STAND-IN: docs/07-objects.md#a-layer-is-a-pass-and-the-cockpits-two-are-a-frustum-of-their-own--read
+/// STAND-IN: docs/07-objects/evidence/meshes.md#a-layer-is-a-pass-and-the-cockpits-two-are-a-frustum-of-their-own
 /// -- the effects of the unit the camera rides go between the two in the game: its mesh's draw
 /// files its own manager's sprites in layer 7, with a near plane of 0.2 and the depth test off,
 /// after every sprite of the world and before the cockpit (`AniMesh.dll:0x100151ac`,
@@ -1778,7 +1778,7 @@ impl Frame {
 /// and a `--screenshot` both come through here, so what one draws the other does.
 ///
 /// `liquid_met` is whether the frame before met a liquid's face, which draws the water's mirror in
-/// this one (docs/03-terrain.md, "When it draws"), and is left saying whether this one did.
+/// this one (docs/03-terrain/, "When it draws"), and is left saying whether this one did.
 ///
 /// The light the HUD's model views are drawn in is handed back: they are cameras of their own, and
 /// the infrared is the scene camera's flag alone, cleared before anything else is drawn
@@ -1954,7 +1954,7 @@ mod tests {
 
     /// Mission 01's second bridge, its lamps lit, the night not over, 1.5 s in, past the lamp's
     /// rim alone. The water's mirror draws first and its answer stands for the scene
-    /// (docs/03-terrain.md, "A sprite that goes without the depth test"); the mirror asks only
+    /// (docs/03-terrain/, "A sprite that goes without the depth test"); the mirror asks only
     /// what it draws, and a sign light's 15.89-m sphere draws in its 256 pixels within 313 m of
     /// its eye. The red sign light on the bridge's east pylon, at (809, 771, 6.3):
     ///
@@ -2011,7 +2011,7 @@ mod tests {
     /// The Arrival's two bridges (C01 M02) from where the Let's Play's briefing stands at 370.97 s
     /// ("Part 1", 9_rcJkRzgZQ, 3840 × 2160): the eye (743.4, 193.9, 141.7) looking along
     /// (−0.670, 0.741, −0.048), fitted to the four green sign lights on the pylons through the
-    /// briefing's 1.04 rad (docs/03-terrain.md, "A sprite that goes without the depth test").
+    /// briefing's 1.04 rad (docs/03-terrain/, "A sprite that goes without the depth test").
     /// The scene's eye sees all three lamps below. The line from the mirrored eye is cut short of
     /// the near bridge's east green, by a rise of the ground, and of its deck lamp, by a
     /// building's faces, the ground being clear; it reaches the far bridge's deck lamp.
@@ -2090,7 +2090,7 @@ mod tests {
     }
 
     /// The water's mirror is drawn only in a frame after one whose scene met a liquid's face
-    /// (`Terrain.dll:0x10044488`, `0x10046b40`, `0x10042910`; docs/03-terrain.md, "When it
+    /// (`Terrain.dll:0x10044488`, `0x10046b40`, `0x10042910`; docs/03-terrain/, "When it
     /// draws"). On Mission 01, 3 m over the ground at (300, 300), the hero's field on a 4:3 view
     /// meets none looking north, up the map's y, and the lake looking east; 3 m over the lake by
     /// the bridges every heading meets it, the eye's own cell holding water. The engine mirrored

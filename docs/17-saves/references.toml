@@ -1,0 +1,1097 @@
+# Every address of the game's code that docs/17-saves/ cites.  Format: analysis/README.md.
+
+[[entry]]
+module = "ai.dll"
+at = "0x10002080"
+kind = "function"
+name = "SuperAI slot 17: a mind-list entry"
+read = true
+doc = "docs/17-saves/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x100020f0"
+kind = "function"
+name = "SuperAI slot 19: the AI state, 2036 bytes + 4 per script variable + 28 / 4 per open entry"
+read = true
+doc = "docs/17-saves/evidence.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10002232"
+kind = "site"
+name = "AI state writer: 0x14 more bytes allocated than it writes"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10002252"
+kind = "site"
+name = "AI state writer: 0x7d0 more bytes allocated than it writes"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10002516"
+kind = "site"
+name = "AI state reader: +0x858 = timeGetTime - clock x 1000, the seconds clock set on the wall clock"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10001c20"
+kind = "function"
+name = "slot 17: chunk 0 = a count byte per owner, then the part list and each owner's chunks"
+read = true
+doc = "docs/17-saves/evidence.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10001d60"
+kind = "function"
+name = "slot 18: chunk 0's counts drive the owners' loads"
+read = true
+doc = "docs/17-saves/evidence.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10002ff0"
+kind = "function"
+name = "model object setup: owners' save interfaces at +0x188 (0x10016a70's model), +0x18c control, +0x194 wizard, +0x190 behaviour"
+read = true
+doc = "docs/17-saves/"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10003660"
+kind = "function"
+name = "the part list's save chunk: every entry but the first, 76 bytes each"
+read = true
+doc = "docs/17-saves/evidence.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100036a0"
+kind = "function"
+name = "the part list's load: size / 76 records, each attached"
+read = true
+doc = "docs/17-saves/evidence.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10003760"
+kind = "function"
+name = "attach a part: lowest free id at +72; +68 made a node (EXTO) or slot (INTO) relative to part +64; also: part attach, in list order: an EXTO part's mesh merged and its components appended; an INTO part or clip sent with its slot's component index to be parsed in place (0x100038db, 0x100039d9)"
+read = true
+doc = "docs/17-saves/evidence.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100201d4"
+kind = "datum"
+name = "the model object's vtable; slot 17 gathers its save chunks, slot 18 reads them back"
+read = true
+doc = "docs/17-saves/"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10002f46"
+kind = "site"
+name = "CreateBehaviour: the behaviour's memory from the module's operator new, not cleared"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100045b8"
+kind = "site"
+name = "MakeNewOrder: files an order's 316-byte packet as its giver built it"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004f81"
+kind = "site"
+name = "behaviour takt, after a load: the task stack cleared before the orders are given again"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004f94"
+kind = "site"
+name = "behaviour takt, after a load: each saved order given again through AddOrder, to the end"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004fa0"
+kind = "site"
+name = "behaviour takt, after a load: orders 7, 18 and 24 passed over"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100087af"
+kind = "site"
+name = "default ore capacity: puts property 0x2000100 in the behaviour's list"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100095b8"
+kind = "site"
+name = "GetSynchroData: takes the address of the logic data at +0xa84, whose word 0 nothing writes"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100095c9"
+kind = "site"
+name = "GetSynchroData: logic data word 1, the kind of copy, on the network's path"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10009901"
+kind = "site"
+name = "GetSynchroData: logs 'Full information wanted' for request 0, all four chunks given"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10009921"
+kind = "site"
+name = "GetSynchroData: logic data word 3, the Type +0xaf4"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000992b"
+kind = "site"
+name = "GetSynchroData: logic data word 2, the logical id +0xaf0"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10009936"
+kind = "site"
+name = "GetSynchroData: logic data word 4, the clan slot 17 answers"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000993e"
+kind = "site"
+name = "GetSynchroData: logic data word 1 = 3, a save's copy"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000994a"
+kind = "site"
+name = "GetSynchroData: logic data word 1 = 1, the network's copy"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000995c"
+kind = "site"
+name = "GetSynchroData: takes the address of the logic data at +0xa84 again, on a save's path"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10009a4d"
+kind = "site"
+name = "GetSynchroData: a property's id, most and value copied to +4, +8 and +0xc of its record"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10009c0c"
+kind = "site"
+name = "SetState, kind 3: stops the game unless the flag word holds 1, initialised, and not 2"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10009c4f"
+kind = "site"
+name = "SetState, kind 2: sets only the id, clan and Type that differ"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10009ccd"
+kind = "site"
+name = "SetState: an order copied from its record's +4 into the second list, +0xac0"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10009d06"
+kind = "site"
+name = "SetState: flags the second order list, for the next takt to give back"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10009d48"
+kind = "site"
+name = "SetState: each resource record handed to slot 18, the property's setter"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100112a0"
+kind = "function"
+name = "resource records' allocator: constructs none of them, so word 0 is what the heap held"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10013fd5"
+kind = "site"
+name = "order array's element constructor: starts at the record's +4, word 0 left as it was"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1004e423"
+kind = "site"
+name = "operator new's HeapAlloc with flags 0, so the memory holds what the heap held"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000797d"
+kind = "site"
+name = "control system asks itself for interface 0x204, its device manager, into +0x38"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100176e8"
+kind = "site"
+name = "a batteries' fill more than 0.2 from the one at +0x658 sets the change bit 0x40"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10017768"
+kind = "site"
+name = "save writer: the to-file byte 1 written over the low byte of its kind argument's slot"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100177b5"
+kind = "site"
+name = "control system's save writer: from here the flags word and every field the flags name"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10017aa4"
+kind = "site"
+name = "save writer: the tail's first word, the device manager's figure 1, the batteries' fill"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10020840"
+kind = "function"
+name = "slot 14 of the plain item, engine, radar and class 26: the base's fields and a float"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100218f1"
+kind = "site"
+name = "component base constructor: the state word +0x50 starts at 0"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10021f70"
+kind = "function"
+name = "component slot 14: writes its change word, then by its bits its state, level, floats, 64 bytes and names"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10022040"
+kind = "function"
+name = "component load: puts each saved field back where the writer took it from"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002345f"
+kind = "site"
+name = "camera constructor: the state word starts at 0x200, CIS_MANUALCONTROL"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100254b5"
+kind = "site"
+name = "fight shield constructor: the state word starts at 0x20, CIS_SWITCHON"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10025950"
+kind = "function"
+name = "fight shield slot 14: the base's fields, then by bit 0x20000 a sector mask and a float a sector"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002647e"
+kind = "site"
+name = "detect shield constructor: the state word starts at 0x2000, CIS_INFRARED_OFF"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10027fd0"
+kind = "function"
+name = "turret slot 14: the base's fields, then 8, 12 and 4 bytes by bits 0x40000, 0x80000 and 0x100000"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100130f5"
+kind = "site"
+name = "load-game screen, a row chosen: the slot checked and put in the parameter block at +0x148"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10013260"
+kind = "function"
+name = "load-game screen: whether slot%d.sav is a file whose first four bytes are SLOT"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1001e100"
+kind = "function"
+name = "load-game list: a row for every slot of the index, named by the slot's name"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1001e182"
+kind = "site"
+name = "the shell's slot list makes a save index of its own, each time it is filled"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1001e26b"
+kind = "site"
+name = "load-game list: asks a slot's empty flag, whose row is disabled if it is TRUE"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100557c0"
+kind = "function"
+name = "unit design i: 0x7c-byte entries from +0xb674, count at +0xb8e0 (at most 5)"
+read = true
+doc = "docs/17-saves/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100569b0"
+kind = "function"
+name = "design component writer: 108-byte body, child count, children recursively"
+read = true
+doc = "docs/17-saves/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005b580"
+kind = "function"
+name = "returns the game object, [0x1010b5f8]"
+read = true
+doc = "docs/17-saves/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005c8be"
+kind = "site"
+name = "the game's set-up makes its save index, kept at its +0x34"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ddfd"
+kind = "site"
+name = "Run: opens the slot's file and copies its difficulty and mission path into the parameter block"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005de8e"
+kind = "site"
+name = "Run opens the slot's file 'rb' and does not test the open"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005dea5"
+kind = "site"
+name = "Run reads the save's first word from the file, opened or not, and does not compare it"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006015f"
+kind = "site"
+name = "game message 1, an object has come: a unit, the id's class 4, goes to 0x10060420"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060420"
+kind = "site"
+name = "game message 1, a unit has come: the case that puts a parentless hero into the world again"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006044e"
+kind = "site"
+name = "a parentless hero attached under the level's +0xae0 and set 12 above the surface at its place"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063130"
+kind = "function"
+name = "writes 1 and two ids (or -1) from the first type-1 entry of the +0x20 object's deque"
+read = true
+doc = "docs/17-saves/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063260"
+kind = "function"
+name = "CState's load: reads 1, id, id, finds the unit, drops the building, keeps the unit"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10065764"
+kind = "site"
+name = "save page's Save: pushes the slot's filename, the writer's one argument"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10065767"
+kind = "site"
+name = "save page's Save: calls the save writer for the selected slot"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10065c85"
+kind = "site"
+name = "Enter on the save page: pushes the slot's filename, the writer's one argument"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10065c88"
+kind = "site"
+name = "Enter on the save page: calls the save writer for the selected slot"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006b130"
+kind = "function"
+name = "all objectives complete: state 1, or a non-zero exempt word"
+read = true
+doc = "docs/17-saves/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006b180"
+kind = "function"
+name = "objectives writer: count, then char[255] text, state word, exempt word"
+read = true
+doc = "docs/17-saves/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006b440"
+kind = "function"
+name = "objective state get (+0xc)"
+read = true
+doc = "docs/17-saves/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006b450"
+kind = "function"
+name = "objective state set (+0xc): 1 complete, -1 failed, 0 open"
+read = true
+doc = "docs/17-saves/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007d021"
+kind = "site"
+name = "order packet constructor: of the limit only +0x110, +0x120, +0x124 and +0x128 stored, not the centre"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007d8b0"
+kind = "function"
+name = "finds a unit record by its logical id"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007d920"
+kind = "function"
+name = "finds a building record by its logical id"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007e271"
+kind = "site"
+name = "a unit record's constructor clears its selection byte"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10081990"
+kind = "function"
+name = "game object +0x700 member: count (slot 25), then 24-byte records (slot 26)"
+read = true
+doc = "docs/17-saves/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008c060"
+kind = "function"
+name = "slot record: its name out of the parsed saveslots.cfg"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008c140"
+kind = "function"
+name = "slot record: its filename out of the parsed saveslots.cfg"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008c220"
+kind = "function"
+name = "slot record: its empty flag out of the parsed saveslots.cfg"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008c300"
+kind = "function"
+name = "save index constructor: 0x14 bytes, the parsed saveslots.cfg at +0x10, the slot records at +4"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008c4c0"
+kind = "function"
+name = "save index destructor: writes saveslots.cfg once more"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008c710"
+kind = "function"
+name = "save index read: the quantity, then a record for each slot, bound to the object slot%d"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008c930"
+kind = "function"
+name = "save index: sets a slot's name and writes saveslots.cfg again"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a1590"
+kind = "function"
+name = "save writer: header, world, clans, objectives, clan words and mind lists, +0x700 records, designs, triple, AI states"
+read = true
+doc = "docs/17-saves/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a15b9"
+kind = "site"
+name = "save writer: opens the current directory + /save/ + the name given, 'wb'"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a1637"
+kind = "site"
+name = "the save writer: SLOT, the only place it is written"
+read = true
+doc = "docs/17-saves/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a1663"
+kind = "site"
+name = "header byte 2 = settings +0x150, the difficulty (EASY/MEDIUM/HARD)"
+read = true
+doc = "docs/17-saves/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a170f"
+kind = "site"
+name = "the world: GetQueue()->slot 22 hands back pointer and size"
+read = true
+doc = "docs/17-saves/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a1767"
+kind = "site"
+name = "save writer: a clan's count of units named, the level's +0x734 + 0x68 x the clan"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a1770"
+kind = "site"
+name = "per clan: the clan record's +0x10 word, then minds x mind-list entries"
+read = true
+doc = "docs/17-saves/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a1799"
+kind = "site"
+name = "a mind-list entry: SuperAI slot 17 of j"
+read = true
+doc = "docs/17-saves/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a181e"
+kind = "site"
+name = "a saved unit design: the 0xf0f1 magic, then +0x78 (Type), then the component tree"
+read = true
+doc = "docs/17-saves/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a18b3"
+kind = "site"
+name = "per clan: the AI state, SuperAI slot 19 hands back pointer and size"
+read = true
+doc = "docs/17-saves/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a1947"
+kind = "site"
+name = "save writer's end: ret 4, its one argument the file's name"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a1e41"
+kind = "site"
+name = "level's load: returns early when the save loader answers false"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a2bd0"
+kind = "function"
+name = "save loader: the same sections read back; mind-list length from the clan record"
+read = true
+doc = "docs/17-saves/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a2cb5"
+kind = "site"
+name = "save loader: tests that the save's file opened"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a2ced"
+kind = "site"
+name = "the loader's SLOT compare"
+read = true
+doc = "docs/17-saves/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a2d42"
+kind = "site"
+name = "loader: header byte 2 stored back into settings +0x150"
+read = true
+doc = "docs/17-saves/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a30d8"
+kind = "site"
+name = "loader: the clan word is read only when the version byte is >= 1"
+read = true
+doc = "docs/17-saves/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a3126"
+kind = "site"
+name = "save loader: each mind-list id looked up as a logical id, −1 set where nothing answers"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a33fb"
+kind = "site"
+name = "save loader: hands the file to the interface's CState, which reads the boarded bot back"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a3544"
+kind = "site"
+name = "save loader's end: the hero made the driven unit and taken"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a3564"
+kind = "site"
+name = "save loader's end: enters mode 1 with the unit the save was made aboard"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a50e1"
+kind = "site"
+name = "quick save: pushes the slot's filename, the writer's one argument"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a50e4"
+kind = "site"
+name = "quick save: calls the save writer for slot 6"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100b48ed"
+kind = "function"
+name = "the fread the save loader goes through"
+read = true
+doc = "docs/17-saves/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100b4914"
+kind = "site"
+name = "fread: reads the stream's flags at +0xc, a fault on a null stream"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100b4b34"
+kind = "function"
+name = "the fwrite the save body goes through"
+read = true
+doc = "docs/17-saves/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100c5e60"
+kind = "function"
+name = "the config file's own writer, which saveslots.cfg is written with"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100c8390"
+kind = "function"
+name = "path of a save: the current directory, a folder and the file's name"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100c9e10"
+kind = "function"
+name = "disables a row of the shell's list"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e617c"
+kind = "datum"
+name = "float 12.0, how high over the surface a hero loaded without a parent is set"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e6678"
+kind = "datum"
+name = "save index's vtable"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100f51f8"
+kind = "datum"
+name = "Run's function info: 199 unwind states and no try block"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "MisLoad.dll"
+at = "0x10001430"
+kind = "function"
+name = "tree reader slot 24: its +8, the clan's index, a save's last word"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "MisLoad.dll"
+at = "0x10002850"
+kind = "function"
+name = "research tree's save hands the call on to its reader"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100586a0"
+kind = "function"
+name = "CBuilding slot 17: its agent's chunks, then one of its own, the building's object state"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100588e8"
+kind = "site"
+name = "CBuilding slot 17: the appended chunk is the address of its +0xb8, the object state"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100704ab"
+kind = "site"
+name = "CAtmosphere's saved state: the time since its epoch +0x144, modulo the cycle +0x150, in ms"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Wizard.dll"
+at = "0x100020e0"
+kind = "function"
+name = "wizard's save: two chunks, the first empty, the second the 36 bytes at +0x1f8"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "Wizard.dll"
+at = "0x1000218a"
+kind = "site"
+name = "wizard's save: the first chunk's pointer and size written as 0"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10005140"
+kind = "function"
+name = "SetGameTime: the queue's time, 0x10032a38, which the world header holds; also: SetGameTime: the game clock 0x10032a38 the input rows stamp"
+read = true
+doc = "docs/17-saves/"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10005230"
+kind = "function"
+name = "GetQueue: the object queue singleton"
+read = true
+doc = "docs/17-saves/"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10009a90"
+kind = "function"
+name = "queue slot 22: the world blob, a 48-byte header (1, game time) then one record per object"
+read = true
+doc = "docs/17-saves/evidence.md"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10009ad3"
+kind = "site"
+name = "world writer: the walk of the saved objects starts at the tree's root"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10009b51"
+kind = "site"
+name = "world writer: the root's record written, its children after it"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10009b56"
+kind = "site"
+name = "world writer: every class-4 object of the queue's list with no parent is written as a root of its own"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10009bc0"
+kind = "function"
+name = "one world record: id, archive[128], member[128], parent, slot, size, prop 0x803, chunks; then children"
+read = true
+doc = "docs/17-saves/evidence.md"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10009c3c"
+kind = "site"
+name = "world writer: asks a behaviour for its state with request 0, everything"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000a0b0"
+kind = "site"
+name = "world loader: an object attached only to the parent its record's id names"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000a12c"
+kind = "site"
+name = "world loader: tells the game an object has come, its message callback with 1"
+doc = "docs/17-saves/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10020a18"
+kind = "datum"
+name = "the object queue's vtable; slot 22 saves the world, slot 23 loads it"
+read = true
+doc = "docs/17-saves/"

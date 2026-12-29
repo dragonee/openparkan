@@ -1,6 +1,6 @@
 //! The factory screen a player's factory pod opens (view mode 5, commander page 5): the Ore
 //! and Energy rows at the top right, the page header with its exit button, and the factory
-//! panel with its project and the production row. See `docs/36-factory.md`, "What is drawn"
+//! panel with its project and the production row. See `docs/36-factory/`, "What is drawn"
 //! and "What the controls do".
 
 use super::weapons::fill_colour;

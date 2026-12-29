@@ -1,7 +1,7 @@
 //! A building's footing: the band of ground between its two `.bas` rings that the engine
 //! lets in when the building is let into the landscape.
 //!
-//! See `docs/03-terrain.md`, "Placing a building cuts the landscape". The insertion deletes
+//! See `docs/03-terrain/`, "Placing a building cuts the landscape". The insertion deletes
 //! every landscape face inside the outer contour, triangulates what is left of the cut faces
 //! into patch faces, and fills the ring between the outer contour and the inner one with
 //! **basement** faces. Those are what joins the building's own floor to the ground around
@@ -71,7 +71,7 @@ pub const SKIRT: f32 = 1.5;
 /// covers them; buried, it is never seen. Its rim is sunk below the landscape at both ends of
 /// the apron, so it stays under the ground across it however the ground runs.
 ///
-/// STAND-IN: docs/03-terrain.md#for-an-engine -- the insertion takes out each landscape face
+/// STAND-IN: docs/03-terrain/evidence/building-sites.md#for-an-engine -- the insertion takes out each landscape face
 /// the contour runs through and lays its part outside the contour in its place, so its ground
 /// meets the band on the contour itself, for the ground's queries and its drawing alike. The
 /// ground's queries are cut so ([`parkan_sim::insertion`]); the **drawing** is cut by a mask
@@ -217,7 +217,7 @@ fn facet(corners: [Vertex; 3]) -> Facet {
 /// (`0x100135e1`): a corner whose normal is still zero (`0x100137dd`-`0x10013814`) takes the
 /// normals of every new face with that corner, each its int16 over 32767, adds them up
 /// (`0x100138b4`-`0x10013b05`), makes the sum unit (`g_FastProc`'s slot 13, `0x10013b16`) and
-/// packs it by 127 (`0x10013b3a`).
+/// packs it by 127 (`0x10013b38`).
 ///
 /// Which faces those are is which faces share the corner's record. The basement builder finds
 /// each corner in the list by its place across the ground, its UV words and its blend
@@ -228,7 +228,7 @@ fn facet(corners: [Vertex; 3]) -> Facet {
 /// lowest tiles are the same one, and a corner of a face whose tiles differ from its
 /// neighbours' takes that face's normal alone.
 ///
-/// STAND-IN: docs/03-terrain.md#the-insertion-fills-the-zero-in-from-the-faces-at-the-corner--read-and-measured
+/// STAND-IN: docs/03-terrain/evidence/building-sites.md#the-insertion-fills-the-zero-in-from-the-faces-at-the-corner
 /// -- the match compares the corner's second UV pair too (`0x1000d5fe`), which the builder
 /// never writes: a first corner holds what the piece builder left on the stack, one value for
 /// the band, a second its own site's address and an apex its edge's (`0x10002df7`,

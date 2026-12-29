@@ -1,5 +1,5 @@
 //! The fight shield, deflector and armour a placed object carries, as its controllers give them
-//! (docs/26-damage.md, "Shields: a generator, a deflector, six sectors" and "Armour").
+//! (docs/26-damage/, "Shields: a generator, a deflector, six sectors" and "Armour").
 
 use parkan_formats::control::{self, Component};
 use parkan_sim::shield::{SECTORS, Shield};

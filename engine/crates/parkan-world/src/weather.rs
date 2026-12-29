@@ -1,5 +1,5 @@
 //! A mission's weather: the rain, snow and lightning its atmosphere's keyframes start and
-//! stop (`docs/10-sky.md`, "The weather").
+//! stop (`docs/10-sky/`, "The weather").
 //!
 //! The atmosphere makes an object as the clock passes its start and deletes it at its stop
 //! (`Terrain.dll:0x1006fbb0`); each takt hands every object the fourth float of the two

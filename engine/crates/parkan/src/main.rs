@@ -1455,7 +1455,7 @@ struct App {
     view_proj: Option<glam::Mat4>,
     back: Option<Instant>,
     /// Whether the last frame met a liquid's face, so this one draws the water's mirror
-    /// (docs/03-terrain.md, "When it draws"); the shade's is clear as it is made.
+    /// (docs/03-terrain/, "When it draws"); the shade's is clear as it is made.
     liquid_met: bool,
     /// The mission's directory, relative to the install, and the slots it is saved into.
     mission: String,
@@ -1546,7 +1546,7 @@ fn ambience(game: &Path, loaded: &scene::Loaded) -> Option<parkan_world::resourc
     let ambient = parkan_world::resources::ambient(game, &loaded.dir).ok()?;
     // The wait is drawn from the same CRT `rand()` the CD's track picker uses, seeded once
     // from `timeGetTime()` (`iron3d.dll:0x1000798f`).
-    // STAND-IN: docs/34-progression.md#ambient-sound--read-and-measured -- the picker's own two
+    // STAND-IN: docs/34-progression/evidence/sound.md#ambient-sound -- the picker's own two
     // words start from the processor's clock (`iron3d.dll:0x10061ea0`), so no two runs of the
     // game draw alike: 0xace1 and 0x1234.
     Some(parkan_world::resources::Ambience::new(ambient, clock_seed(), (0xace1, 0x1234)))
@@ -1698,7 +1698,7 @@ impl App {
     /// Another window has the keyboard, or this one has it back: the mission stands still
     /// meanwhile, its clocks and its sounds with it, and goes on in whatever was under way.
     ///
-    /// DEPARTURE: docs/14-controls.md#leaving-the-window-lets-every-key-up--read -- the game's
+    /// DEPARTURE: docs/14-controls/evidence.md#leaving-the-window-lets-every-key-up -- the game's
     /// goes on unseen, ten passes a second. `--run-on` has it so.
     fn stand_still(&mut self, still: bool) {
         match (still, self.away) {
@@ -1919,7 +1919,7 @@ impl App {
 
     /// The sky's clock, in seconds: the play's, which runs from the mission's start and through
     /// its briefing, as `World3D.dll`'s game time does -- nothing the briefing does pauses it
-    /// (docs/10-sky.md, "Where the clock starts") -- so the cockpit opens on the sky the
+    /// (docs/10-sky/, "Where the clock starts") -- so the cockpit opens on the sky the
     /// briefing's seconds have carried on to. With no play, the window's own seconds.
     fn sky_seconds(&self) -> f64 {
         self.play.as_ref().map_or_else(|| self.started.elapsed().as_secs_f64(), |p| p.hero.time_ms / 1000.0)
@@ -3050,7 +3050,7 @@ mod tests {
     /// already at that path, a cockpit's. With the sight level the outer camera has the hero in
     /// its frame, from behind and beside it, and camouflage changes its skin to the ground's:
     /// 43,648 of the left half's 345,600 pixels differ by more than 30 between the two
-    /// (docs/07-objects.md, "What a camouflaged machine wears").
+    /// (docs/07-objects/, "What a camouflaged machine wears").
     #[test]
     #[ignore = "needs the game install"]
     fn a_headless_run_writes_its_screenshot_and_the_outer_camera_shows_the_camouflaged_hero() {
@@ -3088,7 +3088,7 @@ mod tests {
     /// (1042.1, 1043.9) at scale 4, past the fog's end of 465: its leaf is the fog colour but for
     /// a few units, as the recording's is ("Part 4", Qqs8_i9IeUU, 0:42), and a screenshot shows
     /// it so. It used to keep the frame's alpha, the leaf's texels', and a viewer laid it over
-    /// white (docs/10-sky.md, "Fog").
+    /// white (docs/10-sky/, "Fog").
     #[test]
     #[ignore = "needs the game install"]
     fn c02_m03s_briefing_plant_is_fogged_into_the_sky_in_a_screenshot_too() {
@@ -3115,7 +3115,7 @@ mod tests {
     }
 
     /// A briefing's camera takes in the strip between 75 pixels from the picture's top and 75 from
-    /// its bottom (docs/21-briefing.md, "The screen"). In *The Dead City*'s first shot the
+    /// its bottom (docs/21-briefing/, "The screen"). In *The Dead City*'s first shot the
     /// tree `s_tree_43` stands under that strip and still in the whole picture, from 16 to 20 s; its
     /// plume draws only while the tree is in the camera's view (`0x800`), so none of it drifts over
     /// the strip's lower edge, and the recording shows none ("Let's Play - Parkan: Iron Strategy,
@@ -3138,7 +3138,7 @@ mod tests {
     }
 
     /// A shut door shows from any distance: the black quad of the doorway behind it, which an open
-    /// one shows from afar, is tied to it and not drawn while it is shut (docs/24-motion.md, "A
+    /// one shows from afar, is tied to it and not drawn while it is shut (docs/24-motion/, "A
     /// doorway is tied to the door in it"). At 28 s *The Dead City*'s briefing looks at
     /// the Research Center from some 220 m, its hatch shut, as "Let's Play - Parkan: Iron Strategy,
     /// Part 9 "Dead City"" has it (jCwaTHDE8RM, 0:54); it was a black hole.
@@ -3156,7 +3156,7 @@ mod tests {
 
     /// C01 M01's briefing at 73.5 s looks south over the stacks, where the sky is `NEBULA_1.0`
     /// alone. The sky's update slides its coordinates by (*t* mod 300 s) ÷ 300 along both axes
-    /// (docs/10-sky.md, "The layers drift"), and three boxes of that sky come within 12 levels
+    /// (docs/10-sky/, "The layers drift"), and three boxes of that sky come within 12 levels
     /// of the recording's at 77.5 s ("tricky tellus prologue and mission 1", GOg6Dy_K-F8),
     /// (168, 84, 171), (132, 46, 135) and (93, 7, 61), where the unslid cap put (141, 62, 147),
     /// (101, 10, 66) and (119, 32, 92).
@@ -3191,7 +3191,7 @@ mod tests {
     /// `B_COMP_4G`, whose diffuse is black, and its own panel's figure is its green, 127, held up
     /// to the scene colour and nothing more -- flat, as the recording's is at 409 s ("training
     /// mission 4 teleport", xoPlGMdKVSY), its camouflage lamp lit. In its own skin it is lit
-    /// (docs/10-sky.md, "The scene colour is a floor under every lit vertex").
+    /// (docs/10-sky/, "The scene colour is a floor under every lit vertex").
     #[test]
     #[ignore = "needs the game install"]
     fn a_camouflaged_hero_on_the_pod_rooms_glowing_floor_is_a_flat_figure_on_its_panel() {
@@ -3222,7 +3222,7 @@ mod tests {
 
     /// Five seconds of Mission 01's briefing, then Esc: the cockpit's sky stands five seconds on,
     /// as the game's does, whose clock is `World3D.dll`'s game time and which nothing in the
-    /// briefing pauses (docs/10-sky.md, "Where the clock starts"). The recording's prologue
+    /// briefing pauses (docs/10-sky/, "Where the clock starts"). The recording's prologue
     /// puts its sky 3.5 to 4.0 s past the briefing's camera, its loading counted.
     #[test]
     #[ignore = "needs the game install"]

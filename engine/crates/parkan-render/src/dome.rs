@@ -1,4 +1,4 @@
-//! Drawing the sky dome and its two textured layers: `docs/10-sky.md`, "The dome" and
+//! Drawing the sky dome and its two textured layers: `docs/10-sky/`, "The dome" and
 //! "The three layers and their texture coordinates". The dome is drawn at the camera's
 //! position with no rotation (`Terrain.dll:0x1007a17d`).
 //!
@@ -16,7 +16,7 @@
 //! leaves them alone. The clouds are a **lit** item with a fog of their own: the shade lights
 //! each vertex of their cap with the keyframe's cloud colour as the material's diffuse, and
 //! fogs it between [`CLOUD_FOG_START`] and [`CLOUD_FOG_END`], so the layer shows overhead and
-//! is the horizon's own colour from the cap's third ring out (docs/10-sky.md, "The clouds
+//! is the horizon's own colour from the cap's third ring out (docs/10-sky/, "The clouds
 //! are lit, and fogged on a range of their own").
 
 use bytemuck::{Pod, Zeroable};
@@ -54,7 +54,7 @@ struct GpuVertex {
 /// sky's items are filed after the world's (`0x100847a0`), so the list the shade hands them
 /// (`0x1002863d`) is the last gathered one, which carries both.
 ///
-/// STAND-IN: docs/10-sky.md#the-clouds-are-lit-and-fogged-on-a-range-of-their-own--read-and-measured
+/// STAND-IN: docs/10-sky/evidence/dome.md#the-clouds-are-lit-and-fogged-on-a-range-of-their-own
 /// -- that list is the last drawn object's or cell's, its point lights with it; here the
 /// sun's two alone. It comes to the same picture: the lighter passes over a vertex past a
 /// light's range, the cap's nearest vertices stand 5000 and 4580 over the eye, and the one
@@ -231,7 +231,7 @@ impl DomeRenderer {
             primitive: wgpu::PrimitiveState { cull_mode: None, ..Default::default() },
             // The game draws the sky in a pass of its own -- group 1's layer 0, which
             // overrides the camera to near 700, far 50000 and viewport z 1.0 to 1.0
-            // (docs/10-sky.md, "The dome") -- so its output lands at the very back of the
+            // (docs/10-sky/, "The dome") -- so its output lands at the very back of the
             // depth buffer and fills only what the scene left. Drawing it first under a
             // projection with no far plane, depth-tested and writing no depth, comes to
             // the same image.
@@ -412,7 +412,7 @@ impl DomeRenderer {
     /// The sky as the reflection camera sees it: the sky's `0x800` pass, which the mirror runs
     /// (`Terrain.dll:0x10084762`), draws the layers at the camera and the clouds, no flare and no
     /// weather, and a body between the two for `REFLECTION` alone (`0x1007d8f6`;
-    /// docs/03-terrain.md, "What the mirror draws"): here the layers at the camera.
+    /// docs/03-terrain/, "What the mirror draws"): here the layers at the camera.
     pub fn draw_reflection(&self, pass: &mut wgpu::RenderPass<'_>) {
         let [nebula, gradient, _] = &self.mirrored;
         if self.layers.nebula.is_some() {

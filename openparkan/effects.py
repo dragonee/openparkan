@@ -10,7 +10,7 @@ the effect to play; slots 1 to 11 are the effect for each surface struck.
 effect, 2 is a direct hit on the node struck, 3 an area blast.  All 144
 shipped explosions are 792 bytes -- 119 of them in ``weapon.rlb``, the rest
 in ``animals.rlb``, ``system.rlb``, ``static.rlb`` and ``turrets.rlb`` -- and
-fill 0, 1 or all 12 slots.  See ``docs/26-damage.md``.
+fill 0, 1 or all 12 slots.  See ``docs/26-damage/``.
 
 The first word was read here once as a count of names.  It matches the filled
 slots on only 26 of the 144.
@@ -71,7 +71,7 @@ sprite's **fade** is a (start, end, power) triple; a sprite's +4 is the **mode**
 that turns it (``SPRITE_*``), by its direction channel in modes 1 and 2, and a
 type-9 block draws a **hemisphere** with its pole on that direction
 (``Emitter.dome``).  What the rest mean is not established; see
-``docs/11-effects.md``.
+``docs/11-effects/``.
 
 Nothing here draws: an explosion is transient and a static scene has no place
 to put one.  What it gives you is the graph, from a mesh node's ``.ndp``
@@ -326,7 +326,7 @@ ANIMATION_RATE_TYPES = (7, 8, 10)
 #: on it (``0x100093ed``): 0 faces the eye in the instance's own space, 1 lies along
 #: the block's direction channel and turns about it to the eye, 2 is square to that
 #: channel whatever the eye.  3 is a burst particle's, and no sprite block carries
-#: it.  See ``docs/11-effects.md``, "A sprite's mode".
+#: it.  See ``docs/11-effects/``, "A sprite's mode".
 SPRITE_MODE_AT = 4
 SPRITE_FACING = 0
 SPRITE_AXIAL = 1
@@ -491,7 +491,7 @@ SPRITE_FADE_AT = (20, 24, 28)
 #: exactly 1.0 is taken straight (``Effect.dll:0x10011170``).  The class that holds
 #: them is the same for every type (vtable ``0x1001eb08``): its first channel is the
 #: particle's position and its third its per-axis size (``0x1000d390``,
-#: ``0x1000d450``).  See ``docs/11-effects.md``.
+#: ``0x1000d450``).  See ``docs/11-effects/``.
 CHANNEL_POSITION = {3: (40, 52, None, 64), 4: (40, 52, None, 64), 9: (40, 52, None, 64),
                     7: (44, 56, 68, 80), 10: (44, 56, 68, 80),
                     8: (88, 100, 112, 124)}
@@ -520,7 +520,7 @@ NAME_FIELD = 32
 #: block (the exponent triples of types 3, 4, 8 and 9 at +64 and +124, type 8's
 #: at +172) is live without being here.
 #: Type 1's +120, its range jitter, was missed by the first walk and is loaded
-#: in its update (``0x1000fa9a``).  See ``docs/11-effects.md``.
+#: in its update (``0x1000fa9a``).  See ``docs/11-effects/``.
 READ_OFFSETS: dict[int, tuple[int, ...]] = {
     1: (8, 12, 28, 32, 36, 52, 56, 60, 80, 84, 88, 92, 112, 116, 120),
     2: (8, 12, 28, 32, 36, 52, 56, 60, 64, 68, 72, 76),

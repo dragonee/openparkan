@@ -56,7 +56,7 @@ rest none.
 A function's signature is fixed: all 57 the scripts use take a single number
 of arguments but for five with optional trailing ones, and the handler behind
 each reads exactly that many (``ARGUMENTS``, out of the binary) on 55 of 57.
-See ``docs/15-behaviour.md``.
+See ``docs/15-behaviour/``.
 
 Everything above is re-derived by ``uv run openparkan verify``.
 """
@@ -184,7 +184,7 @@ FORMULA_HEADER = "//FormulaSet export file"
 #: holds it: ``(name, symbol, arity, flag, priority)`` for each of the 13
 #: operators, in the order the evaluator's jump table (``0x10016064``) runs
 #: them.  What each computes is read from its arm; see
-#: ``docs/15-behaviour.md``.  The corpus uses three of them.
+#: ``docs/15-behaviour/``.  The corpus uses three of them.
 OPERATORS = (
     ("Addition", "+", 2, 0, 1),
     ("Subtraction", "-", 2, 0, 1),
@@ -224,7 +224,7 @@ EVALUATOR_TABLE = 0x10016064
 FORMULA_LITERALS = {"TRUE": 1.0, "FALSE": 0.0}
 
 #: Which operand each function writes back rather than reads, by function id
-#: -- the "out" column of the function table in ``docs/15-behaviour.md``.  A
+#: -- the "out" column of the function table in ``docs/15-behaviour/``.  A
 #: handler fetches its other operands with one of the getters; these it sets.
 OUT_OPERANDS = {18: (0, 1), 19: (0, 1, 2), 25: (1,), 35: (1,), 36: (1,),
                 37: (0,), 40: (0, 1, 2), 47: (1,), 64: (1,), 66: (1,),

@@ -1,4 +1,4 @@
-//! `objects.rlb` records and `UNITS/**/*.dat` assemblies. See `docs/07-objects.md`.
+//! `objects.rlb` records and `UNITS/**/*.dat` assemblies. See `docs/07-objects/`.
 
 use std::collections::HashMap;
 use std::path::Path;

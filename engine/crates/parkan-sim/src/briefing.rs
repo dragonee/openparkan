@@ -1,7 +1,7 @@
 //! The briefing flythrough: a camera flying `briefing.cfg`'s waypoints while voices speak
 //! and subtitles run (`iron3d.dll:0x1002f480`). Each frame it gives the eye, the point it
 //! looks at, the fade and the subtitle's id, and the voices that start. See
-//! `docs/21-briefing.md`, "How the player runs it" and "How the briefing is shown".
+//! `docs/21-briefing/`, "How the player runs it" and "How the briefing is shown".
 
 use glam::DVec3;
 use parkan_formats::cfg::{NO_LOOP, Waypoint};

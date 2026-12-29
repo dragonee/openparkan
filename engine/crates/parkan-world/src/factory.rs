@@ -1,6 +1,6 @@
 //! A factory's production: its projects, the build order its screen gives, the build's
-//! budgets, and where the finished bot appears. See `docs/36-factory.md`, "Projects" and
-//! "Production", and `docs/23-economy.md`, "Construction".
+//! budgets, and where the finished bot appears. See `docs/36-factory/`, "Projects" and
+//! "Production", and `docs/23-economy/`, "Construction".
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -236,7 +236,7 @@ impl Factory {
 
     /// The factory's efficiency now: KPD.
     ///
-    /// STAND-IN: docs/23-economy.md#efficiency-is-a-buildings-size -- KPD is asked as `0x300`,
+    /// STAND-IN: docs/23-economy/evidence/power.md#efficiency-is-a-buildings-size -- KPD is asked as `0x300`,
     /// so the value getter also multiplies it by the life left in the efficiency part's node
     /// (`Control.dll:0x10021d00`), 1 intact and 0 destroyed; here every part is intact.
     pub fn kpd(&self) -> f32 {
@@ -363,7 +363,7 @@ impl Design {
 }
 
 /// A clan's design store: every `.dat` in `UNITS\UNITS\AI\`, priced and rated against that
-/// clan's research tree. See `docs/15-behaviour.md`, "Function 69 sets how sloppy the AI's
+/// clan's research tree. See `docs/15-behaviour/`, "Function 69 sets how sloppy the AI's
 /// design pick is" and "What the store holds".
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Store {
@@ -494,7 +494,7 @@ impl Store {
     /// is left that scores strictly more than any before it, exchanged with what stood there.
     /// It is not stable, and the exchange is what orders equal scores.
     ///
-    /// STAND-IN: docs/15-behaviour.md#what-each-select_-scores--read
+    /// STAND-IN: docs/15-behaviour/evidence/designs.md#what-each-select_-scores
     /// -- `SELECT_BEST_RANGE`'s float is one nothing fills, so it scores every design 0 and the
     /// ranking keeps the store's order; no shipped raise passes it.
     pub fn ranked(&self, type_word: u32, mode: u32) -> Vec<&Design> {

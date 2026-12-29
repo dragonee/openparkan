@@ -1,7 +1,7 @@
 //! The game's debug console as a mission's `script` block reaches it: function 57 hands the
 //! line its script names to the console, which cuts it into a command and its fields and runs
 //! it. Three of the console's ten commands ship in the install's 20 lines: `create`, `bcreate`
-//! and `death`. See `docs/15-behaviour.md`, "Channel 2 runs a line of the mission's `script`
+//! and `death`. See `docs/15-behaviour/`, "Channel 2 runs a line of the mission's `script`
 //! block" and "What the console's `create`, `bcreate` and `death` do".
 
 use serde::{Deserialize, Serialize};

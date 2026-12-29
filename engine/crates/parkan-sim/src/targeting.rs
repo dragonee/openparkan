@@ -1,6 +1,6 @@
 //! The player's target: the list the driven unit keeps from its radar's contacts, the
 //! picks the keys make, and what the takt drops and picks by itself. See
-//! `docs/25-sensors.md`, "The player's target".
+//! `docs/25-sensors/`, "The player's target".
 
 use glam::Vec3;
 use serde::{Deserialize, Serialize};

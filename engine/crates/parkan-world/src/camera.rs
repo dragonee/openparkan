@@ -1,6 +1,6 @@
 //! A unit's own camera's zoom, and the outer camera that looks at the unit from beside and
 //! behind it (`iron3d.dll`: the unit record's update `0x10075c51`, `CMD_JAMES_ZOOM_MODE`'s case
-//! `0x10072428`, the outer camera `0x10038720`–`0x10038bdf`). See `docs/30-turrets.md`, "The
+//! `0x10072428`, the outer camera `0x10038720`–`0x10038bdf`). See `docs/30-turrets/`, "The
 //! zoom" and "The outer camera".
 
 use glam::Vec3;

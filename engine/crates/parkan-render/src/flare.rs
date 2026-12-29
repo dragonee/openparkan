@@ -1,4 +1,4 @@
-//! The lens flare: `docs/10-sky.md`, "The lens flare".
+//! The lens flare: `docs/10-sky/`, "The lens flare".
 //!
 //! `CSun::RenderFlare` strings twelve sprites along the line from the body's place on
 //! screen through the centre of the screen, taking each one's place, size, colour and

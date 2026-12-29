@@ -1,5 +1,5 @@
 //! The weapons list at the top right (`iron3d.dll:0x1003ecb0`, `0x1009cd30`): a row a gun,
-//! laid right to left from x 640 out of `ui/compaund.cfg`'s pieces. See `docs/35-hud.md`,
+//! laid right to left from x 640 out of `ui/compaund.cfg`'s pieces. See `docs/35-hud/`,
 //! "The weapons list".
 
 use glam::{Mat4, Vec3};
@@ -51,7 +51,7 @@ pub fn lamp(selected: bool, report: i32) -> usize {
 /// A gun's charge as the bar shows it, a whole percentage: its capacitor ÷ capacity, 0
 /// outside 0..1.
 ///
-/// STAND-IN: docs/29-weapons.md#a-gun-is-a-capacitor-a-magazine-and-a-clock--read -- a
+/// STAND-IN: docs/29-weapons/evidence/guns.md#a-gun-is-a-capacitor-a-magazine-and-a-clock -- a
 /// gun with no capacity has no level, ever, and keeps its 0 (`Control.dll:0x1002a03d`); here it
 /// shows full. Only the five animals' guns have none.
 pub fn charge_percent(gun: &Gun) -> i32 {
@@ -130,14 +130,14 @@ pub fn draws_lock(gun: &Gun, report: i32) -> bool {
 /// from `IGameObject` slot 8 by a unit record as it binds and on each of its takts
 /// (`0x10074e08`–`0x10074e5a`, `0x10075742`–`0x1007579a`) and once by a building record as it
 /// is set up (`0x10032e58`–`0x10032e82`). So the corners close on the object's origin, not on
-/// its sphere's centre (docs/35-hud.md, "The guided lock").
+/// its sphere's centre (docs/35-hud/, "The guided lock").
 pub fn lock_point(target: &Target) -> Vec3 {
     target.position
 }
 
 /// The guided locks of the driven unit's guns, in list order, about the projection of the
 /// target's origin through `view_proj` ([`lock_point`]), and the beeps they play
-/// (docs/35-hud.md, "The guided lock"). They are drawn while the satellite map is open too.
+/// (docs/35-hud/, "The guided lock"). They are drawn while the satellite map is open too.
 /// The beeps are timed by `getTimer`, which runs on the game's clock.
 pub fn locks(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play, view_proj: Mat4) -> Vec<&'static str> {
     let now_ms = play.hero.time_ms;

@@ -1,0 +1,1089 @@
+# Every address of the game's code that docs/12-rsli/ cites.  Format: analysis/README.md.
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100114d3"
+kind = "site"
+name = "a MENU_FONT list from y 180: asks the font's height, the lines step 1.5 times it"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10015130"
+kind = "site"
+name = "the first of the menus' seven row draws that centre a line by the font's height"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10015264"
+kind = "site"
+name = "menus' edit box caret: asks the font's height, from 0.63 of it down to it"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10034ce5"
+kind = "site"
+name = "building marker's name: asks the font's height, to stand above the marker"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003f787"
+kind = "site"
+name = "altitude gauge: its words centred in 28 from x 226, the whole place rounded"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003fa19"
+kind = "site"
+name = "speed gauge: its words centred in 28 from x 388, the whole place rounded"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100406b4"
+kind = "site"
+name = "radar's range figure: centred in 37 from x 303, the whole place rounded"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100423a5"
+kind = "site"
+name = "unit panel's name: centred in 138 from its edge, the whole place rounded"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004247c"
+kind = "site"
+name = "unit panel's status: centred in 138 from its edge, the whole place rounded"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10042638"
+kind = "site"
+name = "unit panel's range: centred in 31 from x 112, the whole place rounded"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10045658"
+kind = "site"
+name = "designer's name field: asks the font's height, half of its 20 less it down, rounded to even"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10045742"
+kind = "site"
+name = "designer's name field: the caret half of 20 less the font's height in from the top and foot"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10046006"
+kind = "site"
+name = "designer's load row: asks the font's height, half of 21 less it down, truncated"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004fa42"
+kind = "site"
+name = "designer's hint: x 325 less the words over twice the scale, rounded"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004fb8b"
+kind = "site"
+name = "designer's three-line hint: asks the font's height, the lines step it + 1"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004fbe5"
+kind = "site"
+name = "designer's hint, a second place: x 325 less the words over twice the scale, rounded"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004fd80"
+kind = "site"
+name = "designer's prompt, the first of four: x 320 less half the words, rounded"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004ff1c"
+kind = "site"
+name = "designer's prompt, the second of four: x 320 less half the words, rounded"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100500bd"
+kind = "site"
+name = "designer's prompt, the third of four: x 320 less half the words, rounded"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10050310"
+kind = "site"
+name = "designer's prompt, the last of four: x 320 less half the words, rounded"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10059754"
+kind = "site"
+name = "debug console constructor: keeps the font's height at its +0x58"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10059afa"
+kind = "site"
+name = "debug console: steps a line, its +0x58 and 1"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005a4c6"
+kind = "site"
+name = "debug overlay: asks the font's height, the lines step it + 2, in pixels"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ca8d"
+kind = "site"
+name = "Run hands stdInitGame the font name 'ARIALTEX.TFT'"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ca92"
+kind = "site"
+name = "Run hands stdInitGame the palette name 'pal.pal'"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ca97"
+kind = "site"
+name = "Run hands World3D.dll's stdInitGame the archive name 'sys.lib'"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10065ed0"
+kind = "site"
+name = "game menu's button: a text box, its rectangle's width less 10"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10066137"
+kind = "site"
+name = "save slot: a text box 215 wide with its name"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100661d0"
+kind = "site"
+name = "save slot's caret: asks the font's height, the caret is the cell high"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100668fa"
+kind = "site"
+name = "game menu's title bar: a text box 215 wide"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10066e0a"
+kind = "site"
+name = "save page's title: a text box 215 wide"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10067dfd"
+kind = "site"
+name = "help screen's tab: a text box 179 wide"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10069d97"
+kind = "site"
+name = "loading screen's Loading...: asks the font's height, it + 7 over the centre line"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006a0a5"
+kind = "site"
+name = "a list of up to 17 lines from y 460 up: asks the font's height, the lines step it + 2"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006b4e7"
+kind = "site"
+name = "network score table: asks the font's height, half of a row's 32 less it down, truncated"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006bbb7"
+kind = "site"
+name = "help page: asks the font's height, a line steps it x its own per-cent / 100, truncated"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006c327"
+kind = "site"
+name = "help page's plain line: asks the font's height, its wrapped lines step it + 1"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006d73c"
+kind = "site"
+name = "Ore row's value: a text box 35 wide"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006d78c"
+kind = "site"
+name = "Ore row's label: a bar 205 wide"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006d820"
+kind = "site"
+name = "Energy row's value: a text box 35 wide"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006d87c"
+kind = "site"
+name = "Energy row's label: a bar 205 wide"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006fa09"
+kind = "site"
+name = "designer's part box: asks the font's height, the rows step it + 2"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006fc74"
+kind = "site"
+name = "unit lines: ask the font's height, + 3 below the name, then + 2 a line"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007393a"
+kind = "site"
+name = "satellite map's title: a text box 226 wide"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10073b30"
+kind = "site"
+name = "satellite map: an empty text box, 19 wide"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10073bff"
+kind = "site"
+name = "line under the commander's map: a bar 183 wide, the first of its three calls"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10073dd7"
+kind = "site"
+name = "line under the commander's map: a bar 183 wide, the second of its three calls"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10073e9b"
+kind = "site"
+name = "satellite map: an empty text box, 57 wide"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10073f7f"
+kind = "site"
+name = "line under the commander's map: a bar 183 wide, the third of its three calls"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10074695"
+kind = "site"
+name = "satellite map's alpha label: asks the font's height, + 1, to stand above its place"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007476f"
+kind = "site"
+name = "satellite map's label box: asks the font's height"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10078216"
+kind = "site"
+name = "unit marker's name: asks the font's height, + 2, to stand above the marker"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007b2a0"
+kind = "site"
+name = "order menu's strip: a text box 158 wide"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007ff32"
+kind = "site"
+name = "message box: asks the font's height, the lines step it + 2"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10083b13"
+kind = "site"
+name = "commander's page header: a text box 278 wide"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008871a"
+kind = "site"
+name = "research row: a bar 262 wide"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10089213"
+kind = "site"
+name = "research box's descendants: ask the font's height, the lines step it + 1"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008f867"
+kind = "site"
+name = "sprite cut: +0x88 = its height, the height a compound piece's words are centred in"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10095db4"
+kind = "site"
+name = "commander's unit row: a bar 248 wide"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10096520"
+kind = "site"
+name = "commander's building row: a bar to x 354"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009772f"
+kind = "site"
+name = "factory panel's progress: a bar 136 wide"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10097a47"
+kind = "site"
+name = "factory panel's two lines: ask the font's height, the second + 2 below the first"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009a02e"
+kind = "site"
+name = "text box pen: asks the font's height, half of the piece's height less it is the words' place down"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009a056"
+kind = "site"
+name = "text box pen: a box given no width makes itself 1.1 times the words, rounded"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009a06c"
+kind = "site"
+name = "text box pen: half of its width less the words', rounded to even, added to the pen"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009a452"
+kind = "site"
+name = "bar pen: asks the font's height, half of the piece's height less it is the words' place down"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009a491"
+kind = "site"
+name = "bar pen: its width in pixels less the words', halved and truncated toward zero"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009a5f7"
+kind = "site"
+name = "bar pen: the half over the horizontal scale added to the pen and rounded"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009b9b6"
+kind = "site"
+name = "tooltip: asks the font's height, the box is it + 8"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009c8dc"
+kind = "site"
+name = "order row in the commander's menu: pushes a bar's width, 247"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009c914"
+kind = "site"
+name = "wingman order row's number: a text box 12 wide"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009c973"
+kind = "site"
+name = "order row in the wingmen's menu: pushes a bar's width, 150"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009c980"
+kind = "site"
+name = "order row: its bar's call, 247 or 150 wide"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009d4f6"
+kind = "site"
+name = "gun's number in the weapons list: a text box 12 wide"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009d552"
+kind = "site"
+name = "gun's rounds in the weapons list: a text box 24 wide"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009d59b"
+kind = "site"
+name = "gun's name in the weapons list: a bar 120 wide"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009da71"
+kind = "site"
+name = "wingman line's number: a text box 12 wide"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009db77"
+kind = "site"
+name = "wingman line's name: a bar 135 wide"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009fab7"
+kind = "site"
+name = "outcome panel: asks the font's height, the lines step it + 2"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e4cd0"
+kind = "datum"
+name = "float 1.5, the step of a MENU_FONT list in heights of the font"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10002590"
+kind = "function"
+name = "dead stub, the first of the fourteen addresses 79 of the 145 exports are folded onto"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100025b0"
+kind = "function"
+name = "dead stub, ret 0xc: ngiSetPalette, rsLoadFadeTable, rsLoadTexture, rsLoadBitmap"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10002600"
+kind = "function"
+name = "dead stub, ret 0x18: vrtTextOut, vrtRectangle, vrtSetFadeTable, vrtStretchNgb, n3dPrimitive"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10002660"
+kind = "function"
+name = "dead stub, the last of the fourteen addresses 79 of the 145 exports are folded onto"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10007b40"
+kind = "function"
+name = "the text's draw: CULLMODE NONE, CLIPPING by whether the run fits the clip rectangle"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10007dd0"
+kind = "function"
+name = "3D render slot +0x58: makes a font object of 0x1060 bytes"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000f698"
+kind = "site"
+name = "alpha surface: the palette's index 0 cleared to alpha 0"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000f6b0"
+kind = "site"
+name = "alpha surface: the palette's indices 1 to 255 made opaque"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000fbd4"
+kind = "site"
+name = "texture loader calls rsLoadFast"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000fbdd"
+kind = "site"
+name = "texture loader calls rsLoad"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000fbfd"
+kind = "site"
+name = "font load: the Tfnt header's four words copied into the font object, out of order"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000fe39"
+kind = "site"
+name = "texture loader: header bit 0x1000000 puts a texture on an alpha surface"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10010c10"
+kind = "function"
+name = "font constructor: colours 0xff808080, specular 0, the translation table on"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10010c43"
+kind = "site"
+name = "font constructor: +0x104c = 1, the translation table on"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10010c69"
+kind = "site"
+name = "font constructor: installs the vtable 0x10031858"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10010cc0"
+kind = "function"
+name = "font slot +0x08: six diffuse colours, 0xff000000 ORed in, and six speculars as given"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10010db0"
+kind = "function"
+name = "font slot +0x14: sets header word 3, +0x1040, what the pen adds after every advance"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10010dd0"
+kind = "function"
+name = "font slot +0x10: header word 0, the fixed-pitch cell"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10010de0"
+kind = "function"
+name = "font slot +0x18, a string's width: word 3 x length + the sum of the advances"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10010dff"
+kind = "site"
+name = "string width: word 3 times the length"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10010e17"
+kind = "site"
+name = "string width: tests the font's flag +0x104c, whether the translation table applies"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10010e1a"
+kind = "site"
+name = "string width: the string's byte indexes the glyph records as in text-out"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10010e1f"
+kind = "site"
+name = "string width: the byte put through the table at 0x10036e50"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10010e2a"
+kind = "site"
+name = "string width: a glyph's advance added"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10010e40"
+kind = "function"
+name = "font slot +0x1c, text-out: one line at (x, y), six vertices and twelve indices a glyph"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10010e63"
+kind = "site"
+name = "text-out: the caller's cell width, taken as at least header word 0, for a fixed-pitch run"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10010e73"
+kind = "site"
+name = "text-out: header word 0, +0x1038, is the cell of a fixed-pitch run"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10010f63"
+kind = "site"
+name = "text-out: the strip 0-1-2-3-4-5 of a glyph expanded to four triangles"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100110e6"
+kind = "site"
+name = "text-out: the string's byte loaded zero-extended, the glyph record's index"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100110e9"
+kind = "site"
+name = "text-out: tests the font's flag +0x104c, whether the translation table applies"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100110f2"
+kind = "site"
+name = "text-out: the byte put through the table at 0x10036e50"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10011100"
+kind = "site"
+name = "text-out: the byte shifted by 4, a glyph record being 16 bytes"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10011118"
+kind = "site"
+name = "text-out: the pen moved by header word 3"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1001113f"
+kind = "site"
+name = "text-out: the pen moved by the glyph record's advance"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10011187"
+kind = "site"
+name = "text-out: adds the 1.0 at 0x10031684 to the glyph's right edge"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10011287"
+kind = "site"
+name = "text-out: header word 2, +0x1048, added to v0 for the cell's lower edge"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10011380"
+kind = "function"
+name = "font slot +0x20: writes +0x104c, whether the translation table applies"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10019420"
+kind = "function"
+name = "rsOpenLib: opens an RsLi archive"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100194cd"
+kind = "site"
+name = "rsOpenLib: the header's first four bytes tested, 'NL', a zero and a 1"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10019880"
+kind = "function"
+name = "rsLoadFast: tests flags & 0x1e0 and hands a packed member to rsLoad"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10019900"
+kind = "function"
+name = "rsLoad: unpacks a member by flags & 0x1e0: 0 raw, 0x20 transform, 0x40 LZSS, 0x60 both"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10019d60"
+kind = "function"
+name = "rsGetInfo: an RsLi member's entry"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10031684"
+kind = "datum"
+name = "float 1.0, added to a glyph's right edge"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10031858"
+kind = "datum"
+name = "font object's vtable"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10034a00"
+kind = "datum"
+name = "phase 8's 25 {stage, state, value} triples: texture x diffuse, point filters, alpha test"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10036c6c"
+kind = "datum"
+name = "phase table's record 13, phase 8: how text is drawn"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10036e20"
+kind = "datum"
+name = "filter class 8, POINT and no mip, the only class phase 8's record admits"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10036e50"
+kind = "datum"
+name = "table of 256 int16, Windows-1251 to CP866, the identity on 190 entries"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x10001c67"
+kind = "site"
+name = "GUI server's filled rectangle takes its corners as they are"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x10001da9"
+kind = "site"
+name = "GUI server's text call: the place in the page's units scaled to pixels"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x10001dce"
+kind = "site"
+name = "GUI server's text call: the font's slot +0x1c called once, one line"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10004e50"
+kind = "function"
+name = "camGetDebugFont: hands back the debug font, sys.lib's ARIALTEX.TFT"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10004e60"
+kind = "function"
+name = "camPutDebugStr: draws a string with the debug font"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10004ec8"
+kind = "site"
+name = "camPutDebugStr calls the font's text-out, slot +0x1c"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10004f00"
+kind = "function"
+name = "camSetFontColor: one value for all six diffuse colours, zeros for the speculars"
+doc = "docs/12-rsli/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1001363b"
+kind = "site"
+name = "the debug font's colour set to 0x000fff0f on all six vertices as it is loaded"
+doc = "docs/12-rsli/evidence.md"
+read = true

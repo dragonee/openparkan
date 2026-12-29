@@ -1,4 +1,4 @@
-//! The weather a mission's atmosphere runs: `docs/10-sky.md`, "The weather".
+//! The weather a mission's atmosphere runs: `docs/10-sky/`, "The weather".
 
 use crate::common::*;
 use glam::Vec3;

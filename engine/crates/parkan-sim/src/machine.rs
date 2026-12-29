@@ -1,5 +1,5 @@
 //! A controller's animation states, played on the machine's own clock:
-//! `docs/24-motion.md`, "Playing a state".
+//! `docs/24-motion/`, "Playing a state".
 //!
 //! Each state step moves the clock on by the step's length, runs the attitude
 //! and velocity integrators once with that length as dt, and moves the body by
@@ -71,7 +71,7 @@ pub fn strides(controller: &Controller, mesh: &Mesh) -> Vec<Stride> {
 /// controller's own records, which is what the rest of the machine reads.
 ///
 /// *Measured*: 2410 of the install's 2634 contacts ask for it — every walking chassis's
-/// feet — and 2217 of them stand up (docs/24-motion.md, "A walker's feet lie flat where
+/// feet — and 2217 of them stand up (docs/24-motion/, "A walker's feet lie flat where
 /// the animation lays them").
 fn place_by_pose(controller: &mut Controller, feet: &Feet) {
     let decided: Vec<Vec<bool>> = controller
@@ -99,7 +99,7 @@ pub fn blend_weight(state: &State, speed: f32) -> f32 {
     let on = |a: usize| state.flags & (1 << a) != 0;
     let (lo_box, hi_box) = state.velocity;
     let largest = |v: [f32; 3]| (0..3).filter(|&a| on(a)).fold(0.0_f32, |m, a| m.max(v[a].abs()));
-    // STAND-IN: docs/24-motion.md#playing-a-state--read-and-measured -- lo and D are read
+    // STAND-IN: docs/24-motion/evidence/states.md#playing-a-state -- lo and D are read
     // over all three velocity axes, D as the largest ||max| − |min||; here both are taken
     // over the switched-on axes and D as the largest span (max − min). Every shipped
     // state that blends switches on all three axes, and where the two D differ its blend
@@ -123,7 +123,7 @@ pub struct Machine {
     pub q: f32,
     pub q_prev: f32,
     /// The request code the controller holds (IControl slot 19,
-    /// `docs/32-builder.md`); a state with a code of its own applies only while it is this.
+    /// `docs/32-builder/`); a state with a code of its own applies only while it is this.
     /// The constructor's is [`FIRST_REQUEST`], 0 (`Control.dll:0x10006ecf`).
     pub request: i32,
     /// The jitter generator's two words, s0 in the low half and s1 in the high
@@ -489,7 +489,7 @@ impl Walker {
         let code = self.machine.request;
         let c = &self.controller;
         let current = self.machine.current;
-        // STAND-IN: docs/24-motion.md#section-1-is-the-animation-state-graph--read-and-measured
+        // STAND-IN: docs/24-motion/evidence/states.md#section-1-is-the-animation-state-graph
         // -- a state's contacts are read to need their nodes intact (0x100) or destroyed
         // (0x200), but node life is not modelled here: those conditions are taken as met.
         // `0x10005203`: an anchor that applies looks at no other.
@@ -612,7 +612,7 @@ impl Walker {
         self.body.strafe_previous = self.body.strafe;
         self.body.strafe_change = change;
         self.body.yaw = wrap_angle(self.body.yaw + turned[2] + change);
-        // STAND-IN: docs/24-motion.md#how-the-ai-drives-a-machine--read-and-measured -- `+0x1d4`
+        // STAND-IN: docs/24-motion/evidence/driving.md#how-the-ai-drives-a-machine -- `+0x1d4`
         // is the spin written, a fraction of the live rate and never a rate: `IControl` slot 4 is
         // its one writer but for the turret-led spin (`0x10004479`, `0x10014aef`), and the planner
         // (`0x100051e9`), a device's selector and an effect's time read it as it stands. A driven
@@ -662,7 +662,7 @@ impl Walker {
     /// the state plants that was not planted lands, and runs its group; one the state
     /// does not plant is no longer planted. There is no ground distance in the test.
     ///
-    /// STAND-IN: docs/13-control.md#section-1s-conditions-are-contacts--read-and-measured
+    /// STAND-IN: docs/13-control/evidence.md#section-1s-conditions-are-contacts
     /// -- node life is not modelled on the walker: every contact is intact.
     fn land(&mut self) {
         let current = self.machine.current;
@@ -680,7 +680,7 @@ impl Walker {
     }
 
     /// The ground contact (`0x1001a450`) and the lift it moves the body by
-    /// (`0x10015d60`): docs/24-motion.md, "Holding the body on the ground".
+    /// (`0x10015d60`): docs/24-motion/, "Holding the body on the ground".
     ///
     /// It runs once a frame, on message `0x1c` (`0x1000cb98`), after the machine's tick, the
     /// collision pass and the push that ends it, with the frame's own length as its `dt`
@@ -769,7 +769,7 @@ impl Walker {
     }
 
     /// The end of the ground contact, which hangs the machine on the object of the face it holds, at
-    /// the face's node (`Terrain.dll:0x10025fc0`; docs/24-motion.md, "Finding the ground", step 7):
+    /// the face's node (`Terrain.dll:0x10025fc0`; docs/24-motion/, "Finding the ground", step 7):
     /// `sphere` is the machine's own agent's sphere in the world, and `of` a solid's.
     ///
     /// It is hung only where its sphere lies wholly inside the object's: the centres no farther apart
@@ -813,8 +813,8 @@ impl Walker {
 
     /// A [`CONTACT_PLACE`] contact lays its carrier node along the ground beneath it
     /// (`Control.dll:0x1001affd`): a tracked chassis's belt, which carries the flag as
-    /// authored (docs/28-chassis.md, "The belt lies along the ground"), and a walker's foot
-    /// in the states where [`place_by_pose`] has given it the flag (docs/24-motion.md, "A
+    /// authored (docs/28-chassis/, "The belt lies along the ground"), and a walker's foot
+    /// in the states where [`place_by_pose`] has given it the flag (docs/24-motion/, "A
     /// walker's feet lie flat where the animation lays them").
     ///
     /// The ground contact hands `IAnimation` slot 31 (`0x10005c90`) the contact's own axis
@@ -824,7 +824,7 @@ impl Walker {
     /// turns that node's world pose by it and writes the translation back, so the node
     /// **tilts where it stands** and the hull above it does not move.
     ///
-    /// STAND-IN: docs/28-chassis.md#the-belt-lies-along-the-ground--read-and-measured --
+    /// STAND-IN: docs/28-chassis/evidence.md#the-belt-lies-along-the-ground --
     /// the slot keeps the previous turn beside the current one and the walk slerps the two
     /// by the mesh's pose-blend weight, and a contact whose node is dead is handed nulls,
     /// which leaves identity and lets the node relax back to level. Node life is not
@@ -918,7 +918,7 @@ impl Walker {
 
     /// Stand the body on the ground at once, as a mission places a unit: its lowest
     /// point on the highest face below it, or up to the contact radius above it
-    /// (docs/07-objects.md, "The ground datum"). For setting a scene up; the ground
+    /// (docs/07-objects/, "The ground datum"). For setting a scene up; the ground
     /// contact holds it from the next step.
     pub fn follow_ground(&mut self, ground: &Ground) {
         let p = self.body.position;

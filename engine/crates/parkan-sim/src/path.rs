@@ -1,7 +1,7 @@
 //! The walker's global path: the areals and hall-way vertices from a unit to its goal, found
 //! by A* over the links the areal map builds, and the points the unit walks through them, round
 //! the trees, stones and buildings cut out of the areals by its local path ([`crate::local`]).
-//! See `docs/24-motion.md`, "The global path", "A tree or a stone cuts the areals it stands on"
+//! See `docs/24-motion/`, "The global path", "A tree or a stone cuts the areals it stands on"
 //! and "The local path".
 
 use std::cmp::Ordering;
@@ -367,7 +367,7 @@ pub const CENTRE_REACH_FAR: f32 = 100.0;
 /// (`iron_3d.exe:0x401080`, freed at `0x401328`): so it is 1 as the game starts, and the first
 /// map's load draws from there.
 ///
-/// STAND-IN: docs/24-motion.md#a-tree-or-a-stone-cuts-the-areals-it-stands-on--read-and-measured --
+/// STAND-IN: docs/24-motion/evidence/routes.md#a-tree-or-a-stone-cuts-the-areals-it-stands-on --
 /// the module's one state runs on through every mission of a run, and its timers, its migration
 /// areals and every link pass over a broken areal step it too, so which draws a centre takes is
 /// not followed past the map's load: each cutting of the map here draws on from where the load
@@ -904,7 +904,7 @@ impl Graph {
     /// The holes a broken areal keeps for its local path are its footprints with each run of those
     /// that meet joined into one contour ([`Graph::join_holes`]).
     ///
-    /// STAND-IN: docs/24-motion.md#the-local-path--read -- the footprints' edges are cut into the
+    /// STAND-IN: docs/24-motion/evidence/routes.md#the-local-path -- the footprints' edges are cut into the
     /// triangles, what lies inside goes, and each areal's triangles that still hang together make
     /// a piece, where the game divides the areal's polygon: so a piece links to the pieces its
     /// triangles touch across the areal's edges, and a step's waypoint lies on a triangle's edge,

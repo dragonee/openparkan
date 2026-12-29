@@ -1,6 +1,6 @@
 //! Which nodes of a building are drawn for an eye: `CBuilding::Render` (`Terrain.dll:0x10058b90`)
 //! draws its exterior from outside, the rooms the eye stands in from inside, and then every cell
-//! a drawn portal names. See `docs/24-motion.md`, "A building is drawn cell by cell through its
+//! a drawn portal names. See `docs/24-motion/`, "A building is drawn cell by cell through its
 //! portals".
 
 use glam::Vec3;

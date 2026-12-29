@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 /// One thing done on the way into a mission, in the order the engine does them.
 ///
-/// DEPARTURE: docs/43-shell.md#the-loading-screen--read-and-seen -- the lines say what this
+/// DEPARTURE: docs/43-shell.md#the-loading-screen -- the lines say what this
 /// engine does, with the game's own words where it does the same thing: it reads a mission in
 /// another order, and has no line for the engine's, the timer's and the input devices' start.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

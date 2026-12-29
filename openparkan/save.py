@@ -60,7 +60,7 @@ resource record is one nothing writes.
 That is how a save refers to archive members: **1342 references**, and the
 old scan that found them by shape is kept (``references``) because every one
 of them now has a home -- 184 record heads, 906 part records, 201 in control
-chunks and 51 in unit designs.  See ``docs/17-saves.md``.
+chunks and 51 in unit designs.  See ``docs/17-saves/``.
 
 Everything above is re-derived by ``uv run openparkan verify``.
 """
@@ -213,7 +213,7 @@ OBJECTIVE_DONE, OBJECTIVE_OPEN, OBJECTIVE_FAILED = 1, 0, -1
 #: The 24-byte records the level's member at ``+0x700`` writes
 #: (``iron3d.dll:0x10081990``) are the **mineral lodes**, as the system areal
 #: map keeps them: x, y, a zero where the file's z was, the found word, the
-#: type ``0x10001000`` and the amount (docs/31-packages.md).  Measured: 6 of 6
+#: type ``0x10001000`` and the amount (docs/31-packages/).  Measured: 6 of 6
 #: are their mission's lodes, and the four saves of missions with none hold
 #: none.
 EXTRA_RECORD = 24
@@ -593,7 +593,7 @@ class Order:
 
     The packet's fields are those the two packet constructors set
     (``iron3d.dll:0x1007d000``, ``ai.dll:0x10004330``) and function 15 fills
-    (docs/31-packages.md), which ``MakeNewOrder`` files as given
+    (docs/31-packages/), which ``MakeNewOrder`` files as given
     (``Behavior.dll:0x100045b8``).
     """
 
@@ -612,7 +612,7 @@ class Order:
     #: a logic id or a type mask in the first word, a place's x and y, or a name.
     target_kind: int
     target: bytes
-    #: The task's limit (``+0x110``, docs/31-packages.md): seconds, a circle's
+    #: The task's limit (``+0x110``, docs/31-packages/): seconds, a circle's
     #: centre and radius, a unit's logical id and a radius about it.  A zero
     #: radius tests no circle, and neither constructor writes the centre.
     time: float

@@ -1,5 +1,5 @@
-//! A turret's channels, its arms and its camera: `docs/30-turrets.md`, "Aiming and
-//! the camera", and `docs/29-weapons.md`, "The button reaches the selected guns" and
+//! A turret's channels, its arms and its camera: `docs/30-turrets/`, "How a
+//! turret turns" and "The player's eye", and `docs/29-weapons/`, "The button reaches the selected guns" and
 //! "A gun is ready once its arm is out".
 //!
 //! Every section-2 record is a channel, a value from 0 to 1 that plays its node's
@@ -307,7 +307,7 @@ pub fn view(look: Vec3, up: Vec3, free: [f32; 3]) -> (Vec3, Vec3) {
         look_only(look)
     };
     let [x, y, _] = free;
-    // STAND-IN: docs/14-controls.md#from-a-row-to-a-command--read-and-measured -- the
+    // STAND-IN: docs/14-controls/evidence.md#from-a-row-to-a-command -- the
     // game's mouse X invert is +1 and its hull integrator negates the turn; the
     // engine's X rows run the other way (`input::INVERT`), so the yaw is negated to
     // keep Shift + mouse right turning right, like the hull.

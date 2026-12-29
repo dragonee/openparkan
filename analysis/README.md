@@ -57,9 +57,28 @@ uv run --group analysis python analysis/coverage.py --closure MisLoad.dll:0x1000
 
 The install is **17343 functions over 3.4 MB** of x86, and nothing in a
 stripped release build tells you whether you have been somewhere before.
-`known.toml` is the ledger that does, and `coverage.py` builds the map it sits
-on. The job is smaller than it looks in two ways: masking the addresses the
-loader relocates collapses the set to **12427 distinct bodies**, and 531 of
+The ledger does, and `coverage.py` builds the map it sits on.
+
+**The ledger is in two parts, in one format.** Each folder of `docs/` has a `references.toml`
+with one entry for every address its evidence cites, and `known.toml` here holds the rest: the
+interpreter's functions, the names the binaries carry themselves, and what the single pages of
+`docs/` cite. `coverage.py` reads them all as one. An entry looks like this:
+
+```toml
+[[entry]]
+module = "Control.dll"
+at = "0x10004710"
+kind = "function"        # function, site (one instruction), datum, table
+name = "SetControlCalculationMode: ..."
+doc = "docs/28-chassis/evidence.md"
+read = true              # false: seen, named, and not read
+```
+
+An address stands in one entry only, whatever number of pages cite it: `tests/test_docs.py`
+looks for doubles.
+
+The job is smaller than it looks in two ways: masking the addresses the loader
+relocates collapses the set to **12427 distinct bodies**, and 531 of
 those appear in more than one module, which is the statically linked CRT.
 
 **An address without a module is not a fact.** Every module here is based at
@@ -156,7 +175,7 @@ the research tree. Useful addresses, all in `ai.dll`:
 | `0x100122b5` | kind −1 with a function: `call [table + head[0]*4]` on the SuperAI, then the result slot into `head[1]` |
 | `0x10012313` | kind −1 without one: copy variable `head[2]`, or evaluate formula `trailer` (`0x10012343`) |
 
-See [../docs/15-behaviour.md](../docs/15-behaviour.md).
+See [../docs/15-behaviour.md](../docs/15-behaviour/).
 
 ```
 uv run --group analysis python analysis/scrtable.py
@@ -246,13 +265,13 @@ instruction to find. When searching for a stride, search for the scaled
 addressing mode too, and treat "no hits" as "the search was wrong" until a
 positive control says otherwise.
 
-See [../docs/16-research.md](../docs/16-research.md).
+See [16-research](../docs/16-research/).
 
 
 ## The material manager, and controlling a negative
 
 The question was who asks a material for its second animation track
-(`../docs/03-terrain.md`, TODO §2.2). This section concluded nobody, and **that
+([03-terrain](../docs/03-terrain/)). This section concluded nobody, and **that
 was wrong**: the landscape's lighting helper asks slot 3 for track 1
 (`Terrain.dll:0x1002b4b6`), and `CShade`'s mesh draw calls slot 5 with five
 arguments (`Terrain.dll:0x100454e6`). Both reach a manager that was passed as
@@ -294,7 +313,7 @@ uv run --group analysis python analysis/vcalls.py
 ```
 
 Asked of the material manager, it answered two of the questions above at once —
-who calls index 5 (`../TODO.md` §2.2) and who reads the `MAT0` class byte —
+who calls index 5 ([07](../docs/07-objects/)) and who reads the `MAT0` class byte —
 and it does so in two passes, because one pass is not enough. **The second
 answer was wrong**: the class byte is read, by `Control.dll`, on a manager
 it gets from `QueryInterface` 0xd rather than one it stores (below).
@@ -373,7 +392,7 @@ recording showed the track changing with the owner. The slot has three callers
 in `iron3d.dll`, each on the interface a unit or building record keeps at its
 `+0x48`: 116 calls at `+0x40` in the install, 10 on a pointer that may be the
 interface, 3 of those the writers
-([../docs/07-objects.md](../docs/07-objects.md#who-picks-an-object-meshs-material-track--read)).
+([../docs/07-objects.md](../docs/07-objects/evidence/camouflage.md#who-picks-an-object-meshs-material-track)).
 The control, slot 10, finds `MBehaviour::Capture`'s three calls and the unit
 record's bind.
 
@@ -399,7 +418,7 @@ what the getter answered, or loads one into a register, so this lists every
 call at the slot's offset with such a constant since the call before it, and
 how many values the call pushes: of 375 calls, 29 carry a constant with bit 8
 and one of them pushes the two the setter takes, the warbot designer's 9
-([../docs/10-sky.md](../docs/10-sky.md#the-skys-first-draw-is-a-screen-wide-quad--read)).
+([../docs/10-sky.md](../docs/10-sky/evidence/dome.md#the-skys-first-draw-is-a-screen-wide-quad)).
 The control is `0x200`, whose one writer was published; it is an `or ah, 2`,
 so a byte register's high half is shifted before it is tested.
 
@@ -431,7 +450,7 @@ the block's eight words — a constant, a register and where it was set, an
 argument of one of the small constructors), the caller's own argument handed
 on, a copy of it, a static's address, or a loaded value. The 31 filters and
 the slots are in
-[../docs/07-objects.md](../docs/07-objects.md#who-fills-a-face-querys-filter--read).
+[../docs/07-objects.md](../docs/07-objects/evidence/meshes.md#who-fills-a-face-querys-filter).
 
 What it leaves: a filter filled off the stack and passed as a loaded pointer
 is not seen, and `closure` follows any argument handed on at a matching
@@ -451,7 +470,7 @@ pushes, the receiver last, before `call [vtable + 0xc]`, and a `__thiscall` slot
 offset on another class never pushes its receiver. Of the **1221** indirect calls at `+0xc` in
 the install, **57** have the shape, and one is a manager's draw: `AniMesh.dll:0x100151ea`, the
 call that draws a unit's own effects
-([../docs/11-effects.md](../docs/11-effects.md#which-draw-reaches-a-units-own-manager--read-and-measured)).
+([../docs/11-effects.md](../docs/11-effects/evidence/sprites.md#which-draw-reaches-a-units-own-manager)).
 The control finds the listener's one activation, `World3D.dll:0x10013c34`, which a search
 from the stored pointer had published as absent.
 

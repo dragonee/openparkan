@@ -1,12 +1,12 @@
 //! A building's doors and its control pod: `CBuilding` files its controller's class-12
 //! items as doors and its class-13 items as computers, opens a door for a unit standing on
 //! it nearby, and fires its capture when a unit stands in the first computer's zone until
-//! it has opened. See `docs/24-motion.md`, "Walking into a building", and
-//! `docs/27-ownership.md`, "Capture".
+//! it has opened. See `docs/24-motion/`, "Walking into a building", and
+//! `docs/27-ownership/`, "Capture".
 //!
 //! Every other component that names channels is an item too, and nothing files those: the
 //! controller's own time driver steps them from the switch word the record carries
-//! (`docs/28-chassis.md`, "Every component is stepped, not only a device"). That is what
+//! (`docs/28-chassis/`, "Every component is stepped, not only a device"). That is what
 //! turns a mine's rotors, the Main Teleport's rings, the energy bridge's hub and, once, a
 //! tower's mast.
 
@@ -573,7 +573,7 @@ impl Building {
     /// pod opens for a child in its zone and fires when it has opened with that child still
     /// there. Returns whether any channel moved, and the pod's firing.
     ///
-    /// STAND-IN: docs/24-motion.md#walking-into-a-building--read-and-measured -- holds are worked
+    /// STAND-IN: docs/24-motion/evidence/buildings.md#walking-into-a-building -- holds are worked
     /// out afresh from every child each tick rather than on each child's move.
     /// Returns whether the doors' or the pod's channels moved, whether a running item's did,
     /// and a pod that fired.
@@ -628,8 +628,8 @@ impl Building {
     /// hall way's door test asks as property `0x52` (`ArealMap.dll:0x10009b9c`). A node of 0 hit
     /// points reads the fraction it copies up its chain, so 280 of the 282 building components
     /// stop on a shell; every door's node has hit points of its own, 3,500 to 100,000, and stops
-    /// its door once they are gone, by a hit or by its parent's walk (docs/26-damage.md, "Hit
-    /// points"; docs/24-motion.md, "A leg inside a building, and its doors").
+    /// its door once they are gone, by a hit or by its parent's walk (docs/26-damage/, "Hit
+    /// points"; docs/24-motion/, "A leg inside a building, and its doors").
     fn item_alive(&self, part: &Part, item: &Item) -> bool {
         let node = self.controller.components.get(item.component).and_then(|c| usize::try_from(c.node).ok());
         node.is_none_or(|n| crate::play::node_share(part.life.as_ref(), n).0 > 0.0)

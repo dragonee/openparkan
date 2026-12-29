@@ -118,7 +118,7 @@ pub struct Renderer {
     /// The format everything is drawn in: the target's, read without sRGB decoding. The game's
     /// device writes and blends the values its surface holds, the scene's as much as the
     /// HUD's, so the frame is written with the stored values and no encoding between
-    /// (docs/10-sky.md, "The frame holds what the files hold").
+    /// (docs/10-sky/, "The frame holds what the files hold").
     display: wgpu::TextureFormat,
     solid: wgpu::RenderPipeline,
     lines: wgpu::RenderPipeline,
@@ -271,7 +271,7 @@ impl Renderer {
 
     /// Whether the fonts given from now on are smoothed as they are stretched, or keep their
     /// texels' edges. The interface's pages are always sampled linearly, as stage sets 1 and 7
-    /// sample them (docs/35-hud.md, "How the radar draws").
+    /// sample them (docs/35-hud/, "How the radar draws").
     pub fn set_smooth(&mut self, smooth: bool) {
         self.smooth = smooth;
     }
@@ -657,7 +657,7 @@ impl Renderer {
     }
 
     /// The doorway quads of an instance that are not drawn, by their batch in its mesh: those tied
-    /// to a shut door (docs/24-motion.md, "A doorway is tied to the door in it").
+    /// to a shut door (docs/24-motion/, "A doorway is tied to the door in it").
     pub fn set_passed_over(&self, index: usize, batches: &[usize]) {
         if let Some(objects) = &self.objects {
             objects.set_passed_over(index, batches);
@@ -665,7 +665,7 @@ impl Renderer {
     }
 
     /// Where an instance's played materials stand, 0..1, in place of the world clock: a
-    /// tracked chassis's belt, which its device plays (docs/28-chassis.md, "The belt is a
+    /// tracked chassis's belt, which its device plays (docs/28-chassis/, "The belt is a
     /// material a channel plays"). `None` puts them back on the clock.
     pub fn set_model_phase(&self, index: usize, phase: Option<f32>) {
         if let Some(objects) = &self.objects {
@@ -782,7 +782,7 @@ impl Renderer {
         // texture. The sprites the mirror files go to layer 6, after the liquid's layer 1, and
         // its depth hides every one whose depth test is on.
         //
-        // STAND-IN: docs/03-terrain.md#a-sprite-that-goes-without-the-depth-test--read-and-measured
+        // STAND-IN: docs/03-terrain/evidence/water.md#a-sprite-that-goes-without-the-depth-test
         // -- a sprite carrying bit 8 is drawn without the depth test while its effect's tested
         // point is in view (`Effect.dll:0x10009930`), and from the mirror's eye it is wherever
         // the point's line meets the water plane off the water, the ground being struck from
@@ -1108,7 +1108,7 @@ pub fn capture(
 /// was the game's, so the alpha a draw leaves in the frame reaches no screen. An opaque batch
 /// writes its texel's alpha there all the same, and a picture that kept it showed C02 M03's
 /// plant, fogged into the sky, pale white in a viewer that lays a picture over white
-/// (docs/10-sky.md, "Fog").
+/// (docs/10-sky/, "Fog").
 fn opaque(rgba: &mut [u8]) {
     for pixel in rgba.as_chunks_mut::<4>().0 {
         pixel[3] = u8::MAX;

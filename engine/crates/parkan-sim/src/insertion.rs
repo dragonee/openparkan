@@ -1,5 +1,5 @@
-//! What a building's insertion leaves of the landscape for a walk to cross: `docs/03-terrain.md`,
-//! "Placing a building cuts the landscape", and `docs/24-motion.md`, "Finding the ground".
+//! What a building's insertion leaves of the landscape for a walk to cross: `docs/03-terrain/`,
+//! "Placing a building cuts the landscape", and `docs/24-motion/`, "Finding the ground".
 //!
 //! `CLandscape`'s insertion (`Terrain.dll:0x1000e430`) takes out every face its outer contour
 //! runs through or holds, and lays in new faces in one array: each cut face's triangles outside

@@ -1,4 +1,4 @@
-"""A pose key that is no unit quaternion (docs/10-sky.md, "The lit colour is the game's own").
+"""A pose key that is no unit quaternion (docs/10-sky/, "The lit colour is the game's own").
 
 The game makes a key's four ``int16`` into a matrix without normalising them
 (``Ngi32.dll:0x10017e60``): ``(1 - n) I + n R`` for a squared length of *n*.  The

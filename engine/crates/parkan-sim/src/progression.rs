@@ -1,6 +1,6 @@
 //! Mission progression: the routes a script tests as trigger areas, who stands in
 //! them, how many robots each clan has, when the player clan's `Mission` handler
-//! runs, and what its message and objective calls do. See `docs/34-progression.md`.
+//! runs, and what its message and objective calls do. See `docs/34-progression/`.
 //!
 //! The script itself runs elsewhere; this answers its functions 30, 31, 32, 34 and 52,
 //! finds function 15's unit, and keeps the state they read and write.
@@ -19,7 +19,7 @@ pub const MISSION_PERIOD_MS: f64 = 2000.0;
 /// The clan's takt, SuperAI slot 3 (`ai.dll:0x10001780`), which the game frame runs for every
 /// clan: it comes 7000 + rand % 1000 ms after the last, adds 7 to the seconds clock function 59
 /// reads (`+0x854`), and then runs the clan's problem handler. See
-/// `docs/34-progression.md`, "When the Mission handler runs".
+/// `docs/34-progression/`, "When the Mission handler runs".
 pub const CLAN_TAKT_MS: f64 = 7000.0;
 pub const CLAN_TAKT_RANDOM_MS: u32 = 1000;
 pub const CLAN_TAKT_SECONDS: u32 = 7;
@@ -302,7 +302,7 @@ impl ClanTakt {
     /// steps the clock 7 s on and sets the next 7000 + rand % 1000 ms away; the caller then runs
     /// the clan's problem handler.
     ///
-    /// STAND-IN: docs/34-progression.md#when-the-mission-handler-runs--read -- the takt's clock
+    /// STAND-IN: docs/34-progression/evidence/objectives.md#when-the-mission-handler-runs -- the takt's clock
     /// is taken as game milliseconds rather than `timeGetTime`, and its `rand` as the engine's
     /// own generator.
     /// A SuperAI built anew, as a load builds it, runs its first takt at the first frame: no
@@ -368,7 +368,7 @@ pub struct Progress {
     pub outcome: Option<bool>,
     /// A win ends the mission for good: no failure after it replaces it.
     ///
-    /// DEPARTURE: docs/34-progression.md#after-the-outcome--read-and-measured -- the game's
+    /// DEPARTURE: docs/34-progression/evidence/objectives.md#after-the-outcome -- the game's
     /// failure tests the state word against lost alone, so it replaces a win, and its player
     /// plays on until Esc. Here a won mission takes the player's hands off, so it cannot be
     /// theirs to lose.
@@ -494,7 +494,7 @@ impl Progress {
     /// a unit stands. A unit that has moved more than 5 by |dx| + |dy| since its last
     /// report reports again (`Behavior.dll:0x1000af70`).
     ///
-    /// STAND-IN: docs/34-progression.md#who-stands-in-a-route--read -- a report also goes
+    /// STAND-IN: docs/34-progression/evidence/objectives.md#who-stands-in-a-route -- a report also goes
     /// when the unit's navigation areal changes; the progression is not handed the areals the
     /// play keeps, so only the move sends one.
     pub fn takt(&mut self, now_ms: f64, position: impl Fn(i32) -> Option<Vec3>) {
@@ -517,7 +517,7 @@ impl Progress {
     /// Whether the `Mission` handler runs now (`ai.dll:0x10001b80`); if it does, the next
     /// run is 2000 ms on.
     ///
-    /// STAND-IN: docs/34-progression.md#when-the-mission-handler-runs--read -- the game
+    /// STAND-IN: docs/34-progression/evidence/objectives.md#when-the-mission-handler-runs -- the game
     /// times it by `timeGetTime`, real time; the engine by game time.
     pub fn mission_due(&mut self, now_ms: f64) -> bool {
         if self.next_mission_ms > now_ms {
@@ -785,7 +785,7 @@ impl Progress {
     /// `0x1006058d`, a destroyed unit not being saved). So each list holds what the clan has
     /// standing and nothing it lost, and each count starts again at what stands.
     ///
-    /// STAND-IN: docs/15-behaviour.md#what-else-a-superai-built-anew-starts-from--read-and-measured
+    /// STAND-IN: docs/15-behaviour/evidence/functions.md#what-else-a-superai-built-anew-starts-from
     /// -- the game files them in the order the saved world gives them back, its tree walked
     /// parent before child, which the engine's own saves do not keep: the list keeps its order,
     /// less what is gone, and what stands of the clan's and was not on it comes after.

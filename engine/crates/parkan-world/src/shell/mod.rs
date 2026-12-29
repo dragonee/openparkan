@@ -365,7 +365,7 @@ impl Shell {
     /// (`0x10009980`). It opens out of black, by the `pick`th wipe, to its sound (`0x10007056`–
     /// `0x100070f2`).
     ///
-    /// DEPARTURE: docs/34-progression.md#the-two-branches-and-what-leads-to-the-next-mission--read
+    /// DEPARTURE: docs/34-progression/evidence/objectives.md#the-two-branches-and-what-leads-to-the-next-mission
     /// -- the game comes back to the row just played whatever came of it, neither branch adding
     /// one. Here a mission of a campaign that was won comes back to the next one's row, and the
     /// last of a campaign to the campaigns, on the next one's, so that Enter goes on.
@@ -567,7 +567,7 @@ impl Shell {
             // The list control and the frame are the campaigns' (`0x10012dae`–`0x10012e6e`), the
             // background `ui/shell_ctrls.cfg`'s `load_game`.
             //
-            // DEPARTURE: docs/43-shell.md#load-game--read -- the game's row is the save's name
+            // DEPARTURE: docs/43-shell.md#load-game -- the game's row is the save's name
             // alone; here its mission's comes after it ([`Slot::text`] as the program gives it).
             Screen::Load => {
                 let row = |(n, slot): (usize, &Slot)| {

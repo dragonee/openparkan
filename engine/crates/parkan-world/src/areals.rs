@@ -1,5 +1,5 @@
 //! The statics the areal map cuts its areals about: every tree and stone by its box, and every
-//! building by its contour. See `docs/24-motion.md`, "A tree or a stone cuts the areals it stands
+//! building by its contour. See `docs/24-motion/`, "A tree or a stone cuts the areals it stands
 //! on" and "A building is a static too".
 
 use std::collections::BTreeMap;

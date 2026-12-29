@@ -1,4 +1,4 @@
-//! The game's own shade, one vertex at a time: `docs/10-sky.md`, "The lit colour is the
+//! The game's own shade, one vertex at a time: `docs/10-sky/`, "The lit colour is the
 //! game's own".
 //!
 //! `UseDXLighting` ships 0 (`Terrain.dll:0x1005fcce`, read at `0x1002f8fd` and `0x1002fe50`),

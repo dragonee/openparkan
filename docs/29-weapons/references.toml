@@ -1,0 +1,3194 @@
+# Every address of the game's code that docs/29-weapons/ cites.  Format: analysis/README.md.
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10001a80"
+kind = "function"
+name = "message 4 to an agent's parts: a building's Wizard hears it before its behaviour does"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10003470"
+kind = "site"
+name = "LoadAgent: CreateManManager, kept as the agent's interface 0x19"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000f40e"
+kind = "site"
+name = "IJointMesh slot 3: a node with no such slot answers its origin, with a radius of 0"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10013773"
+kind = "site"
+name = "interface 0x18 slot 5: a mesh face's flags word is the triangle's own first word"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004f13"
+kind = "site"
+name = "behaviour takt, playback branch: plays a recording's Targeting and Fireing back"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10005037"
+kind = "site"
+name = "behaviour takt: refreshes the fight module"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100050c5"
+kind = "site"
+name = "behaviour takt: the fight module runs while flag 0x40 is set"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10005ccc"
+kind = "site"
+name = "MBehaviour: asks for IMesh2, interface 0x18, and keeps it at +0x60"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000648c"
+kind = "site"
+name = "MBehaviour +0x688 = |sphere centre - origin| + sphere radius"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10007004"
+kind = "site"
+name = "mode set: ends in the fight module's reset where the unit keeps its fight"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10008720"
+kind = "function"
+name = "behaviour slot 12: its logic id"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000a79b"
+kind = "site"
+name = "MBehaviour variable getter: 0x206 answers +0x688"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000a7c5"
+kind = "site"
+name = "MBehaviour variable by id: refreshes the fight module"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000cbe3"
+kind = "site"
+name = "MBehaviour +0x688 = |sphere centre - origin| + sphere radius (second store)"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000d0ab"
+kind = "site"
+name = "MBehaviour debug line: refreshes the fight module"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000d2f4"
+kind = "site"
+name = "MBehaviour debug line: the live forward top speed, +0x614, printed as ns"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10014cdc"
+kind = "site"
+name = "the machine as the AI has it: asks the unit's object for its parent, IGameObject slot 3"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10014cf3"
+kind = "site"
+name = "the machine as the AI has it: asks the parent for a behaviour, interface 0x10"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10014d03"
+kind = "site"
+name = "record +0x30: the parent's logic id, kept only with bit 31 set, a building's; -1 otherwise"
+doc = "docs/29-weapons/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10014d07"
+kind = "site"
+name = "the machine as the AI has it: keeps the parent's id only with bit 31 set, a building's"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10014d4a"
+kind = "site"
+name = "the machine as the AI has it: +0x30 is -1 where the unit stands on no building"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10016100"
+kind = "function"
+name = "the own sphere of the node a unit's component sits on, for the line's start"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10016210"
+kind = "function"
+name = "static initialiser: the 0xfff of the line's sphere request"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10016220"
+kind = "function"
+name = "static initialiser: the line's sphere request, its fourth word 1"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001b4b0"
+kind = "function"
+name = "fight gun record: round damage (6), speed (0x54), magazine (0x800), frame flags and range; distance bands 5, (v+1)/2, 2(v+1)"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001b52b"
+kind = "site"
+name = "fight gun record: asks the gun for property 0x54, its round's speed"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001b545"
+kind = "site"
+name = "fight gun record: +0x14, the round's top speed"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001b561"
+kind = "site"
+name = "fight gun record: the magazine loaded unsigned, a zero high dword under fild qword, so -1 is 4294967295 and the wait 30 / magazine is nothing"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001b5ec"
+kind = "site"
+name = "fight gun record: an AI gun's wait before a shot goes by its magazine, 30 / the rounds when over 2"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001b650"
+kind = "function"
+name = "fight gun timer: 30 / magazine s plus as much at random when the magazine, read unsigned, is over 2, else 0.5 + 1.5; over the difficulty"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001b9f0"
+kind = "function"
+name = "fight distance score: d/5 near, 1 to (v+1)/2, falling to 0 at 2(v+1); x (1 - sqrt 3 x the target's speed across the line / v)"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001ba00"
+kind = "site"
+name = "distance score: round frame bit 8 returns 1.0 before the target's motion is looked at"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001bb30"
+kind = "function"
+name = "dead code: picks a turret's fastest gun, and nothing calls it"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001bf6a"
+kind = "site"
+name = "device lists: a new turret record's fastest gun, +0x1c, starts at 0"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001bf82"
+kind = "site"
+name = "device lists: files a gun in the last turret's list"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001c1a0"
+kind = "function"
+name = "fight module refresh: copies six live figures twice over and picks each turret's fastest gun"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001c2a9"
+kind = "site"
+name = "fight module refresh: a turret's fastest gun, +0x1c, set to 0"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001c2b0"
+kind = "site"
+name = "fight module refresh: the best round speed so far, set to 0"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001c37d"
+kind = "site"
+name = "fight module refresh: keeps the gun whose round speed, +0x14, is strictly greater"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001cd00"
+kind = "function"
+name = "takes a turret record of the fight module's table, for the line's start"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100210e0"
+kind = "function"
+name = "normalises a vector across the ground, its height dropped"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10023eee"
+kind = "site"
+name = "fire control constructor: the target pick's timer words, 31 and 15"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10023ff0"
+kind = "function"
+name = "fight module takt: a target; each turret aimed (SetTarget, lead 0x54, 0x400); each gun scored and fired one shot"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024069"
+kind = "site"
+name = "fight module: ends the pass of an animal whose walker is idle"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024092"
+kind = "site"
+name = "fight module takt: picks a target only when its timer +0x40 is out (words 31 and 15: 1.98 to 2.94 s)"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100240ae"
+kind = "site"
+name = "fight module: goes by the selector's mode: none, fixed, nearest, units only, or weighted by the areal figure"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002411c"
+kind = "site"
+name = "fight module: the target radius R defaults to 5"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002414c"
+kind = "site"
+name = "fight module: the part is node -1 where the target does not answer the three interfaces"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100241f7"
+kind = "site"
+name = "fight module: picks the part, handed the target's life system and device manager"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024263"
+kind = "site"
+name = "fight module: start of the stretch that works out the distance and the crossing speed"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100242e6"
+kind = "site"
+name = "fight module: the body's forward axis and the line to the target, normalised across the ground"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024377"
+kind = "site"
+name = "fight module: d, the unit's distance to the target"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024381"
+kind = "site"
+name = "fight module: the unit's height over its target, stored in the slot the crossing speed is written over"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024385"
+kind = "site"
+name = "fight module: the direction of the line and the target's velocity across it"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024418"
+kind = "site"
+name = "fight module: the crossing speed's square, times 3, and the root"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024422"
+kind = "site"
+name = "fight module: sqrt 3 x the target's speed across the line stored over the height of 0x10024381 (two arguments pushed), the distance score's second argument"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024452"
+kind = "site"
+name = "fight module: the target's variable 0x206 re-read after a recompute when it is 0"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024464"
+kind = "site"
+name = "fight module: start of the unit's one clear line, worked out before any turret or gun is looked at"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024466"
+kind = "site"
+name = "fight module: the line's query record, [0x40a, 0, 0, 0, 0, 8, 0, 0]"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002447a"
+kind = "site"
+name = "fight module: works out the two ends of the unit's line"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024512"
+kind = "site"
+name = "fight module: the line starts 0.7 of the turret sphere's radius out"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002454c"
+kind = "site"
+name = "fight module: shortens the line only where 0.7 of the first radius and the second leave a gap"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024561"
+kind = "site"
+name = "fight module: moves the line's start toward the target and its end back by the part's whole radius"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002468d"
+kind = "site"
+name = "fight module: runs the unit's line through the world, IWorld slot 12"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100246c3"
+kind = "site"
+name = "fight module: leaves its own unit's id and the target's out of the line"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002478e"
+kind = "site"
+name = "fight module: what the line meets blocks it, but for a face flagged 0x20 on a line under 20 m"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100247fa"
+kind = "site"
+name = "fight module: sweeps the line past every unit of its own owner"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024981"
+kind = "site"
+name = "fight module: no blocker on the line (0x10025c60), the fire flag set"
+doc = "docs/29-weapons/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100249b5"
+kind = "site"
+name = "fight module: with no target the unit's line flag is 0"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100249fe"
+kind = "site"
+name = "fight module takt: a pass with no target ends before the turrets are touched"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024b1b"
+kind = "site"
+name = "fight module: a turret's SetTarget"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024b5c"
+kind = "site"
+name = "fight module: finds the turret's fastest gun, +0x1c, to lead by its round's speed"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024ba2"
+kind = "site"
+name = "fight module: the turret's lead speed (property 0x54) from one of its guns' round speed"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024c51"
+kind = "site"
+name = "fight module: turret state 0x400 (CIS_POINTTRACE) on every aiming pass"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024c92"
+kind = "site"
+name = "fight module: turret aim word from interface 0x202 slot 10"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024cea"
+kind = "site"
+name = "fight module: turret factor 1 - theta x d / R"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024d02"
+kind = "site"
+name = "fight module: a gun's round damage, property 6, set against 10,000"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024d30"
+kind = "site"
+name = "fight module: a round of more than 10000 damage fires only at a target id with nibble 3"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024d54"
+kind = "site"
+name = "fight module: gun report word from interface 0x202 slot 10"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024d9e"
+kind = "site"
+name = "fight module: a firing animal's gun factor is 1"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024db4"
+kind = "site"
+name = "fight module: gun factor 1 - theta x d / R"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024dbe"
+kind = "site"
+name = "fight module: hands the distance score the crossing speed and the distance"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024de5"
+kind = "site"
+name = "fight module: free fire asks that the unit's record names a building it stands on (+0x30 not -1), then a clear line, then the task"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024e58"
+kind = "site"
+name = "fight module: go, attack and search tasks (slot 0 = 2, 3, 5) of a unit standing on a building: factors 0.5, bar 0, fire on the timer whatever the aim"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024e7a"
+kind = "site"
+name = "fight module: threshold choice, flyer 0.45"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024e8f"
+kind = "site"
+name = "fight bar: live forward top +0x614 below 0.5 (0x100595c0) and no building bit takes 0.45, else 0.85"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024ebb"
+kind = "site"
+name = "fight module: fire threshold 0.45 for a flyer (chassis CanFly); otherwise 0.85 on a building or +0x614 >= 0.5, else 0.45"
+doc = "docs/29-weapons/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024eda"
+kind = "site"
+name = "fight module: an animal, Type 0x20000000, jumps the factors and the bar"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024f07"
+kind = "site"
+name = "fight module: the product of the three factors, to be compared with the bar"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024f13"
+kind = "site"
+name = "fight: the three factors' product must be greater than the bar"
+doc = "docs/29-weapons/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024f38"
+kind = "site"
+name = "fight module: an animal's one test, its forward axis against the line to its target, over 0.85"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024f3f"
+kind = "site"
+name = "fight module: an animal fires when the dot of its body's forward axis and the line to its target, across the ground, is above 0.85, in place of the factors and the bar (0x10024edf)"
+doc = "docs/29-weapons/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024f52"
+kind = "site"
+name = "fight module: asks the gun's randomised timer, once the score has passed the bar"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024f69"
+kind = "site"
+name = "fight module: reads the unit's one line flag, after the gun's timer has answered"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024fa2"
+kind = "site"
+name = "fight module: CIS_SINGLEFIGHT 0x200 to the gun"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10025070"
+kind = "function"
+name = "fight module reset: SetTarget(0, 0), turrets to 0x400, guns off on their timers; from the mode set when flag 0x20 is on"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10025107"
+kind = "site"
+name = "fight module reset: clears the turret target through interface 0x204 slot 16, SetTarget(0, 0)"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002519e"
+kind = "site"
+name = "fight module reset: a turret put in CIS_POINTTRACE (0x400)"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002520b"
+kind = "site"
+name = "fight module reset: walks a turret's gun records, 88 bytes each"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002522c"
+kind = "site"
+name = "fight module reset: walks the turret records, 52 bytes each"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10025320"
+kind = "function"
+name = "fight module playback of a recording's 'Targeting' and 'Fireing': SetTarget (id, 0), 0x400; from the takt's playback branch 0x10004f13 alone"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100253dc"
+kind = "site"
+name = "fight module playback: hands the turret the id the recording names, part 0, by slot 16"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10025830"
+kind = "function"
+name = "picks the part to aim at: the heaviest live node or device of the target"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10025844"
+kind = "site"
+name = "part pick: walks the life system's nodes from the last, for running gear"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002588a"
+kind = "site"
+name = "part pick: running gear weighs (2 - life) x 7.5"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002589a"
+kind = "site"
+name = "part pick: running gear takes the pick only with a greater weight"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100258bb"
+kind = "site"
+name = "part pick: walks the target's devices from the last"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10025984"
+kind = "site"
+name = "part pick: a device takes the pick only with a greater weight"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002599b"
+kind = "site"
+name = "part pick: asks the chosen device for property 0x200, the node it sits on"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100259c8"
+kind = "table"
+name = "jump table: part pick, what a device weighs by its class"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100259e8"
+kind = "table"
+name = "byte table: part pick, the case of each device class from 1 to 21"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10025a00"
+kind = "function"
+name = "fight module: aim at the object of logic id +0x64, lead 100; only with +0x5c or +0x60 set, which nothing sets"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10025aa5"
+kind = "site"
+name = "fight module, only with +0x5c or +0x60 set: aims a turret at an object by its logic id, by slot 16"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10025c60"
+kind = "function"
+name = "test of two moving spheres: the line as a sphere of 0.5 against a unit's sphere, standing still"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10026110"
+kind = "function"
+name = "builds four words of the line's query record"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10031b51"
+kind = "site"
+name = "M_Task_Shutdown start: the fight module's reset"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10035710"
+kind = "function"
+name = "go task slot 0: returns 2, its order number"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10035950"
+kind = "function"
+name = "M_Task_Attack slot 0: returns 3, its order number"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100359e0"
+kind = "function"
+name = "search task slot 0: returns 5, its order number"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1003be2f"
+kind = "site"
+name = "the go and attack tasks, in MWalker::SetTarget: refreshes the fight module"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1003c2b1"
+kind = "site"
+name = "the go and attack tasks, in MWalker::AppendTarget: refreshes the fight module"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10059600"
+kind = "datum"
+name = "3: the factor on the square of the target's crossing speed"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1005960c"
+kind = "datum"
+name = "20: the length in metres under which the line passes a face flagged 0x20"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1005994c"
+kind = "datum"
+name = "10,000: a round of more damage is fired only at a building"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10059978"
+kind = "datum"
+name = "7.5: what whole running gear weighs in the part pick"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10066be8"
+kind = "datum"
+name = "sphere request of the line's two ends, {0xfff, 0, 0, 1}: one node's own sphere"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10002ad8"
+kind = "site"
+name = "action 4: hands the new effect the node its first control point hangs on"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10003053"
+kind = "site"
+name = "action 14: the node is v5 plus the part's first node; the effect's time follows that node"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000330d"
+kind = "site"
+name = "action 27: node v4 takes minus the life at +0x590 through 0x10010f30, then its stage"
+read = true
+doc = "docs/29-weapons/evidence/rounds.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10003375"
+kind = "site"
+name = "action 15: the controller's +92 (+0x4b8) as the death delay"
+read = true
+doc = "docs/29-weapons/evidence/rounds.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000339b"
+kind = "site"
+name = "action 15: the death time +0x59c written, clock +0xe4 plus the delay"
+read = true
+doc = "docs/29-weapons/evidence/rounds.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000442b"
+kind = "site"
+name = "SetTangAccel clears the free-flight byte +0x35c"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100044a0"
+kind = "function"
+name = "IControl slot 5 SetTangSpeed: velocity (+0x1c8) = v and the free-flight byte +0x35c set"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100045b0"
+kind = "function"
+name = "IControl slot 6 SetWorldSpeed: world vector into the body frame, then SetTangSpeed"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000539a"
+kind = "site"
+name = "state step: keeps the frame +0xb0 as the step's start +0xf0"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000588f"
+kind = "site"
+name = "state step: the argument that lifts the clamp, bit 18 of the state's flags, read back for the attitude"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100058c5"
+kind = "site"
+name = "state step: the argument that lifts the clamp, bit 18 of the state's flags, read back for the velocity"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100063e3"
+kind = "site"
+name = "global 0x100424b4 = 100.0, the nearest a gun converges"
+doc = "docs/29-weapons/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10008ef0"
+kind = "site"
+name = "part load: the authored parameter block copied to the live one, a round's too"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10009120"
+kind = "site"
+name = "loader: a channel flagged 8 joins the turret's (+0x5c8) entries"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000cbf9"
+kind = "site"
+name = "round tick: the loop that runs its state steps"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000cc94"
+kind = "site"
+name = "round tick: the spin starts at zeros, which stand when the seeker gives no answer"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000ccc5"
+kind = "site"
+name = "projectile tick asks the round's seeker (+0x5d8) for a heading"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000cd0a"
+kind = "site"
+name = "round steering: a target abeam gives a signed quarter turn"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000cd6d"
+kind = "site"
+name = "round steering: atan2 of the seeker heading's z and x against y, each over the tick"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000cd7d"
+kind = "site"
+name = "round steering: each angle over the tick, x 1000 / ms, before the turn rate clamps it"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000cde5"
+kind = "site"
+name = "projectile steering clamped to the controller's turn rate (file +56, +60)"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000ce6c"
+kind = "site"
+name = "round tick: the seeker's turn times the round's speed along its axis over its top speed"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000cea0"
+kind = "site"
+name = "round tick: hands on the spin, the seeker's or the zeros"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000cea8"
+kind = "site"
+name = "round tick: hands the two steering angles to its IControl slot 4 as a spin"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000cebc"
+kind = "site"
+name = "round tick: no sideways bleed while the velocity is exactly the top-speed triple"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000ceec"
+kind = "site"
+name = "round tick, mode 0: x and z of the body velocity move toward 0 by 0.003 x elapsed ms"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000cfc6"
+kind = "site"
+name = "round tick: the length moved this tick, from the tick's starting position to the current one (g_FastProc +0x98), against the remaining range +0x4c8"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000cfd0"
+kind = "site"
+name = "a round's move cut to its remaining range +0x4c8 (.ctl +108) when longer: the range is the path flown, tick by tick, not the distance from its origin"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000d070"
+kind = "site"
+name = "round tick: the length moved comes off the remaining range +0x4c8, whether or not the move was cut"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+# --- mission progression, ../docs/34-progression.md --------------------
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000d9f0"
+kind = "function"
+name = "static init: 0x100430d4 = pi x 0.5, the steering angle of a target abeam"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000dc76"
+kind = "site"
+name = "control system node query, id 2: whether the node's .ndp flags carry any of 0x70"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000dd52"
+kind = "site"
+name = "control system property 0x11: the frame's parameter block, .ctl +20 to +127"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000ddc9"
+kind = "site"
+name = "property 0x20: the command triple +0x1bc"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000fca6"
+kind = "site"
+name = "speed limits: kind 9, a round, is left out of the recompute"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10013620"
+kind = "function"
+name = "damage estimate: sum over nodes of max life + level ratio x .exp damage (round property 0x35)"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100136c0"
+kind = "function"
+name = "blast estimate: node 0's .exp radius, absolute on a round (property 0xa5)"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100144d0"
+kind = "function"
+name = "a world velocity turned into the body's own frame, through the transpose of its matrix +0xb0"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10014756"
+kind = "site"
+name = "body step velocity: turned from the body's frame into the world, g_FastProc +0x1c"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10014e43"
+kind = "site"
+name = "spin integrator: the frame +0xb0 becomes the step's rotation x its start +0xf0"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100153f4"
+kind = "site"
+name = "velocity integrator skips the approach to the command while the free-flight byte (body +0x1a8) is set"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100153fa"
+kind = "site"
+name = "velocity integrator: each axis toward command x top speed, by at most the acceleration x the step"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001bca0"
+kind = "function"
+name = "fills the first four words of a query record from its arguments"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001f29c"
+kind = "site"
+name = "collision object constructor: the register its zeroed fields are written from is cleared"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001f2cf"
+kind = "site"
+name = "collision object constructor: +0x4c zeroed"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10020a28"
+kind = "site"
+name = "item step: state low bits 1 move progress up, 2 down; bits 0xc: 4 wrap, 8 ping-pong, 0 clear the state at the end"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10021d61"
+kind = "site"
+name = "shared component parser: the record becomes the device's record pointer +0x48, a fitted clip's too"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10021dc4"
+kind = "site"
+name = "shared component parser: barrels are appended only from the record's own entries, none for a clip"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100221e0"
+kind = "function"
+name = "run section-5 group k of a component's own part: the part's first group (owner list +0x460) + k"
+doc = "docs/29-weapons/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100221e5"
+kind = "site"
+name = "run a component's section-5 group: a group of -1 runs none"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100247c0"
+kind = "function"
+name = "class-17 seeker tick: follows its target while within value 1 and the cone"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10024836"
+kind = "site"
+name = "seeker tick: a node with no life gives way to node 0, and with node 0's gone it steers at nothing"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100248b6"
+kind = "site"
+name = "seeker tick: interface 0x20 slot 3 with 2 and the all-zero request -- steers at the target's node sphere's centre"
+read = true
+doc = "docs/29-weapons/evidence/rounds.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100248d6"
+kind = "site"
+name = "seeker tick: reads its value 1, the reach"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10025185"
+kind = "site"
+name = "static initialiser of the seeker's sphere request: its fourth word is 1"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10026e20"
+kind = "function"
+name = "the angle a turret's trace asks its channels for, from the turret's rest"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10027064"
+kind = "site"
+name = "turret constructor: its target id +0x94 starts at 0"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002706a"
+kind = "site"
+name = "turret constructor: its target part +0x98 starts at -2"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10027103"
+kind = "site"
+name = "turret constructor: state word +0x50 = 0x200, CIS_MANUALCONTROL"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100272a6"
+kind = "site"
+name = "turret init: each follower (flag 8, not 0x40) takes the next class-2 or class-30 component and the next class-24 arm (+0xc4, +0xd4 lists)"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10027aee"
+kind = "site"
+name = "turret aim reaches 1: stage +0xec = 0"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10027ecd"
+kind = "site"
+name = "turret takt: each follower after yaw and pitch; flag 0x40 passed over, flag 0x2000 aimed without a gun"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10027f06"
+kind = "site"
+name = "turret takt: the paired arm's progress (+0x94), or 1.0 with no arm, is the mount's blend"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10027f51"
+kind = "site"
+name = "turret takt: a follower channel aims its gun's mount (0x10028200) and sets that gun's ready byte +0x118"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002806f"
+kind = "site"
+name = "turret restore from a stream (slot 15, 0x10028040): the pair read back"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100280d0"
+kind = "function"
+name = "turret set target (+0x94, +0x98), then relinks its guns"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100280e7"
+kind = "site"
+name = "turret set target: relinks its guns only when the target or the node changes"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10028102"
+kind = "site"
+name = "turret set target: the pair stored; the setter's one store of it"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002811c"
+kind = "site"
+name = "turret given a target: aim stage +0xec = 3, +0xf0 = 0"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10028126"
+kind = "site"
+name = "turret set target: calls the relink, which starts every guided gun's lock again"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10028130"
+kind = "function"
+name = "turret relink: each of its guns gets the turret's target (+0x94) and its sight points, +0x114 from the yaw channel's second point and +0x110 from the pitch channel's point"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10028164"
+kind = "site"
+name = "turret relink: a gun with value 9 below 0 on a turret in state 0x200 gets no target (0, -2)"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10028177"
+kind = "site"
+name = "turret relink: an unguided gun on a 0x200 turret gets no target, its node -2"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10028183"
+kind = "site"
+name = "turret relink: the gun takes the turret's target and node"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10028200"
+kind = "function"
+name = "turret follower: the mount heads for its arm-blended pitch target; returns the gun's ready byte (0 while the paired arm's progress is under 1, or a falling round has no solution)"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100283e2"
+kind = "site"
+name = "follower: zero gravity (a mode-0 round) or a manual turret skips the ballistic solve; the gun is ready"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10028401"
+kind = "site"
+name = "follower: flight time of a falling round from speed (gun +0x94) and gravity (world x gun +0x98), lower arc first"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10028560"
+kind = "site"
+name = "follower: the elevation, acos between launch and straight line x 0.83 / channel span x the turret's up"
+doc = "docs/29-weapons/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10028640"
+kind = "function"
+name = "turret point trace: aim at the target, led by speed +0xa8 against its velocity (0x27) less the unit's own"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002864d"
+kind = "site"
+name = "turret aim stage +0xec = 2"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10028684"
+kind = "site"
+name = "turret point trace: nothing answers the target's id, so the pair (+0x94, +0x98) goes back to (0, -2)"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100286c4"
+kind = "site"
+name = "turret point trace: gives up on a target that is dead, so the turret goes back ahead"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100286ca"
+kind = "site"
+name = "turret point trace: traces nothing once the held node's life is 0"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002871e"
+kind = "site"
+name = "turret point trace: gives up once the part it holds is destroyed"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10028730"
+kind = "site"
+name = "turret aim stage +0xec = 1"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100287fe"
+kind = "site"
+name = "turret point trace: the unit's own velocity (+0x200 of the control) taken off the target's before the lead is solved"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10028bb0"
+kind = "function"
+name = "turret property 0xf00: its share of the aim x 1.1, held to 1"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10028c40"
+kind = "function"
+name = "turret target lookup: the object by id (+0x94) and the world position of its node (+0x98) or its bounding centre"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10028cb6"
+kind = "site"
+name = "turret target lookup: asks the default request only for a node of -1 or -2"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100291b5"
+kind = "site"
+name = "static initialiser of the turret trace's sphere request: its fourth word is 1"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100294c0"
+kind = "function"
+name = "class-2/30 gun constructor: 0x184 bytes, vtable 0x1003cbd8, +0x180 level ratio 1"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100295b3"
+kind = "site"
+name = "gun constructor: ready byte +0x118 = 1"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100295ba"
+kind = "site"
+name = "gun report +0x11c = 2"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100295c4"
+kind = "site"
+name = "gun constructor: the rounds left +0x124 set to 0"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029650"
+kind = "function"
+name = "gun slot 7 parse: base parse, capacitor +0x120 = value 1, rounds +0x124 = int(value 0), barrel states +0x12c"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002967f"
+kind = "site"
+name = "gun parse: the capacitor +0x120 starts full, at value 1"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100296d5"
+kind = "site"
+name = "gun parse: the rounds left +0x124 from value 0, a clip's round count when one is fitted"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100296f0"
+kind = "function"
+name = "gun slot 1: spawn a sample round; copy its frame to +0x9c; round props 0x35 -> +0x174 (damage), 0xa5 -> +0x178 (blast)"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100296fc"
+kind = "site"
+name = "gun slot 1, linking its round: report 2"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100297a4"
+kind = "site"
+name = "gun link: the round frame's 27-word block copied into +0x9c"
+read = true
+doc = "docs/29-weapons/evidence/rounds.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100297e0"
+kind = "site"
+name = "gun round link: value 8 = the round's range (frame +108) when positive"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100297ef"
+kind = "site"
+name = "gun sample round: +0x98 = 1 when the round's mode (frame +104) is not 0, +0x94 = its top speed"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100297f5"
+kind = "site"
+name = "gun link: +0x94, the round's top speed, set from +0xb8"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029896"
+kind = "site"
+name = "gun round link: value 8 = min(value 8, the seeker's reach, device get 10)"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100298bc"
+kind = "site"
+name = "gun round link: value 10 = cos(the seeker's value 0, device get 11), else -1"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100298d5"
+kind = "site"
+name = "gun links its round: value 10, the cone, is -1 with no seeker"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100298f1"
+kind = "site"
+name = "gun round link: the lock +0x170 = the seeker's value 2 (device get 12) x 0.001 s, else -1; value 9 takes it (0x10029907)"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029907"
+kind = "site"
+name = "gun links its round: value 9, the lock, is -1 with no seeker"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029a90"
+kind = "function"
+name = "gun slot 6: capacitor += granted charge; level +0x4c = capacitor / value 1"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029ae2"
+kind = "site"
+name = "gun slot 6: with value 1 not above 0 neither the charge nor the level is touched"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029b25"
+kind = "site"
+name = "gun load setter: with value 1 not above 0 the level is left alone"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029b50"
+kind = "function"
+name = "gun slot 14: save rounds (+0x124) and, with flag 0x1000000, the capacitor"
+doc = "docs/29-weapons/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029b90"
+kind = "function"
+name = "gun slot 15: load rounds (+0x124) and, with flag 0x1000000, the capacitor"
+doc = "docs/29-weapons/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029ba6"
+kind = "site"
+name = "gun rounds left (+0x124) restored from a stream"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029be0"
+kind = "function"
+name = "gun slot 10: the lock share +0x17c, 1 - lock / value 9 in report 1, the wait's progress in report 4, held to 0..1"
+read = true
+doc = "docs/29-weapons/evidence/rounds.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029c1c"
+kind = "site"
+name = "gun: +0x17c = 1 - lock left / value 9"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029ca0"
+kind = "function"
+name = "gun slot 11 fire: state +0x11c -- 5 no rounds, 6 capacitor below value 2; fires one barrel or all (record +8 bit 0x2000000)"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029cb6"
+kind = "site"
+name = "gun fire: a stroke's wakes go on with the stroke before the gate is reached"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029cb9"
+kind = "site"
+name = "gun fire: a stroke under way is continued before any other test"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029cc3"
+kind = "site"
+name = "gun fire: asks slot 2 whether the gun's node is dead, before a new stroke"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029cfd"
+kind = "site"
+name = "gun cannot fire while its capacitor holds less than value 2"
+doc = "docs/29-weapons/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029d0a"
+kind = "site"
+name = "gun fire: report 6, the capacitor holds less than value 2"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029d1d"
+kind = "site"
+name = "gun fire: tests the ready byte +0x118, whose only writers are the constructor and the mount step"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029d27"
+kind = "site"
+name = "gun fire: ready byte +0x118 clear -> state 7, no shot"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029d3a"
+kind = "site"
+name = "gun fire gate starts: values 8 and 9; no gate while value 8 <= 0"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029dba"
+kind = "site"
+name = "gun gate: the unit's own position is its node sphere's centre, by the default request"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029dfc"
+kind = "site"
+name = "gun gate: value 8 is squared unless it is FLT_MAX already"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029e28"
+kind = "site"
+name = "gun fire gate: the target's squared distance from the unit against value 8 squared"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029e37"
+kind = "site"
+name = "gun fire with value 8 > 0: target beyond value 8 -> state 7"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029edd"
+kind = "site"
+name = "gun fire with value 8 > 0: the barrel's direction dotted with the line to the target not above value 10, a cosine -> state 8"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029ef6"
+kind = "site"
+name = "gun fire gate: report 1, a cone and the target inside it"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029f20"
+kind = "site"
+name = "gun fire gate: the lock counts only in report 1"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029f2c"
+kind = "site"
+name = "gun fire with value 9 > 0: counts a delay (+0x170, seconds) down before firing"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029f60"
+kind = "site"
+name = "gun fire gate: no target with value 9 > 0 -> state 2, no shot"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029f7e"
+kind = "site"
+name = "gun fire: report 0, past every test with no state word"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029f8d"
+kind = "site"
+name = "gun fire: report 5, the node dead or no rounds"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029fa6"
+kind = "site"
+name = "gun fire: report 3, a stroke goes on or starts"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029fbb"
+kind = "site"
+name = "gun stroke start: state 3 and the lock back to value 9"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029fcc"
+kind = "site"
+name = "record +8 bit 0x2000000: fire every barrel at once"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029ff5"
+kind = "site"
+name = "gun fire: a barrel whose channel carries flag 0x40, the previous channel's value, is passed over"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a03d"
+kind = "site"
+name = "gun fire: with value 1 not above 0 a shot skips the whole capacitor block"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a05e"
+kind = "site"
+name = "a shot takes value 2 out of the capacitor"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a06a"
+kind = "site"
+name = "gun fire: the capacitor less value 2 stored back"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a085"
+kind = "site"
+name = "next shot no sooner than now + value 3 ms"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a08b"
+kind = "site"
+name = "gun fire: report 4, the stroke's shot is done and the interval begins"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a09f"
+kind = "site"
+name = "a single-fight state (0x200) is cleared after one shot"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a0d2"
+kind = "site"
+name = "without the salvo bit, barrels fire in turn, skipping flagged ones"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a100"
+kind = "function"
+name = "gun slot 3 state: 0x1000 resets aim; any other state word goes to +0x50 (0x100 continue, 0x200 single, 0 off)"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a112"
+kind = "site"
+name = "gun slot 3, the reset 0x1000: report 2, the lock's share 0 and the lock back to value 9"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a143"
+kind = "site"
+name = "gun slot 3, a state word other than the one held: report 3 and the lock's share 0"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a160"
+kind = "function"
+name = "gun lock restart: state 2, +0x17c = 0, the lock +0x170 = value 9"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a167"
+kind = "site"
+name = "gun lock restart, at a relink: report 2, the lock's share 0 and the lock back to value 9"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a190"
+kind = "function"
+name = "one barrel's shot: spawn the round (agent kind 9), owner, prop 0xb4 level ratio, rounds -1"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a1df"
+kind = "site"
+name = "barrel stroke step 3: the barrel channel heads for 0.5, the gun record +0xc group runs, the gun wakes when it arrives"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a23c"
+kind = "site"
+name = "barrel stroke step 1: runs the shot group the device's record names at +0xc"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a266"
+kind = "site"
+name = "barrel stroke step 2: the round leaves, at the channel's control point"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a302"
+kind = "site"
+name = "shot: world position and direction of the barrel channel's control point (0x1001b4f0 mode 2)"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a34c"
+kind = "site"
+name = "shot: converge on the sight when the turret linked the gun (+0x110, +0x114) and the round's mode is 0 (+0x98)"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a387"
+kind = "site"
+name = "shot: CreateObject(9) with the round, placed at the muzzle facing the barrel direction with z up (0x1002b0f0)"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a3dc"
+kind = "site"
+name = "shot: the round gets the shooter's +0x550 word, property 0x7f = the id of the object whose control system holds the gun, 0xb4 = the level ratio"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a3ed"
+kind = "site"
+name = "shot: the round's property 0x7f, its owner, set to the id of the object whose control system holds the gun"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a414"
+kind = "site"
+name = "shot: asks the new round for its command, property 0x20"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a44b"
+kind = "site"
+name = "shot: tests whether the new round has a command, and so how it leaves"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a4b4"
+kind = "site"
+name = "shot: velocity = orientation x (0, round top speed, 0) + the shooter's world velocity (+0x200), set with SetWorldSpeed; a round with a command keeps it with SetTangAccel"
+doc = "docs/29-weapons/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a4eb"
+kind = "site"
+name = "shot: a round with a command is handed it through SetTangAccel, slot 3"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a514"
+kind = "site"
+name = "shot: the round's interface 0x204 slot 16 SetTarget(gun +0x108)"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a517"
+kind = "site"
+name = "a round's creation: its interface 0x13, the effect manager, asked for the target point"
+read = true
+doc = "docs/29-weapons/evidence/rounds.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a56d"
+kind = "site"
+name = "a round's creation: manager slot 0x44 with (the shooter's id, node 0), 2 and the muzzle's world point"
+read = true
+doc = "docs/29-weapons/evidence/rounds.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a58f"
+kind = "site"
+name = "shot: AddObjectToGame(round)"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a5a8"
+kind = "site"
+name = "barrel stroke step 1: the barrel channel heads for 1.0 (0x1002b370)"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a5c1"
+kind = "site"
+name = "barrel stroke step 0: the channel snaps back to 0, the magazine loses one, the shot is done"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a5e3"
+kind = "site"
+name = "rounds -= 1 unless -1 (unlimited) or already 0"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a610"
+kind = "function"
+name = "gun convergence: a ray from the sight's origin point (+0x114) along its direction (+0x110), 5 m to 1e6 m, through IWorld slot 7; the hit, held at least 100 m out, becomes the barrel's aim"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a6c1"
+kind = "site"
+name = "sight ray: the query record's last four words zeroed, no face excluded"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a768"
+kind = "site"
+name = "gun convergence: IWorld slot 7 segment query with the filter of 0x10048260"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a7be"
+kind = "site"
+name = "gun convergence: a hit nearer than 100 m (0x100424b4) is pushed out to 100 m along the sight"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a8c0"
+kind = "function"
+name = "gun gate's target point: interface 0x20 slot 3 asked for the part aimed at, one node's own sphere; the matrix position for an object without 0x20"
+read = true
+doc = "docs/29-weapons/evidence/rounds.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a936"
+kind = "site"
+name = "gun gate's target point: asks the default request only for a node of -1 or -2"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a95b"
+kind = "site"
+name = "gun gate's target point: a pair with no node asks for the object's node sphere"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a9a5"
+kind = "site"
+name = "gun gate's target point: an object without interface 0x20 gives its matrix's position"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002adc0"
+kind = "function"
+name = "sight query mask: every class bit 0x1..0x800 ORed into 0x10048260 (0xfff)"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002ae35"
+kind = "site"
+name = "static initialiser of the gun gate's sphere request: its fourth word is 1"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002b370"
+kind = "function"
+name = "channel entry: start = value, target = v, wrapped or clamped"
+doc = "docs/29-weapons/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002b75e"
+kind = "site"
+name = "IControl object get, id 11: the seeker's value 0, the cone"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002b784"
+kind = "site"
+name = "IControl object get, id 12: the seeker's value 2, the lock in ms"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002bb9a"
+kind = "site"
+name = "device property 6 on a gun: +0x174, the round's damage"
+doc = "docs/29-weapons/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002bcdd"
+kind = "site"
+name = "device property 0x700 on a gun: rounds left (+0x124)"
+doc = "docs/29-weapons/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002bd14"
+kind = "site"
+name = "device property 0x800 on a gun: magazine, int(value 0)"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002bd45"
+kind = "site"
+name = "device property 0x900 on a gun: +0x178, the round's blast radius"
+doc = "docs/29-weapons/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002be7c"
+kind = "site"
+name = "device property 0xa00 on a gun: 1000 / max(1, value 3), shots a second"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002c142"
+kind = "site"
+name = "property 0xf00 getter: a turret's value from 0x10028bb0"
+doc = "docs/29-weapons/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002c28d"
+kind = "site"
+name = "device property 0x1300 on a gun: value 2, energy per shot"
+doc = "docs/29-weapons/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002c374"
+kind = "site"
+name = "IControl set: a gun's rounds left (+0x124), the dock's 0x700"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002c3a0"
+kind = "function"
+name = "interface 0x204 slot 9: a component's power channel, its class looked up in the table 0x1003ccc8"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002cb00"
+kind = "function"
+name = "interface 0x204 slot 16 SetTarget: the object's turret (+0x5c8) and seeker (+0x5d8)"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002cb16"
+kind = "site"
+name = "SetTarget on a round: writes the target and node straight into its seeker"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002d2e2"
+kind = "site"
+name = "time driver: runs a component's slot 11 each time its next-event time (+0x10) passes, several times in one frame if it must catch up"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002d317"
+kind = "site"
+name = "time driver: each component's slot 10 with the time, every frame"
+read = true
+doc = "docs/29-weapons/evidence/firing.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002e580"
+kind = "function"
+name = "interface 0x202 slot 3: device property by UI id (0x53 rounds, 0x55 magazine, 0x65 rate, 0x68 damage, 0x76 blast, 0x64 round frame)"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002e5c6"
+kind = "site"
+name = "device property 0x54: the top speed of a gun's round, +0x94"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002e60b"
+kind = "site"
+name = "interface 0x202 slot 3 property 0x64 on a gun: its copy of the round frame (+0x9c)"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002ea10"
+kind = "site"
+name = "interface 0x202 slot 4: property 0x54 is settable only on a turret, its lead speed +0xa8"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002eaa0"
+kind = "function"
+name = "interface 0x202 slot 10: property 0xf00 out; returns turret +0xec, gun/builder +0x11c, door/class 11 +0x9c, else 0"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002ed90"
+kind = "function"
+name = "IItemManager slot 12: a component's nodes, the one its record's +4 names"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002edf0"
+kind = "function"
+name = "interface 0x202 slot 13: its (id, part) pair to the device interface's slot 16, SetTarget; the index argument unused"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002ee10"
+kind = "site"
+name = "interface 0x202 slot 13: hands its (id, part) to the device interface's slot 16, the player's way in"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100314c5"
+kind = "site"
+name = "machine control system constructor: vtables 0x1003d298, 0x1003d254 (ILifeSystem), 0x1003d1fc (0x202), 0x1003d1b4 (devices)"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003c448"
+kind = "datum"
+name = "base component (item) vtable: slot 3 set state, slot 11 update 0x10020900"
+doc = "docs/29-weapons/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003cbd8"
+kind = "datum"
+name = "gun vtable: 1 prepare, 3 state, 5 draw, 6 level, 7 parse, 11 fire, 14/15 save/load"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003d1b4"
+kind = "datum"
+name = "interface 0x204 vtable (object +0xc): slot 16 SetTarget"
+doc = "docs/29-weapons/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003d1fc"
+kind = "datum"
+name = "a machine's control system: its interface 0x202 vtable, holding the slot 13 that sets the target"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003e924"
+kind = "datum"
+name = "static initialiser table: the one that writes the seeker's sphere request"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003ea2c"
+kind = "datum"
+name = "static initialiser table: the one that writes the turret trace's sphere request"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003ea84"
+kind = "datum"
+name = "static initialiser table: the one that writes the gun gate's sphere request"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100430d4"
+kind = "datum"
+name = "float, set at load: pi x 0.5, the quarter turn of a target abeam"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10047a68"
+kind = "datum"
+name = "the seeker's sphere request, written as the module loads: one node's own sphere"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10048110"
+kind = "datum"
+name = "the turret trace's sphere request, written as the module loads: one node's own sphere"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10048238"
+kind = "datum"
+name = "gun gate's default request, {0xfff, 0, 1, 2}: the object's node sphere (zeros in the file)"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10048348"
+kind = "datum"
+name = "the gun gate's sphere request, written as the module loads: one node's own sphere"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x10003d6c"
+kind = "site"
+name = "manager tick: an instance asked for the target point; the object's node matrix taken again"
+read = true
+doc = "docs/29-weapons/evidence/rounds.md"
+
+[[entry]]
+module = "Effect.dll"
+at = "0x10003e16"
+kind = "site"
+name = "manager tick: the kept point carried from the node's frame into the world"
+read = true
+doc = "docs/29-weapons/"
+
+[[entry]]
+module = "Effect.dll"
+at = "0x10003e29"
+kind = "site"
+name = "manager tick: the target point handed to each instance (0x10007b60)"
+read = true
+doc = "docs/29-weapons/"
+
+[[entry]]
+module = "Effect.dll"
+at = "0x10005d3f"
+kind = "site"
+name = "time mode 4: the owner's IAnimation slot 9 on the bound node"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x10007b60"
+kind = "function"
+name = "instance: hand a point to every emitter's slot 6"
+read = true
+doc = "docs/29-weapons/evidence/rounds.md"
+
+[[entry]]
+module = "Effect.dll"
+at = "0x1001e0bc"
+kind = "datum"
+name = "import cell: Ngi32's g_FastProc"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006016b"
+kind = "site"
+name = "game-message handler: switches on the object id's class, (id >> 24) & 0xf"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060679"
+kind = "site"
+name = "a unit changing hands: its turrets are handed the target (first of three)"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100606b2"
+kind = "site"
+name = "a unit changing hands: its turrets are handed the target (second of three)"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100606eb"
+kind = "site"
+name = "a unit changing hands: its turrets are handed the target (third of three)"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100606fe"
+kind = "site"
+name = "game-message handler: id class 3 goes to the level's building list +0x71c, class 4 to its unit list +0x720"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006f406"
+kind = "site"
+name = "stat panel wattage: device 0 property 0x1300 (a gun's value 2, energy per shot)"
+doc = "docs/29-weapons/"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006f4a0"
+kind = "site"
+name = "stat panel range: [device +0x9c pointer + 0x58], the round controller's +108"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006f654"
+kind = "table"
+name = "stat panel value jump table, 24 field ids"
+doc = "docs/29-weapons/"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10074d8d"
+kind = "site"
+name = "unit record bound: let go to the AI (0x10074ff0 with 0), whose Wizard's words reset the fight module"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100759d3"
+kind = "site"
+name = "weapon entries: a class-1 component's index is kept as the turret of the guns after it"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075b25"
+kind = "site"
+name = "unit record takt: builds the unit's weapon entries, 36 bytes each at +0x68"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10090b6a"
+kind = "site"
+name = "target list sets a target: hands it to the unit's turrets"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100915d8"
+kind = "site"
+name = "aim target: hands the target it sets to the unit's turrets"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10091a80"
+kind = "function"
+name = "hand the target to the turrets: per weapon entry (+0x68, 36 bytes) whose turret (+8) may take input, interface 0x202 slot 13 (turret, target id, 0)"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10091aff"
+kind = "site"
+name = "target to the turrets: only one whose turret may take input, bit 0 of the manual controller's slot 6"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10091b0e"
+kind = "site"
+name = "hands a turret the player's target with a part of 0"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10091b13"
+kind = "site"
+name = "target hand-over: interface 0x202 slot 13 with the target object's id and part 0"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009fe50"
+kind = "function"
+name = "unit weapon entry (36 bytes): +4 the gun's component index, +8 the turret before it"
+doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001a174"
+kind = "site"
+name = "landscape QueryInterface answers 0x18"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001a202"
+kind = "site"
+name = "landscape QueryInterface: 0x18 is answered with the landscape's +0x138"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100202e4"
+kind = "site"
+name = "landscape face data: compacts the flags word from the face's mask"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10020371"
+kind = "site"
+name = "landscape face data: flag 0x20 stands for the mask's 0x80"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10024fd0"
+kind = "function"
+name = "CWorld slot 7: the segment query over the world's object tree"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10024feb"
+kind = "site"
+name = "CWorld slot 7, the segment query: asks for the root object, slot 0x30, where its walk starts"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100250c0"
+kind = "function"
+name = "segment query node: class bit in the mask, bounding sphere, interface 0x18 slot 6, then the children; nearest wins"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10025101"
+kind = "site"
+name = "segment query node: asks the object for its class, slot 0x2c"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002510f"
+kind = "site"
+name = "segment query node: the class's bit, from the table 0x1009a5f0, against the query's mask"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100254e4"
+kind = "site"
+name = "segment query node: asks the object for its children, slot 0x3c, whatever its class"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10025520"
+kind = "site"
+name = "segment query node: calls itself on each child"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10025540"
+kind = "function"
+name = "IWorld slot 12: a line through the world that leaves out a list of object ids"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10025690"
+kind = "site"
+name = "IWorld slot 12: skips an object whose id is in the list, its children still walked"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10071c33"
+kind = "site"
+name = "CLightning::Init: asks the world for its root object, slot 0x30"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10071c41"
+kind = "site"
+name = "CLightning::Init: asks the root object for its class, slot 0x2c, and panics unless it is 1, a landscape"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "Wizard.dll"
+at = "0x10001cd1"
+kind = "site"
+name = "message 7: 2 freezes, any other value becomes the mode word +0x1fc"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10001853"
+kind = "site"
+name = "object list filter by the id's class: flag 0x40 admits class 3, 0x20 class 4"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10005d50"
+kind = "function"
+name = "SetStateForGameObjects: message 7 with the state to every object of a player"
+doc = "docs/29-weapons/"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10007a00"
+kind = "function"
+name = "World3D queue slot 13: the objects of a class, a count and up to 3000 pointers"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000ed20"
+kind = "function"
+name = "input slot 10, allow a component input (bit 0) and fire (bit 1); a gun starts selected with its arm at 0x21, except on the hero (type 0x1020000) unless its round frame +116 carries 4"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000ee5e"
+kind = "site"
+name = "permission: a turret allowed to fire goes to CIS_MANUALCONTROL with aim (0.5, 0.5, 0)"
+doc = "docs/29-weapons/"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000ef4e"
+kind = "site"
+name = "permission: a gun that starts selected gives its arm 0x21"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000ef9e"
+kind = "site"
+name = "permission: a hero's gun that starts deselected gives its arm 0x22"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100105ed"
+kind = "site"
+name = "MCMD_STATE: index n sets the n-th component of the class; index -1 every one whose fire byte (+0x59) and selected byte (+0x5a) are set"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1001065f"
+kind = "site"
+name = "MCMD_MISSILE: the row state to every selected gun whose round frame +116 carries 0x10"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100106d3"
+kind = "site"
+name = "MCMD_FIRE_ALL: the row state to every allowed gun"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10010770"
+kind = "site"
+name = "MCMD_SELECT n on a gun: toggles its selected byte; selecting resets the gun (state 0x1000) and gives the n-th class-24 arm state 1, deselecting gives the gun 0 and the arm 2"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10010805"
+kind = "site"
+name = "MCMD_SELECT toggle, select: after arm state 1 the host callback (0x1013b59c) with (0, 0xe); deselect makes no call"
+read = true
+doc = "docs/29-weapons/evidence/firing.md"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1001084a"
+kind = "site"
+name = "MCMD_SELECT -1: every allowed gun selected, reset (0x1000) and its arm given state 0x21"
+doc = "docs/29-weapons/evidence/firing.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10013ec2"
+kind = "site"
+name = "world init: stores the host's callback at 0x1013b59c"
+read = true
+doc = "docs/29-weapons/evidence/firing.md"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1013b59c"
+kind = "datum"
+name = "the host's callback World3D calls with (0, event)"
+read = true
+doc = "docs/29-weapons/evidence/firing.md"

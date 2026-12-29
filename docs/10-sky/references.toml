@@ -1,0 +1,5451 @@
+# Every address of the game's code that docs/10-sky/ cites.  Format: analysis/README.md.
+
+[[entry]]
+module = "ai.dll"
+at = "0x10002a5e"
+kind = "site"
+name = "a static identity frame of class 1; no frame the shade is handed"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10005a13"
+kind = "site"
+name = "mesh slot 28: reads the handles of the unit's own two lights, +0x264 and +0x268"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10005a4a"
+kind = "site"
+name = "mesh slot 28: sets the first light's direction"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10005a7a"
+kind = "site"
+name = "mesh slot 28: sets the first light's colour"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10005acb"
+kind = "site"
+name = "mesh slot 28: sets the second light's direction"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10005b26"
+kind = "site"
+name = "mesh slot 28: sets the second light's colour"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10006970"
+kind = "site"
+name = "mesh constructor: the scale at +0x158 set to (1, 1, 1) from a static"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10006af1"
+kind = "site"
+name = "mesh constructor: the array of light handles at +0x24c"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000702a"
+kind = "site"
+name = "mesh's message 4: asks for its light manager, interface 0xe, kept at +0x28"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100070fc"
+kind = "site"
+name = "mesh's message 4: the array of light handles at +0x24c, filled as the lights are made"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000710a"
+kind = "site"
+name = "mesh's message 4: makes a unit's own lights, manager slot 12"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000719c"
+kind = "site"
+name = "mesh's message 4: reads the setting key 0x0008001e, RobotBestLOD, through the registry"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10007cd0"
+kind = "function"
+name = "initialiser of the static scale (1, 1, 1)"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10008c9d"
+kind = "site"
+name = "pose walk: a node's translation x the mesh's scale"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10008ee7"
+kind = "site"
+name = "pose walk: a node's translation x the mesh's scale, the second place"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000b58f"
+kind = "site"
+name = "unit's six room lights: walks the handles from +0x24c"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10010736"
+kind = "site"
+name = "node visitor: divides the point by the mesh's scale where there is one"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10010756"
+kind = "site"
+name = "node visitor: answers no for a point outside the slot's sphere"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100107a0"
+kind = "function"
+name = "triangle visitor of the point-in-a-room test: counts a face under the point or over it"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10010839"
+kind = "site"
+name = "triangle visitor: passes a face whose stored normal has no z"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10010947"
+kind = "site"
+name = "triangle visitor: the height of the face's plane at the point, off its normal and first corner"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10010995"
+kind = "site"
+name = "point in a room's mesh (IJointMesh slot 7): tests one side's crossing count for odd"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100109a5"
+kind = "site"
+name = "point in a room's mesh (IJointMesh slot 7): tests the other side's crossing count for odd"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10011530"
+kind = "function"
+name = "whether a point's x and y lie to one side of all three edges of a triangle"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100121f0"
+kind = "function"
+name = "initialiser: writes (1, 1, 1) at 0x10026b40"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10013030"
+kind = "function"
+name = "initialiser of 1 / 32767, the factor of a pose key's quaternion"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10013ff6"
+kind = "site"
+name = "walk-face query: reads its own +0x268, a field of the interface four bytes in, no light handle"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100141d5"
+kind = "site"
+name = "walk-face query: writes its own +0x268, a field of the interface four bytes in, no light handle"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10014893"
+kind = "site"
+name = "SetScale: multiplies the translation of each node's matrices by the scale"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10014fad"
+kind = "site"
+name = "mesh draw: hands CShade slot 21 a pointer to the mesh's own scale"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1001515d"
+kind = "site"
+name = "mesh draw: the array of light handles, +0x248 four bytes in"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10015178"
+kind = "site"
+name = "mesh draw: switches the unit's six room lights off"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100209d8"
+kind = "datum"
+name = "the triangle test's first axis, 0"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100209e4"
+kind = "datum"
+name = "the triangle test's second axis, 1"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100209e8"
+kind = "datum"
+name = "table: the next corner of a triangle, (1, 2, 0)"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10026b40"
+kind = "datum"
+name = "the (1, 1, 1) a mesh's scale is compared with; zeros in the file, set by 0x100121f0"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10015a34"
+kind = "site"
+name = "scheme builder: a building's interface 0x17 slot 12, a kind of 2 and no matrix"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10014530"
+kind = "site"
+name = "hands IControl slot 12 the matrix in edx; nothing reaches it"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10014577"
+kind = "site"
+name = "the call of IControl slot 12 in the routine nothing reaches"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10014590"
+kind = "function"
+name = "moves an object to a point: its placement with a new translation, to IControl slot 12"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001dbe4"
+kind = "site"
+name = "scheme builder: a building's interface 0x17 slot 12, a kind of 2 and no matrix"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10036290"
+kind = "function"
+name = "fills an object with -1s and zeros, a 7 beside a 0xf; no matrix"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10036311"
+kind = "site"
+name = "writes 7 at +0x6a of an object of -1s and zeros, no matrix"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10007a48"
+kind = "site"
+name = "writes the machine's placement +0x2e4 from GetPlacement's answer"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000c898"
+kind = "site"
+name = "control tick: writes the machine's placement +0x2e4 from another placement"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000c93c"
+kind = "site"
+name = "control tick: PlaceObject with the machine's own placement +0x2e4 (translation alone changed)"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000d8c0"
+kind = "function"
+name = "initialiser: the static contact record {0, -2, -1, -1, -1}"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10011487"
+kind = "site"
+name = "node damage stage: a contact record of node -2 has no face"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100194cd"
+kind = "site"
+name = "walker's turn: writes the machine's placement +0x2e4"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10023879"
+kind = "site"
+name = "camera slot 11: PlaceObject with the camera's placement"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10023896"
+kind = "site"
+name = "camera slot 11: PlaceObject with the camera's placement, the second place"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10023937"
+kind = "site"
+name = "a unit's camera: its view handed values 0, 1 and 2, near 0.1, far 1000, field 1.3 on all 61"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10023a49"
+kind = "site"
+name = "camera class state: asks the view's flag word, slot 20, for the infrared's 0x20"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002c5da"
+kind = "site"
+name = "IDeviceManager slot 13: takes the bubble's centre off the hit"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002c84e"
+kind = "site"
+name = "IDeviceManager slot 13: makes the hit less the bubble's centre a unit vector"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002c9fd"
+kind = "site"
+name = "IDeviceManager slot 13: writes the bubble's vector back to the contact record"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10030a54"
+kind = "site"
+name = "PlaceObject with a copy of another's placement moved by a point"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10030ab4"
+kind = "site"
+name = "PlaceObject with a copy of another's placement moved by a point, the second place"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003189f"
+kind = "site"
+name = "writes the machine's placement +0x2e4 from GetPlacement's answer, the second routine"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10032260"
+kind = "function"
+name = "asks CreateGameSettings for the registry, to file its page as id 0x15"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x10003fcc"
+kind = "site"
+name = "FxManager attach: asks its owner for a light manager, interface 0xe, kept at +0x28"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x1000bece"
+kind = "site"
+name = "makes a frame of class 2, the one call of the N3DSCALEDMATRIX constructor"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x1000c5f0"
+kind = "function"
+name = "the N3DSCALEDMATRIX constructor, Effect.dll's copy: takes the scale out of a matrix by its class"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x1000f450"
+kind = "function"
+name = "light emitter: one of the three routines that call the light manager"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x1000f4bf"
+kind = "site"
+name = "light emitter: copies the effect manager's light manager, its +0x28, to +0x18"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x1000f694"
+kind = "site"
+name = "light emitter: makes its light, manager slot 12"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x1000f69a"
+kind = "site"
+name = "light emitter: keeps the handle of the light it made at +0x20"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x1000fb9a"
+kind = "site"
+name = "a light block: hands its three falloff terms to the light's record"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x10014091"
+kind = "site"
+name = "InitializeSettings: asks CreateGameSettings for the registry"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10031532"
+kind = "site"
+name = "briefing start: the camera's near 3, far 700, field 1.04"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100366b4"
+kind = "site"
+name = "calls AddNewObjectToGame with no scale block"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10036dba"
+kind = "site"
+name = "command camera init: near 3, far 700, field 1.04"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10039249"
+kind = "site"
+name = "calls AddNewObjectToGame with the scale (1, 1, 1), for an object of type 11"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005149b"
+kind = "site"
+name = "warbot designer closing: flag 8 taken off the scene camera (first of four)"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005183e"
+kind = "site"
+name = "warbot designer closing: flag 8 taken off the scene camera (second of four)"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10055c9b"
+kind = "site"
+name = "warbot designer opening: the scene camera's flag word set to 9, 8 the bit that draws no sky or world"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10055d22"
+kind = "site"
+name = "warbot designer closing: flag 8 taken off the scene camera (third of four)"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10055eff"
+kind = "site"
+name = "warbot designer closing: flag 8 taken off the scene camera (fourth of four)"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005bc86"
+kind = "site"
+name = "createSubsystems: asks CreateGameSettings for the registry, kept at 0x1010b60c"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005fa50"
+kind = "function"
+name = "the game-message callback World3D.dll calls, switched on the message by the table at 0x10060804; one case sets an object's z"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100604e6"
+kind = "site"
+name = "IControl slot 12, kinds 1, 2 and 3: the placement with z = the top surface + 12"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100636ae"
+kind = "site"
+name = "leaving a bot: the way is the bot's x and y less the place's"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100636d5"
+kind = "site"
+name = "leaving a bot: the way to the bot made unit length"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063961"
+kind = "site"
+name = "leaving a bot: IControl slot 12 kinds 1, 2 and 3 with the frame of unit axes"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100656d3"
+kind = "site"
+name = "game menu: stops the game time through the pause routine, 0x1005f620"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10067895"
+kind = "site"
+name = "help screen opening: stops the game time through the pause routine, 0x1005f620"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10067935"
+kind = "site"
+name = "help screen closing: lets the game time run through the pause routine, 0x1005f620"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100710e9"
+kind = "site"
+name = "character key handler: the Pause key's call of 0x1008d830"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d830"
+kind = "function"
+name = "the Pause key's routine: the pause routine, 0x1005f620, called with 1"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d85c"
+kind = "site"
+name = "Esc with the interface's pause byte set: calls the pause routine, 0x1005f620"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009e858"
+kind = "site"
+name = "model view: asks for a light manager, interface 0xe, kept at +0x68"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1010b60c"
+kind = "datum"
+name = "global: the settings registry, as iron3d.dll keeps it"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100049a6"
+kind = "site"
+name = "DirectDraw shutdown: a call through +0x28 on the DirectDraw object"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10006c38"
+kind = "site"
+name = "device state reset: SPECULARENABLE = 1 in the cache at +0x190"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10006e1b"
+kind = "site"
+name = "a frame's presentation: a surface blit with DDBLT_WAIT alone"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10006f51"
+kind = "site"
+name = "a frame's presentation, second site: a surface blit with DDBLT_WAIT alone"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10007055"
+kind = "site"
+name = "projection matrix: the field of view, halved for its sine and cosine"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100073a5"
+kind = "site"
+name = "render device slot 25: copies the camera's sixteen floats into its own slot"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100073f0"
+kind = "function"
+name = "render GetCamera: fills a 100-byte block; near +4, far +8, field +0xc, matrix +0x14, z +0x4c and +0x50"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10007d24"
+kind = "site"
+name = "render slot 10: Direct3D's Clear with D3DCLEAR_ZBUFFER alone and z 1.0"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10008700"
+kind = "function"
+name = "render interface SetRenderState: skips a locked or unchanged state, calls the device's slot 20"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10008a58"
+kind = "site"
+name = "a surface copy: a blit handed no effects block"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000cab0"
+kind = "function"
+name = "3D sound object slot 7: makes a plain sound"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000e980"
+kind = "function"
+name = "plain sound constructor: turns its flags into the buffer's DSBCAPS"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000e9c9"
+kind = "site"
+name = "plain sound constructor: flags 0x200 and 0x400 ask for DSBCAPS_CTRLFREQUENCY and DSBCAPS_CTRLPAN"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000e9db"
+kind = "site"
+name = "plain sound constructor: flag 0x100 asks for DSBCAPS_CTRLVOLUME"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000ea1e"
+kind = "site"
+name = "plain sound constructor: keeps its flags at +0xc"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000eb15"
+kind = "site"
+name = "plain sound play: hands the buffer's Play flag 2, DSBPLAY_LOOPING"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000eb7e"
+kind = "site"
+name = "plain sound volume slot: does nothing without flag 0x100"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100154e0"
+kind = "function"
+name = "g_FastProc +0x9c: a point into a scaled frame, translation off, transpose, a factor an axis from +0x5c"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1001612c"
+kind = "site"
+name = "directional light: the cosine against the direction as it stands, no unit length made"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1001616f"
+kind = "site"
+name = "directional light: light colour x material specular x cosine squared power - 1 times, into the specular sum"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100165bb"
+kind = "site"
+name = "shade lighter, a point light: leaves out a vertex past the range or facing away, scales by a0 + a1 x + a2 x^2"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10016715"
+kind = "site"
+name = "point light: the highlight's cosine divided by the distance to the light"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1001672c"
+kind = "site"
+name = "point light: the highlight multiplied by the light's falloff"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1001674a"
+kind = "site"
+name = "point light: light colour x material specular x the highlight, added in"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10017f50"
+kind = "function"
+name = "g_FastProc +0x58: spherical interpolation of two quaternions, linear within 0.00001 of 1"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1001ba50"
+kind = "site"
+name = "g_FastProc +0x8c, 3DNow!: v' = M^T v over the 3x3, nothing normalised"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1001bdd0"
+kind = "site"
+name = "g_FastProc +0x50, 3DNow!: sum + ambient, held up to the scene colour"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1001d8f0"
+kind = "site"
+name = "g_FastProc +0x54, the other SSE build: packs a colour to bytes, held to 0..255"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1001d940"
+kind = "site"
+name = "g_FastProc +0x54, SSE: packs a colour to bytes, x 255, rounded and held to 0..255"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1001d980"
+kind = "site"
+name = "g_FastProc +0x50, SSE: sum + ambient, held up to the scene colour (addps, maxps)"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1001f910"
+kind = "site"
+name = "g_FastProc +0x8c, P6: v' = M^T v over the 3x3, nothing normalised"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1001ffc0"
+kind = "site"
+name = "g_FastProc +0x50, P6: sum + ambient, held up to the scene colour"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10024260"
+kind = "site"
+name = "g_FastProc +0x8c, x87: v' = M^T v over the 3x3, nothing normalised"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100247e0"
+kind = "site"
+name = "g_FastProc +0x54, x87: packs a colour to bytes, the low byte of what fistp stores"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100248a0"
+kind = "site"
+name = "g_FastProc +0x50, x87: adds the ambient to the sum, then the larger of that and the scene colour"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100315e0"
+kind = "datum"
+name = "3D render interface vtable, 41 slots: 3 SetRenderState (cached), 4 GetRenderState, 6 blend mode"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1003175c"
+kind = "datum"
+name = "vtable of a plain sound object (0x2c bytes)"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10034b30"
+kind = "datum"
+name = "render phase table record 3's triples: phase 2 again, colour and alpha both texture x diffuse"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10034cb0"
+kind = "datum"
+name = "render phase table record 2's triples: phase 2, one stage, colour and alpha both texture x diffuse"
+read = true
+doc = "docs/10-sky/evidence/day.md"
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10037230"
+kind = "datum"
+name = "255.0 four times: what a colour's components are multiplied by when packed to bytes"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001482c"
+kind = "site"
+name = "CLandscape::Insert: IControl slot 12 kind 3, the object's placement with its z lowered"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10014847"
+kind = "site"
+name = "CLandscape::Insert: IControl slot 12 kind 1, the object's placement with its z lowered"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001781c"
+kind = "site"
+name = "CLandscape constructor: keeps the first 96 bytes of Land.msh's stream 2, the map box's corners, at +0x7b80"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001ffd7"
+kind = "site"
+name = "CLandscape::Initialize: the reflection camera's field of view, 1.7 rad, through view slot 10"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100218de"
+kind = "site"
+name = "GetWalkFace: whether the query asks for or shuts out the liquid's surface (0x200) or its bed (0x400)"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100219b3"
+kind = "site"
+name = "GetWalkFace: the first of two runs, with the liquid's surface shut out"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10021a65"
+kind = "site"
+name = "GetWalkFace: the second of two runs, with the liquid's bed shut out"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10021aaf"
+kind = "site"
+name = "GetWalkFace: keeps the second run's answer only where its gap is the smaller"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10021cc6"
+kind = "site"
+name = "GetWalkFace: takes the first face of the cell's run that holds the point and is not on edge"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10024ac0"
+kind = "function"
+name = "hands out the world, whose slot 8 the lightning asks"
+doc = "docs/10-sky/evidence/weather.md"
+read = false
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10025b6e"
+kind = "site"
+name = "CWorld slot 8: starts the answer's gap at FLT_MAX"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10025c3b"
+kind = "site"
+name = "CWorld slot 8's walk: keeps an answer only where its squared gap to the point is the smaller"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10028500"
+kind = "function"
+name = "CShade slot 16: queue a draw item; 0x80-byte material block -> +0x70, flags -> +0x128, depth bits -> ZENABLE +0x12c, ZWRITEENABLE +0x12d, render layer"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10028508"
+kind = "site"
+name = "CShade slot 16: the sky's draw items are of kind 0"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002852f"
+kind = "site"
+name = "CShade slot 16: copies the material block to the draw item"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002859b"
+kind = "site"
+name = "CShade slot 16: copies a frame's class word into the draw item"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100285a2"
+kind = "site"
+name = "CShade slot 16: the render record reaches the item only with item flag 0x10, lit"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002863d"
+kind = "site"
+name = "CShade slot 16: the item takes the light list the shade hands out, its slot 24"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10028664"
+kind = "site"
+name = "CShade slot 16: ZENABLE byte = !(depth bits & 1), ZWRITEENABLE byte = !(depth bits & 2)"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100286ab"
+kind = "site"
+name = "CShade slot 16: vertex count to +0x190, vertex format to +0x194, index count to +0x198"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002879b"
+kind = "site"
+name = "copies a frame's class word into a draw item"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100288ab"
+kind = "site"
+name = "CShade::RenderEffect: a class 8 frame, the instance's size divided out of its axes"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10029107"
+kind = "site"
+name = "CShade slot 32: makes a frame of class 2"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10029416"
+kind = "site"
+name = "N3DSCALEDMATRIX constructor: each axis of the matrix multiplied by its reciprocal length"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10029900"
+kind = "function"
+name = "multiplies an axis of a matrix by a factor"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100299ca"
+kind = "site"
+name = "EmulatePointLights' item: copies the frame's class word"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002beee"
+kind = "site"
+name = "microtexture's item: copies the frame's class word"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002cf87"
+kind = "site"
+name = "CShade::EmbossBumpMap: lights flagged 0x10000000 are passed over"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002d08d"
+kind = "site"
+name = "CShade::EmbossBumpMap: a type-3 light's direction from record +0x24"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002e0c0"
+kind = "function"
+name = "a point light's position into a class 2 frame"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002f1e0"
+kind = "function"
+name = "strided primitive VB: FVF 0x1c2 (XYZ, diffuse, specular, tex1)"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002f2c0"
+kind = "function"
+name = "strided primitive VB: FVF 0x1c4 (XYZRHW), the item flag 8 path"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002f3a0"
+kind = "function"
+name = "strided primitive VB: FVF 0x2c2 (XYZ, diffuse, specular, tex2)"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002f480"
+kind = "function"
+name = "strided primitive VB: FVF 0x2c2"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002f560"
+kind = "function"
+name = "strided primitive VB: FVF 0x112 (XYZ, normal, tex1), the item flag 0x10 path"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002f640"
+kind = "function"
+name = "strided primitive VB: FVF 0x212 (XYZ, normal, tex2)"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002f720"
+kind = "function"
+name = "strided primitive VB: FVF 0x212, the type-6 variant"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002f800"
+kind = "function"
+name = "strided primitive VB: FVF 0x252 (XYZ, normal, diffuse, tex2)"
+doc = "docs/10-sky/"
+read = true
+# --- the terrain's winged-edge link, ../docs/03-terrain.md -----------------
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002f8fd"
+kind = "site"
+name = "vertex buffer's choice: tests the setting UseDXLighting"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002f920"
+kind = "site"
+name = "vertex buffer's choice: tests the infrared flag, only with UseDXLighting on"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002fe3d"
+kind = "site"
+name = "an item with a device material: its lights go to the device or, with UseDXLighting off, to the shade's lighter"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002ff22"
+kind = "site"
+name = "RenderVB: loads the item renderer 0x100a5d30 for the device material's call"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002ffea"
+kind = "site"
+name = "fog colour override by blend mode: saves FOGCOLOR and sets the mode's colour when table 0x1009a9c8 says so"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10030043"
+kind = "site"
+name = "CStridedPrimitive::RenderVB: item flag 8 takes the pre-transformed vertex path, FVF 0x1c4"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100302bc"
+kind = "site"
+name = "RenderVB: a slot 5 call on its vertex buffer, not the infrared's filter"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100302fb"
+kind = "site"
+name = "CStridedPrimitive::RenderVB: render state 7 ZENABLE = item +0x12c (14 ZWRITEENABLE = +0x12d at 0x10030318)"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10030318"
+kind = "site"
+name = "CStridedPrimitive::RenderVB: render state 14 ZWRITEENABLE = item +0x12d"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10030386"
+kind = "site"
+name = "item renderer: SetPhase is handed the item's +0xc8, its material block's render phase"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10030620"
+kind = "function"
+name = "draw item setup: render record flag 0x20 fog vertex mode, 0x40 fog start/end (else the scene defaults), material with emissive = scene colour + entry ambient, ambient 0"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10030735"
+kind = "site"
+name = "draw item setup: FOGSTART from the item's render record +0x28 (FOGEND +0x2c at 0x1003075f)"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100307af"
+kind = "site"
+name = "draw item setup: FOGSTART/FOGEND back to the scene record's +0x40/+0x44"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10030819"
+kind = "site"
+name = "draw item setup: the material block at item +0x70: +4 diffuse, +0x14 AMBIENT rgb (into emissive), +0x20 ambient alpha (into diffuse alpha), +0x24 specular, +0x44 power; the entry emissive is never read"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100308b8"
+kind = "site"
+name = "draw item material: emissive rgb = scene record colour + block +0x14..+0x1c, the entry's AMBIENT rgb; ambient 0; power 1 << block +0x44"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10030ab3"
+kind = "site"
+name = "draw item setup: a type-3 light takes its direction from record +0x24"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10030be6"
+kind = "site"
+name = "draw item setup: sets one of the item's first eight lights on the device, UseDXLighting on"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10030f20"
+kind = "function"
+name = "fog vertex mode: RANGEFOGENABLE 1, then FOGVERTEXMODE = the record's mode"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10030f41"
+kind = "site"
+name = "device material's builder: sets FOGVERTEXMODE, on the path never taken"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10031ae6"
+kind = "table"
+name = "jump table: CreatePrimLayer by pass type 0..5, type 4 the default that makes nothing"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10031bb0"
+kind = "function"
+name = "prim buffer slot 8: takes the shader component's interface 4, kept at +0x9c"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10031bd0"
+kind = "function"
+name = "a pass's slot 5: its six-word descriptor {type, near, far, min z, max z, flag}"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10032a25"
+kind = "site"
+name = "CPrimBuffer::CPrimBuffer: installs the vtable 0x1009ae18"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10032a75"
+kind = "site"
+name = "CPrimBuffer's constructor: asks the shader component for interface 4"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100332b0"
+kind = "function"
+name = "draw-item manager slot 1: empties a pool; zeroes each item's +4 and the count, and calls nothing"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100336ea"
+kind = "site"
+name = "draw-item manager slot 1: its end, with no call since 0x100332b0"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1003c60f"
+kind = "site"
+name = "a frame of class 1 built in place, the identity (1 of 3)"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1003cb26"
+kind = "site"
+name = "a frame of class 1 built in place, the identity (2 of 3)"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1003d096"
+kind = "site"
+name = "a frame of class 1 built in place, the identity (3 of 3)"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1003d920"
+kind = "function"
+name = "a pass ends: the camera's near, far and z bounds put back, and the camera set again"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1003d9f2"
+kind = "site"
+name = "render pass: scene render record copied from the shade's slot 7 into the defaults at 0x100a5d48"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1003dab0"
+kind = "site"
+name = "first pass render: saves FOGVERTEXMODE as it begins"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1003dc93"
+kind = "site"
+name = "first pass render: puts FOGVERTEXMODE back as it ends"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1003dd59"
+kind = "site"
+name = "a second prim buffer's render: copies in the shade's state block"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1003de30"
+kind = "site"
+name = "second pass render: saves FOGVERTEXMODE as it begins"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1003e013"
+kind = "site"
+name = "second pass render: puts FOGVERTEXMODE back as it ends"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1003e230"
+kind = "site"
+name = "CCamDistSortLayerVB::Render: copies in the shade's state block"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1003e290"
+kind = "site"
+name = "third pass render: saves FOGVERTEXMODE as it begins"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1003e63f"
+kind = "site"
+name = "CCamDistSortLayerVB::Render: the same per-mode fog colour override (tables 0x1009afd8, 0x1009afe0)"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1003ef31"
+kind = "site"
+name = "third pass render: puts FOGVERTEXMODE back as it ends"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1003f169"
+kind = "site"
+name = "a fourth prim buffer's render: copies in the shade's state block"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1003f1c9"
+kind = "site"
+name = "fourth pass render: saves FOGVERTEXMODE as it begins"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1003f3fb"
+kind = "site"
+name = "fourth pass render: puts FOGVERTEXMODE back as it ends"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10040a00"
+kind = "function"
+name = "static initialiser: fills group 0's four pass descriptors at 0x100a6060"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10040b10"
+kind = "function"
+name = "static initialiser: fills group 1's fourteen pass descriptors at 0x100a1d68"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10041198"
+kind = "site"
+name = "CShade: asks the device for render phase 2; +0x192c is 2 where it has it, else 1"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10041f94"
+kind = "site"
+name = "CShade constructor: installs the vtable 0x1009b17c"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10041fcd"
+kind = "site"
+name = "CShade: loads component 6, the shader"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10042070"
+kind = "site"
+name = "CShade constructor: render state FOGENABLE 1"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004217a"
+kind = "site"
+name = "CShade constructor: SetPasses(4, 0x100a6060, 14, 0x100a1d68) on the first prim buffer"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100421e0"
+kind = "site"
+name = "CShade constructor: SetPasses(4, 0x100a6060, 14, 0x100a1d68) on the second prim buffer"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100422f2"
+kind = "site"
+name = "CShade constructor: installs the draw-item manager's vtable 0x1009b13c"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10042850"
+kind = "function"
+name = "CShade slot 7: +0x192c, 2 where the device has render phase 2, else 1"
+read = true
+doc = "docs/10-sky/evidence/day.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004294b"
+kind = "site"
+name = "CShade slot 8: the sprites of the unit the camera rides go to group 1, layer 7"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004486f"
+kind = "site"
+name = "CShade's cell draw: copies the static class 1 frame into a landscape cell's item"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10044ec0"
+kind = "site"
+name = "CShade slot 21, the mesh draw: takes the first float of the mesh's scale"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10044eeb"
+kind = "site"
+name = "CShade slot 21, the mesh draw: makes the node's class 4 frame"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100454ac"
+kind = "site"
+name = "mesh draw: fetches the batch's material phase by its index and track"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100455b2"
+kind = "site"
+name = "CShade slot 21, the mesh draw: a see-through surface goes to group 1, layer 5"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100455bc"
+kind = "site"
+name = "CShade slot 21, the mesh draw: its draw items are of kind 1"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10045635"
+kind = "site"
+name = "mesh draw: copies the batch's material into the draw item"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004574c"
+kind = "site"
+name = "mesh draw, mode 2: writes the self-light and the two textures over the item's material, not the diffuse"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10046824"
+kind = "site"
+name = "CShade: hands every prim buffer its +0xbd0, the shader component's interface 4"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10046c31"
+kind = "site"
+name = "CShade: sends the state a block of mask 0x180"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100472f4"
+kind = "site"
+name = "the gather: asks the drawn object for its light manager, interface 0xe"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10047314"
+kind = "site"
+name = "the gather: asks the drawn object's light manager for its count of lights that are on"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100478d0"
+kind = "site"
+name = "CShade slot 13: takes a fresh light list for each draw"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10048f50"
+kind = "function"
+name = "frame constructor from a matrix and one float: the matrix as handed, the scale beside it, class 4"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10049073"
+kind = "site"
+name = "sets the class of the landscape's static frame to 1"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004aa70"
+kind = "function"
+name = "takes the next light list of a pool that grows a chunk at a time"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004ae90"
+kind = "function"
+name = "appends a copy of a gathered light record to a light list"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004b910"
+kind = "function"
+name = "CreateShader: builds the shader component's object once and hands the same one back"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004b9a0"
+kind = "function"
+name = "shader component's constructor: installs interface 4 at +4"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004bbcd"
+kind = "site"
+name = "shader component's constructor: the scene colour starts at (0.2, 0.2, 0.2)"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004bfb0"
+kind = "function"
+name = "keeps the squares of the fog's start and end and the reciprocal of their difference"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004c080"
+kind = "function"
+name = "merges a state block field by field as its mask says: 0x10 the colour, 0x40 the fog's range"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004c6bd"
+kind = "site"
+name = "interface 4 slot 3, the indexed lighter: tests the infrared flag"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004c6dd"
+kind = "site"
+name = "interface 4 slot 3: turns the material's three colours and the scene colour into the infrared's green"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004df7b"
+kind = "site"
+name = "ShadeIndexedStrided: merges the item's own record into the scene's"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004e026"
+kind = "site"
+name = "ShadeIndexedStrided: copies the material's diffuse, ambient, specular and power out of the item's block"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004e0ad"
+kind = "site"
+name = "ShadeIndexedStrided: tests the infrared flag, then filters the material and the scene colour"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004e743"
+kind = "site"
+name = "shade: a stream block's pairs read as position, normal, diffuse, specular and two texture stages"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004e7b1"
+kind = "site"
+name = "ShadeIndexedStrided: a unit vector to the eye and its length for each vertex"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004e7f8"
+kind = "site"
+name = "ShadeIndexedStrided: each vertex's distance from the eye, which the fog takes"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004e99f"
+kind = "site"
+name = "ShadeIndexedStrided: lights only with the lighting flag on and a diffuse, or a specular with a power"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004ea30"
+kind = "site"
+name = "ShadeIndexedStrided: with no diffuse and no specular to light, passes over the lights"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004ea78"
+kind = "site"
+name = "ShadeIndexedStrided: a no-highlight light is passed over on an item that takes no diffuse"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004ec03"
+kind = "site"
+name = "ShadeIndexedStrided: asks a point light for a highlight only where its word +0x4c has bit 1 clear"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004ecd4"
+kind = "site"
+name = "ShadeIndexedStrided: hands the directional routine a light's colour as the record holds it"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004ed1d"
+kind = "site"
+name = "ShadeIndexedStrided: a class 1 frame takes a light's direction as the record holds it"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004ed7b"
+kind = "site"
+name = "ShadeIndexedStrided: a directional light's direction into the item's frame, g_FastProc +0x8c"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004ed81"
+kind = "site"
+name = "ShadeIndexedStrided: asks a directional light for a highlight only where its word +0x4c has bit 1 clear"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004ee3a"
+kind = "site"
+name = "ShadeIndexedStrided: with no lighting the diffuse sum is the material's diffuse"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004f0b8"
+kind = "site"
+name = "ShadeIndexedStrided: the item's alpha factor by the record's mode: 1, distance fade, alpha stream, product"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004f187"
+kind = "site"
+name = "ShadeIndexedStrided: the fog factor, 1 less the squared distance's share of the range"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004f26d"
+kind = "site"
+name = "ShadeIndexedStrided: the knee, c / 6 + 5 / 6 past 1 up to 7, and 2 beyond"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004f3d0"
+kind = "site"
+name = "ShadeIndexedStrided: diffuse alpha = the material's ambient alpha x the item's own factor"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004f64b"
+kind = "site"
+name = "ShadeIndexedStrided: the vector packed as the specular, the fog factor its alpha"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004f69f"
+kind = "site"
+name = "ShadeIndexedStrided: packs the two colours to bytes (g_FastProc +0x54)"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004f6cf"
+kind = "table"
+name = "jump table: how a point light's position goes into the item's frame, by the frame's class"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004f6ef"
+kind = "table"
+name = "jump table: the item's alpha factor by the record's mode"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004f8cc"
+kind = "site"
+name = "interface 4 slot 4, the effect sprites' colour: tests the infrared flag"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004f8ee"
+kind = "site"
+name = "interface 4 slot 4: puts the sprite's diffuse through the infrared's filter"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004f9a0"
+kind = "function"
+name = "shader component interface 4 slot 6: merges a block into the state"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004fa70"
+kind = "function"
+name = "interface 4 slot 7: the state block at +0x38, whose flag word is +8"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005410f"
+kind = "site"
+name = "CShade::EndDraw: copies its static class 1 frame"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10054b83"
+kind = "site"
+name = "sets the class of CShade::EndDraw's static frame to 1"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10056bf0"
+kind = "function"
+name = "a building's SetScale: hands on to its mesh's"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005922d"
+kind = "site"
+name = "CBuilding::Render: takes the eye into the room node's frame for the box test"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100592af"
+kind = "site"
+name = "CBuilding::Render: whether the eye is in a room's level-0 box, corner to corner"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10059355"
+kind = "site"
+name = "CBuilding::Render: hands the room's mesh test the eye and the room's node"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100599dc"
+kind = "site"
+name = "CBuilding::Render: the camera is in a room, so 0x200 goes into the view's flags, which holds the weather back"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100599f9"
+kind = "site"
+name = "CBuilding::Render: 0x200 put into the camera's flag word"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005eb10"
+kind = "function"
+name = "render settings table: 36 named settings, ForceSWFog first, AtmSkyDetail 22nd"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005f530"
+kind = "function"
+name = "InitializeSettings: caps check, then the settings interface to World3D CreateGameSettings slot 9 as id 0x1e"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005f569"
+kind = "site"
+name = "InitializeSettings: asks CreateGameSettings for the registry, to file its page as id 0x1e"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005f5ab"
+kind = "site"
+name = "InitializeSettings: the settings interface to World3D's CreateGameSettings object, slot 9, id 0x1e"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005f652"
+kind = "site"
+name = "CShade constructor: render settings read from shade.cfg"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005f9c0"
+kind = "function"
+name = "render settings interface slot 3: value by index and whether it was set"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005fa80"
+kind = "function"
+name = "CSettings defaults: ForceSWFog 1, LightingOn 1, AtmSkyDetail 4, LensFlareOn 1, UseDXLighting 0, PortalNear/FarDist 75/95"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005fcce"
+kind = "site"
+name = "setting 29, UseDXLighting: its default, 0"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005ff20"
+kind = "function"
+name = "CSettings: hands back itself for interface 7"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100660c0"
+kind = "function"
+name = ".ske section reader: version 1, keyframe count, time A to +0x20, time B (day length) to +0x40, keyframes of 0xf0"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10066111"
+kind = "site"
+name = ".ske section reader: the day-length time read into section +0x40"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10066230"
+kind = "function"
+name = ".ske keyframe reader: version 3/2/1, time to +0x8, opcode to +0x28, slots from +0x2c, 6 strings, 4 floats, effect list (v3 only); v1 makes slots 20/21 from 19 x 0.3"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10066245"
+kind = "site"
+name = ".ske keyframe reader, version 3: the time at +8, the opcode at +0x28, 22 slots (16 and 17 swapped in memory), 6 strings, 4 floats, effects"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100671f0"
+kind = "function"
+name = "the .ske load: opens the file, reads it (0x100672d0), sorts each section (0x100676d0)"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100672d0"
+kind = "function"
+name = ".ske file reader: magic -1, version 5, section count, sections of 0x60, then the closing time to +0x28 and two ints to +0x20, +0x24"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10067500"
+kind = "function"
+name = ".ske section sort: bubble sort of the 240-byte keyframes by hour*60+minute"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100676b0"
+kind = "function"
+name = ".ske runtime keyframe: minutes of the day, +0x14 * 60 + +0x18"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10069120"
+kind = "function"
+name = "the .ske reader's factory"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10069190"
+kind = "function"
+name = ".ske reader constructor: vtable 0x1009b828, loads the file into +8"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100692d0"
+kind = "function"
+name = "the .ske reader's record filler: opcode +0x28 -> +0x00, slot 0 not copied, slot 16 -> +0x50 unread, effects -> +0x88"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100694bd"
+kind = "site"
+name = ".ske record filler: the keyframe's opcode, +0x28, copied to the event record's +0x00"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10069560"
+kind = "function"
+name = ".ske reader slot 1: section count"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10069580"
+kind = "function"
+name = ".ske reader slot 2: a section's keyframe count"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100695b0"
+kind = "function"
+name = "the .ske reader's slot 4: a section's day length, hour and minute from section +0x4c and +0x50"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100695f0"
+kind = "function"
+name = ".ske reader slot 3: a section's first time (23:59), hour and minute -- no caller"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10069630"
+kind = "function"
+name = ".ske reader slot 5: the closing time's section, hour and minute (the clock's start)"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10069660"
+kind = "function"
+name = ".ske reader slot 6: the int after the closing time -- no caller"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10069680"
+kind = "function"
+name = ".ske reader slot 7: the file's last int != 0, the sky's sixth parameter"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006a070"
+kind = "function"
+name = "CAtmData::CAtmData -- builds the per-entry day length from the reader"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006a5b0"
+kind = "function"
+name = "CAtmData slot 2: how many entries the day length array has"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006a5d0"
+kind = "function"
+name = "CAtmData slot 3: the day length in seconds, per entry"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006a5f0"
+kind = "function"
+name = "CAtmData slot 8: forwards to the reader's slot 7, the sky flag"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006a970"
+kind = "function"
+name = "CAtmData: interpolate the two keyframes around a time into values per object type (switch 0x1006cf64)"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006ac9a"
+kind = "site"
+name = "CAtmData interpolation, SUN: slot 19 x light float, floats 1 and 2, slots 17 and 21"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006b2bc"
+kind = "site"
+name = "CAtmData interpolation, SKY: 17 values from record +4,+0x10,+8,+0xc (horizon), +0x28.. (rings), +0x48 (apex), +0x1c/+0x18 (fog), +0x54, +0x5c"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006cd81"
+kind = "site"
+name = "CAtmData interpolation, SNOW: float 4, and slot 19 through 0x1006d120"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006ce00"
+kind = "site"
+name = "CAtmData interpolation, RAIN: float 4, and slot 19 clamped to 0x50 a channel with alpha 0x96"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006ce63"
+kind = "site"
+name = "RAIN parameter 1: slot 19's R, G and B each held at 0x50 or above, alpha 0x96"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006cef8"
+kind = "site"
+name = "CAtmData interpolation, LIGHTNING: float 4 alone"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006cf64"
+kind = "table"
+name = "CAtmData interpolation switch by object type: SUN, SKY, RAIN, SNOW, LIGHTNING"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006d120"
+kind = "function"
+name = "SNOW parameter 1: a colour's R, G and B each held at 0x50 or above, alpha 0x96"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006d460"
+kind = "function"
+name = "CAtmData event collector: record per keyframe, t = clock seconds * day length / 86400, kept when from <= t < to"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006d510"
+kind = "site"
+name = "CAtmData event collector: the section's day length, CAtmData slot 3"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006d740"
+kind = "function"
+name = "CAtmData event query: one section, or split at the section end and resumed at 0 in the next"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006dcb7"
+kind = "site"
+name = "CAtmData::GetEvents start SUN: name == 'sun' picks 90/30/3 or 0/50/4, then the lifetime search"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006de7b"
+kind = "site"
+name = "CAtmData::GetEvents lifetime search: the first opcode-1 keyframe at or after the start, before the cycle end, no wrap"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006e2bb"
+kind = "site"
+name = "CAtmData::GetEvents start SNOW: block {7}"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006e3bb"
+kind = "site"
+name = "CAtmData::GetEvents start RAIN: block {8, first effect name}, 'Rain background sound not specified'"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006e5af"
+kind = "site"
+name = "CAtmData::GetEvents start LIGHTNING: block {first effect name}, 'Lightning effect not specified'"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006e829"
+kind = "table"
+name = "CAtmData::GetEvents opcode jump table: 0/1 SUN, 3/4 RAIN, 5/6 SNOW, 8/9 LIGHTNING, 2 and 7 the default"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006ec00"
+kind = "function"
+name = "CAtmData slot 7: forwards to the reader's slot 5, the clock's start time"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006ef14"
+kind = "site"
+name = "CAtmosphere's constructor: loads component 6, the shader"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006efcd"
+kind = "site"
+name = "CAtmosphere::CAtmosphere: +0x150 = sum of every section's day length x 1000, the whole cycle"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006efee"
+kind = "site"
+name = "CAtmosphere constructor: keeps niGet3DSound's answer at +0x164, for the rain"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006f1ba"
+kind = "site"
+name = "CAtmosphere creates the sky (type 1) with {10000, pi/4, 1.0, 16, 5, flag}"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006fab0"
+kind = "function"
+name = "CAtmosphere: the clock's start offset -- the closing time scaled by its section's day, from (0, 0)"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006fde6"
+kind = "site"
+name = "CAtmosphere: hands its +0x16c, the shader component's interface, down to a new body"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006ff6e"
+kind = "site"
+name = "CAtmosphere::HandleEvents, start: slot 2 gets the game time less the seconds since the keyframe x 1000"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006ffe6"
+kind = "site"
+name = "CAtmosphere::HandleEvents, stop: the object is deleted, 'Unable to delete atmosphere object'"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10070024"
+kind = "table"
+name = "jump table: CAtmosphere::HandleEvents by object type, SUN, SKY, RAIN, SNOW, LIGHTNING"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100700b1"
+kind = "site"
+name = "CAtmosphere takt: the sky's clock is the message's game time less the epoch at +0x144"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007026c"
+kind = "site"
+name = "CAtmosphere::SendMsg takt: events handled only when a second or more has passed since the last position"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100702d8"
+kind = "site"
+name = "CAtmosphere::SendMsg: the message's own time, pushed for the objects' update"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10070330"
+kind = "function"
+name = "CAtmosphere component slot 6: epoch +0x144 = game time - start offset +0x14c; last event position (0, 0)"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10070480"
+kind = "function"
+name = "CAtmosphere component slot 9: the cycle position (now - epoch) mod cycle as a 4-byte state"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100705a0"
+kind = "function"
+name = "CAtmosphere interface +0x130 slot 9: set the clock to (section, seconds), reset the last position, run a takt"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10070a20"
+kind = "function"
+name = "CAtmosphere: for each object, interpolated values for its type pushed as properties 0..n"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10070b21"
+kind = "site"
+name = "CAtmosphere: each object's slot 3 is handed the game time in milliseconds"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10070b3f"
+kind = "site"
+name = "atmosphere's property hand-over: its last step for a body, slot 3; the sky's sends the scene colour"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10071920"
+kind = "function"
+name = "CLightning: draws the next strike's time, rand() / 32767 x (1 - intensity) x 60000 ms on"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10071990"
+kind = "function"
+name = "CLightning constructor (0xa0 bytes): makes its one effect instance and switches it off"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10071a8d"
+kind = "site"
+name = "CLightning constructor: makes its env_lightning instance in the landscape's effect manager, switched off"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10071c9a"
+kind = "site"
+name = "CLightning::Init: takes the landscape's box corners from its IMesh2"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10071cb0"
+kind = "function"
+name = "CLightning update: waits, draws the next strike's time, strikes"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10071ce8"
+kind = "site"
+name = "CLightning update: nothing for 6000 ms after a strike"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10071d70"
+kind = "function"
+name = "CLightning strike: puts env_lightning 300 above the ground, starts it and sizes it"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10071d95"
+kind = "site"
+name = "CLightning strike: asks the world's slot 8 for the ground, all twelve classes and nothing shut out"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10071f8a"
+kind = "site"
+name = "CLightning strike: turns the effect's second axis back one time in two"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10072058"
+kind = "site"
+name = "CLightning strike: sizes the effect (40, 40, 600)"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100720b0"
+kind = "function"
+name = "CLightning: draws a strike's point anywhere over the landscape's box"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007211e"
+kind = "site"
+name = "CLightning: the strike's point takes its z from the box's corner 0, the map's floor"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100721a0"
+kind = "function"
+name = "CLightning slot 4, the draw: empty"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100723d0"
+kind = "function"
+name = "initialiser: the lightning's ground query mask, the OR of the twelve bits at 0x1009bb4c"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10072b40"
+kind = "function"
+name = "particle system constructor for rain and snow (0x8e14 bytes): takes a flutter flag and a streak flag"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10072cad"
+kind = "site"
+name = "particle system constructor: its pools of 1000 screen positions"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10073200"
+kind = "function"
+name = "spawns a particle anywhere in the box, each coordinate rand() / 32767 of its extent"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10073410"
+kind = "function"
+name = "wraps a particle outside the box by whole box extents along each axis"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007371a"
+kind = "site"
+name = "particle move: the flutter, three steps of the generator, the last value on all three axes"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10073c10"
+kind = "function"
+name = "particle system draw for rain and snow: moves, wraps, counts, projects and makes the quads"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10073c92"
+kind = "site"
+name = "particle system draw: a box other than the last draw's spawns every particle again"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007416c"
+kind = "site"
+name = "particle system draw: a raindrop, a quad from where the particle was last drawn to where it is"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100748d2"
+kind = "site"
+name = "particle system draw: at most 600 quads (0x258)"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100748ea"
+kind = "site"
+name = "particle system draw: a snowflake, centred on its particle, its size faded with depth"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10075401"
+kind = "site"
+name = "particle system draw: the limit of 600 quads (0x258)"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10075546"
+kind = "site"
+name = "particle system draw: calls the shader's slot 16 with the quads, item flags 0xd, depth test and write off"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10075560"
+kind = "function"
+name = "CSnow constructor (0xb8 bytes)"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007563d"
+kind = "site"
+name = "CSnow constructor: makes its particle system with flags (1, 0), flutter"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100757c0"
+kind = "function"
+name = "the box's volume V0 at a field of 1.3 across and 0.975 up"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10075870"
+kind = "function"
+name = "asks the material manager for the weather's material at time 0"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100759a0"
+kind = "function"
+name = "CSnow::Draw"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100759b5"
+kind = "site"
+name = "CSnow draw: returns unless interface 0x12 slot 24, the camera's type, is 0"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100759d3"
+kind = "site"
+name = "CSnow draw: returns at any camera type but 0"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100759dc"
+kind = "site"
+name = "CSnow draw: builds the box its particles live in from the view, 2 to 50 ahead"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10075ae0"
+kind = "site"
+name = "snow's draw: tests the infrared flag"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10075b0b"
+kind = "site"
+name = "CSnow draw: puts its one colour through the colour filter while the camera's infrared is on"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10075b2b"
+kind = "site"
+name = "snow's draw: its one colour through the infrared's filter"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10075b3a"
+kind = "site"
+name = "CSnow draw: the particle count, 1000 x intensity x min(1, V / V0), rounded"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10075b92"
+kind = "site"
+name = "CSnow::Draw: the velocity (0.5, 0, -4)"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10075c70"
+kind = "function"
+name = "CSky QueryInterface: id 7 answers this+4, the property interface"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10075ddd"
+kind = "site"
+name = "CRain constructor: makes its particle system with flags (0, 1), streaks"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10075e37"
+kind = "site"
+name = "CRain constructor: finds its sound in sounds.lib, makes it with flags 0x102, volume 0, and plays it"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100761a0"
+kind = "function"
+name = "CRain destructor: stops and releases its sound"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10076320"
+kind = "function"
+name = "CRain::Draw"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10076335"
+kind = "site"
+name = "CRain draw: returns unless interface 0x12 slot 24, the camera's type, is 0"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10076353"
+kind = "site"
+name = "CRain::Draw: returns at any camera type but 0"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007635c"
+kind = "site"
+name = "CRain draw: builds the box its particles live in from the view, 2 to 50 ahead"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10076460"
+kind = "site"
+name = "rain's draw: tests the infrared flag"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100764ab"
+kind = "site"
+name = "rain's draw: its one colour through the infrared's filter"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100764ba"
+kind = "site"
+name = "CRain draw: the particle count, 1000 x intensity x min(1, V / V0), rounded"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007654b"
+kind = "site"
+name = "CRain::Draw: the velocity (0.5, 0, -60)"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100765e5"
+kind = "site"
+name = "CRain update: the volume, 10000 x (intensity^(1/16) - 1) hundredths of a decibel"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10077b20"
+kind = "function"
+name = "CSky static init: 1/pi to 0x100a72c8"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10077c43"
+kind = "site"
+name = "static initialiser: where the clouds' fog starts, the dome's height less the drop, 5000"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10077c73"
+kind = "site"
+name = "static initialiser: where the clouds' fog ends, a third of the sphere's radius, 11380.7"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10078180"
+kind = "function"
+name = "CSky constructor: six-dword parameter block to +0x548"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10078224"
+kind = "site"
+name = "CSky constructor: its first store past the vtables, +0xc; +8 is never written"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007824a"
+kind = "site"
+name = "CSky constructor: the six-dword parameter block copied to +0x548; +0x554 and the flag +0x55c never read"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007828c"
+kind = "site"
+name = "CSky constructor: sky.wea index 1, the stars, copied to block +0x284"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100782ae"
+kind = "site"
+name = "CSky constructor: a store at +8 of a material block, not of the sky itself"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007838e"
+kind = "site"
+name = "CSky constructor: sky.wea index 2, the clouds, copied to block +0x304"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10078496"
+kind = "site"
+name = "CSky constructor: sky.wea index 0, the nebula, copied to block +0x384"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007857e"
+kind = "site"
+name = "CSky constructor: the gradient's block +0x404, its two textures and its phase zeroed"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10078614"
+kind = "site"
+name = "CSky constructor: the quad's block +0x484 gets an ambient alpha of 1.0"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007861e"
+kind = "site"
+name = "CSky constructor: asks the device for render phase 4, through render slot 31"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10078639"
+kind = "site"
+name = "CSky constructor: the answer for render phase 4 kept at +0x540, its one write"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10078689"
+kind = "site"
+name = "CSky constructor: scene render record flag 0x20, fog vertex mode 3 (linear)"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100787f0"
+kind = "function"
+name = "CSky dome geometry: spherical cap of height W, cap angle A, radius W/(2 sin^2(A/2)), apex + segments x rings"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10078c39"
+kind = "site"
+name = "CSky dome geometry: a vertex's normal, the unit vector out of the sphere as three signed bytes at 127"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10078f2f"
+kind = "site"
+name = "CSky dome geometry: the first of the three texture coordinate sets, x/R and y/R times a constant"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10078fa9"
+kind = "site"
+name = "CSky dome geometry: the second of the three texture coordinate sets, x/R and y/R times a constant"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10079023"
+kind = "site"
+name = "CSky dome geometry: the third of the three texture coordinate sets, x/R and y/R times a constant"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100792bc"
+kind = "site"
+name = "CSky dome geometry: the constant specular 0xff000000 at +0x5c, no fog on the unlit layers"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100792f5"
+kind = "site"
+name = "CSky dome geometry: the constant white at +0x6c, the nebula's diffuse at a stride of 0"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100792fc"
+kind = "site"
+name = "CSky dome geometry: the layers' four vertex-stream blocks filled, {pointer, stride} pairs"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100794ac"
+kind = "site"
+name = "CSky dome geometry: the clouds' stream block takes +0x3c as its normals, stride 4"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100795e4"
+kind = "site"
+name = "CSky dome geometry: with render phase 4, the nebula's block takes the stars as its second texture"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10079661"
+kind = "site"
+name = "CSky dome geometry: the screen-wide quad's vertex-stream block, +0x1f4, filled"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10079698"
+kind = "site"
+name = "CSky dome geometry: the quad's diffuse is the sky's +0x70, the fog colour, at a stride of 0"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10079720"
+kind = "function"
+name = "CSky slot 2: empty, a bare return"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10079730"
+kind = "function"
+name = "CSky takt: fog colour = horizon quadrant colours lerped by camera heading -> FOGCOLOR and the rim ring"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10079786"
+kind = "site"
+name = "sky's draw: tests the infrared flag, bit 0 of the state block's +8"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100797a8"
+kind = "site"
+name = "sky's draw: the constant white becomes 0xff00ff00 under the infrared"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100797b7"
+kind = "site"
+name = "CSky takt: colour mask +0x6c = 0xff00ff00 with the shader's flag bit 0, else 0xffffffff"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100797ca"
+kind = "site"
+name = "CSky takt: in a type-2 camera the fog colour's heading is the parent view's"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007983e"
+kind = "site"
+name = "CSky takt: degrees = (camera slot 28's second angle + pi) x 180 x 1/pi; k = (deg/90 + 2) mod 4"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10079afa"
+kind = "site"
+name = "sky's draw: the fog colour, alpha forced, through the infrared's filter"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10079b05"
+kind = "site"
+name = "CSky takt: with the shader's flag bit 0, the fog colour through the shader's slot 5"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10079b28"
+kind = "site"
+name = "CSky takt: render state FOGCOLOR = the heading colour"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10079b33"
+kind = "site"
+name = "CSky takt: the horizon's colour ahead made the device's FOGCOLOR"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10079b3f"
+kind = "site"
+name = "CSky takt: the fog colour written to +0x70, the screen-wide quad's colour"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10079b4f"
+kind = "site"
+name = "sky's draw: each dome vertex colour through the infrared's filter, alpha kept"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10079bb8"
+kind = "site"
+name = "sky's draw: the rim's vertex colours written from the fog colour"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10079fb4"
+kind = "site"
+name = "sky's draw: makes the clouds' matrix the identity, once"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007a079"
+kind = "site"
+name = "sky's draw: writes the clouds' translation, three floats a frame"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007a08e"
+kind = "site"
+name = "CSky takt: cloud layer matrix = the camera's translation with z - 5000"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007a0be"
+kind = "site"
+name = "sky's draw: makes the dome layers' matrix the identity, once"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007a17d"
+kind = "site"
+name = "CSky takt: dome matrix = the camera's translation (x, y, z)"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007a183"
+kind = "site"
+name = "sky's draw: writes the dome layers' translation, three floats a frame"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007a1a6"
+kind = "site"
+name = "CSky takt: the viewport rectangle the view hands back, for the screen-wide quad"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007a20d"
+kind = "site"
+name = "CSky takt: a store at +8 of a block it fills, not of the sky itself"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007a325"
+kind = "site"
+name = "CSky takt: asks the view its type, slot 24, before the screen-wide quad"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007a328"
+kind = "site"
+name = "CSky takt: the screen-wide quad skipped where the camera's type is 1"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007a32d"
+kind = "site"
+name = "CSky takt: the screen-wide quad filed under group 1, layer 0"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007a37a"
+kind = "site"
+name = "CSky takt: layer draw, material block +0x484, matrix 0x100a7168, depth bits 3 (no test, no write)"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007a398"
+kind = "site"
+name = "sky's draw: a class 2 frame for the first of the two dome layers"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007a3a4"
+kind = "site"
+name = "CSky takt: the nebula filed under group 1, layer 0"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007a408"
+kind = "site"
+name = "CSky takt: layer draw, material block +0x384, matrix at the camera, depth bits 2 (test, no write)"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007a42e"
+kind = "site"
+name = "sky's draw: a class 2 frame for the second of the two dome layers"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007a43a"
+kind = "site"
+name = "CSky takt: the coloured dome filed under group 1, layer 0"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007a49e"
+kind = "site"
+name = "CSky takt: layer draw, material block +0x404, matrix at the camera, depth bits 2 (test, no write)"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007a4cb"
+kind = "site"
+name = "CSky takt: the cloud layer only with setting 20, AtmCloudsOn"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007a4de"
+kind = "site"
+name = "CSky takt: with AtmCloudsOn, property 15 / 255 to the cloud material's diffuse +0x308, +0x318.. zeroed"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007a5c3"
+kind = "site"
+name = "CSky takt: the clouds' own render record, flags 0x40 and fog 5000 to 11380.7"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007a5d4"
+kind = "site"
+name = "CSky clouds: item render record flag 0x40, fog start 5000, end 11380.7"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007a62e"
+kind = "site"
+name = "sky's draw: the N3DSCALEDMATRIX constructor inlined, class 2, for the clouds"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007aaeb"
+kind = "site"
+name = "CSky takt: the cloud layer filed under group 1, layer 0"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007aaf1"
+kind = "site"
+name = "CSky takt: the cloud layer filed with item flags 0x14, lit"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007ab51"
+kind = "site"
+name = "CSky takt: the cloud layer queued through the shader's slot 16"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007aba0"
+kind = "function"
+name = "the nebula's drift: (time less the sky's +8) mod 300000 ms, over 300000"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007abe0"
+kind = "function"
+name = "the stars' drift: (time less the sky's +8) mod 100000 ms, over 100000"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007abef"
+kind = "site"
+name = "the stars' drift: the sky's +8, which nothing writes, taken from the time"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007ac20"
+kind = "function"
+name = "the clouds' drift: (time less the sky's +8) mod 50000 ms, over 50000"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007ac2f"
+kind = "site"
+name = "the clouds' drift: the sky's +8, which nothing writes, taken from the time"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007ac60"
+kind = "function"
+name = "CSky update: rebuild the dome at 2^AtmSkyDetail segments, ring colours from the colour groups, UV layers, scene fog record"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007ac8f"
+kind = "site"
+name = "CSky update: setting AtmSkyDetail picks dome segments from table 0x100a380c {1,2,4,8,16,32}"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007b96a"
+kind = "site"
+name = "CSky update: the three texture coordinate sets written afresh, each with its own offset"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007bbc5"
+kind = "site"
+name = "CSky update: scene render record flags 0x50: fog start 700 x slot 5, end 700 x slot 6, colour slot 20"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007bd29"
+kind = "site"
+name = "CSky update: a store at +8 of a block it fills, not of the sky itself"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007bd70"
+kind = "function"
+name = "CSky property setter (interface at +4): ids 0..16 to the colour groups, apex, fog factors, scene colour"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007be97"
+kind = "table"
+name = "CSky property setter jump table, ids 0..16; 15 to iface +0x5c, 16 to +0x540"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007c07d"
+kind = "site"
+name = "static initialiser: the sky layers' render record 0x100a7138, its vtable and flags 0"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007c450"
+kind = "function"
+name = "static initialiser: a second copy of the pass descriptors, at 0x100a3828 and 0x100a7410, never read"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007c7c0"
+kind = "function"
+name = "CSun constructor: lifetime x 1000 to +0x2c, angles to +0x30/+0x34, two directional lights +0x20/+0x24"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007c817"
+kind = "site"
+name = "CSun's constructor: keeps the shader component's interface at +0x1c"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007c8d7"
+kind = "site"
+name = "CSun constructor: the sight ray's face request {0x41a, 0, 0, 0, 0, 0x20} at +0x9c8"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007cabf"
+kind = "site"
+name = "CSun constructor: the body's material block takes the shade's slot 7, render phase 2 where the device has it, so slot 17's colour and alpha both modulate the sprite"
+read = true
+doc = "docs/10-sky/evidence/day.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007cb05"
+kind = "site"
+name = "CSun constructor: sky.wea slot 5 fills the flare's material block +0x11c"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007cbc4"
+kind = "site"
+name = "CSun constructor: the first flare block's render phase, the shade's slot 7, as the body's"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007cc0a"
+kind = "site"
+name = "CSun constructor: sky.wea slot 6 fills the flare's material block +0x19c"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007ccc9"
+kind = "site"
+name = "CSun constructor: the second flare block's render phase, the shade's slot 7, as the body's"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007cd7e"
+kind = "site"
+name = "CSun constructor: the sprite's specular, 0xff000000 at +0x960, no fog"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007cd98"
+kind = "site"
+name = "CSun constructor: the sprite's stream takes its diffuse from +0x95c, slot 17, at a stride of 0"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007cf23"
+kind = "site"
+name = "CSun constructor: light manager slot 12 with type 3 (directional), twice"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007cfc5"
+kind = "site"
+name = "CSun constructor: light manager slot 13, flags 0x8000000 on the first light (0x10000000 on the second at 0x1007d020)"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007d020"
+kind = "site"
+name = "CSun's constructor: sets the second light's flags"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007d023"
+kind = "site"
+name = "CSun's constructor: slot 18 with 0 on the second light, which leaves no highlight"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007d056"
+kind = "site"
+name = "CSun's constructor: switches the first light on"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007d071"
+kind = "site"
+name = "CSun's constructor: switches the second light on"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007d168"
+kind = "site"
+name = "CSun slot 2: the time it is handed kept as the body's start, +0x28"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007d2e3"
+kind = "site"
+name = "CSun: the matrix Rz(A) x Rx(B) of the body's two angles, kept at +0x38"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007d521"
+kind = "site"
+name = "CSun::RenderFlare: the setting LensFlareOn gates the flare"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007d558"
+kind = "site"
+name = "CSun::RenderFlare: returns at any camera type but 0"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007d753"
+kind = "site"
+name = "CSun::RenderFlare: texture column 0 draws with block +0x11c, anything else with +0x19c"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007d8b0"
+kind = "function"
+name = "CSun takt: sprite extents, occlusion ray, flare gates, the two lights' colours"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007d8f6"
+kind = "site"
+name = "CSun draw: returns at once in a camera of type 2, body and all"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007d923"
+kind = "site"
+name = "sun's takt: tests the infrared flag"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007d93d"
+kind = "site"
+name = "CSun takt: with the shader's flag bit 0, slot 17 through the shader's slot 5"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007d95f"
+kind = "site"
+name = "sun's takt: slot 17's colour through the infrared's filter"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007d9a1"
+kind = "site"
+name = "CSun draw: the camera's parameter block, through camera slot 7"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007d9f2"
+kind = "site"
+name = "CSun draw: the projector's defaults before the camera's, near 1, far 100, field 1"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007dcca"
+kind = "site"
+name = "CSun draw: the camera's far plane, from which the sight ray's length is made"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007dd5c"
+kind = "site"
+name = "CSun draw: the sight ray's far point, half the camera's far plane along the body's way"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007de64"
+kind = "site"
+name = "CSun draw: the sight ray's far point, eye - half the far x the body's travel"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007dfdf"
+kind = "site"
+name = "CSun takt: half-extents = camera slot 27 x 0.325 x 0.5 x float 1 (x) and float 2 (y)"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007e2a0"
+kind = "site"
+name = "CSun draw: the sight ray, from half a metre out of the eye towards the point along the body's way"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007e377"
+kind = "site"
+name = "CSun draw: the sight ray's face request translated into the query's filter"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007e4c2"
+kind = "site"
+name = "CSun draw: the sun's ray, world slot 7 from the eye towards the body; a face takes the flare and its lift of the main light away (0x1007e7d4)"
+read = true
+doc = "docs/10-sky/"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007e4ca"
+kind = "site"
+name = "CSun draw: what the sight ray's query answered, kept; 0 is a face in the way"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007e69d"
+kind = "site"
+name = "CSun draw: the body's sprite filed with item flags 0xc, pre-transformed and unlit"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007e7d4"
+kind = "site"
+name = "CSun draw: a face in the way goes to the plain colour, no flare and no lift of the main light"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007e7ee"
+kind = "site"
+name = "CSun draw: with the infrared on, past the gates, the flare and the lift to the plain colour"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007ea14"
+kind = "site"
+name = "CSun takt: main light = lerp(c, 5c, gate1^2 x gate2 x slot 17 alpha / 255)"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007eb9e"
+kind = "site"
+name = "CSun takt: light manager slot 3, the main light's colour"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007eba3"
+kind = "site"
+name = "CSun draw: the main light's plain colour, where the infrared is on or a face is in the way"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007ed34"
+kind = "site"
+name = "CSun takt: light manager slot 3, the second light's colour from slot 21"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007ed40"
+kind = "function"
+name = "CSun slot 3: the body's place on its arc from the time run, then the two lights' directions"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007ed4c"
+kind = "site"
+name = "CSun slot 3: the fraction of the lifetime that has run, (now - +0x28) / +0x2c, held to 1"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007edc9"
+kind = "site"
+name = "CSun slot 3: (cos theta, 0, -sin theta) written to +0x78"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007ede6"
+kind = "site"
+name = "CSun slot 3: the direction at +0x78 turned through the matrix at +0x38"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007edfd"
+kind = "site"
+name = "CSun slot 3: the first light's direction, the vector at +0x78, in space 0"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007ee2d"
+kind = "site"
+name = "CSun slot 3: the second light's direction, the vector at +0x78 negated"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007eec0"
+kind = "function"
+name = "CSun QueryInterface: id 7 answers this+4, the property interface"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007ef10"
+kind = "function"
+name = "CSun property setter (iface-relative): 0-2 +0x80..+0x88 light rgb, 3 +0x90, 4 +0x94 sizes, 5 +0x958 slot 17, 6 +0x960 slot 21"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007ef95"
+kind = "table"
+name = "CSun property setter jump table, ids 0..6"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007f290"
+kind = "function"
+name = "projector: takes near, far and field into +0x50, +0x54, +0x58, and the tangent of half the field"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007f2d6"
+kind = "site"
+name = "projector: the field of view halved for its tangent"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007fa40"
+kind = "function"
+name = "CreateLightManager: 0x20-byte light manager, vtable 0x1009c1f0, records of 0x5c; also: CreateLightManager export"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007fde1"
+kind = "site"
+name = "CLightManager::CLightManager: every light's default direction, (1, 0, 0) at record +0x24"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10080040"
+kind = "function"
+name = "light manager slot 3: a light's colour, four floats at record +8"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008006e"
+kind = "site"
+name = "CLightSrc::CheckLightSrcNo: a light's record is 0x5c bytes from the manager's +0xc"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100800a0"
+kind = "function"
+name = "light manager slot 4: range +0x30, 1/range +0x54, three floats +0x38..+0x40; CSun never calls it; also: CLightManager slot 4: range +0x30, 1/range +0x54, attenuation +0x38..+0x40"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10080190"
+kind = "function"
+name = "light manager slot 6: enable, record +0x4c bit 0, and the enabled counts"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008036c"
+kind = "site"
+name = "light manager slot 7: copies a light record whole"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100803a5"
+kind = "site"
+name = "light manager slot 7: asks the owner for its world matrix"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100803e4"
+kind = "site"
+name = "light gather: a direction brought out of the owner's frame again, g_FastProc +0x1c"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008040e"
+kind = "site"
+name = "light manager slot 7: turns the copy's position through the owner's world matrix, g_FastProc +0x18"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10080550"
+kind = "function"
+name = "light manager slot 9: SetDirection(id, space, x, y, z) into record +0x24"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100805a8"
+kind = "site"
+name = "light manager slot 9: space 0 stores the vector as given"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100805be"
+kind = "site"
+name = "light manager slot 9: space 2 takes a world vector into the frame of the manager's own object"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008060f"
+kind = "site"
+name = "light manager slot 9: g_FastProc +0x8c, the transpose of the object's world placement"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100806b0"
+kind = "function"
+name = "light manager slot 12: a new light of the given type at record +4; also: CLightManager slot 12: a free record, D3D light type at +4"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100807a0"
+kind = "function"
+name = "light manager slot 13: or flags into record +0x50"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10080a60"
+kind = "function"
+name = "light manager slot 18: record +0x4c bit 1, set when the argument is 0"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10080ab8"
+kind = "site"
+name = "light manager slot 18: a non-zero argument clears D3DLIGHT_NO_SPECULAR, bit 1 of +0x4c"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10080aea"
+kind = "site"
+name = "light manager slot 18: 0 sets D3DLIGHT_NO_SPECULAR, bit 1 of +0x4c"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10080b50"
+kind = "function"
+name = "light manager slot 19: the count of lights that are on, +0x18"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10081a58"
+kind = "site"
+name = "view's projection setup: the world matrix's pointer at +0x14 of a 100-byte camera block"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10081a92"
+kind = "site"
+name = "view projection: the field of view (slot 17) put at +0xc of the 100-byte camera block"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10081ca6"
+kind = "site"
+name = "a view's draw: the pass list's group 0 is run"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10081cab"
+kind = "site"
+name = "a view's draw: pool 0 emptied, after group 0"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10081cd5"
+kind = "site"
+name = "a view's draw: the pass list's group 1 is run"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10081ce8"
+kind = "site"
+name = "a view's draw: pool 1 emptied, after group 1"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100820c0"
+kind = "function"
+name = "view slot 15: the viewport rectangle, the four ints at +0x10"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10082dfa"
+kind = "site"
+name = "copies a frame's class word from another frame"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10082f60"
+kind = "function"
+name = "view's placement getter: forwards type 2 to its attached object"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10083002"
+kind = "site"
+name = "CBufferingCamera slot 23: a bare return, its value taken in edx and nothing on the stack"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10083120"
+kind = "function"
+name = "view slot 31: the view it was handed as its parent"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10083a2b"
+kind = "site"
+name = "CCamera constructor: installs the vtable 0x1009c620"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10083acd"
+kind = "site"
+name = "CCamera constructor: the view's interface kept at +0x19c, its address made with an add"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10083b72"
+kind = "site"
+name = "CCamera's constructor: loads component 6, the shader"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10083f2e"
+kind = "site"
+name = "CCamera reflection draw: the mirror's view given its parent, through view slot 32"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10084514"
+kind = "site"
+name = "CCamera::Render: sends the state its infrared flag, a block of mask 1, bit 0 from flag word 0x20"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10084524"
+kind = "site"
+name = "CCamera::Render: tests its flag word's infrared bit, 0x20"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008458f"
+kind = "site"
+name = "CCamera::Render: the REFLECTION_SHIFTED mirror's draw, not gated by flag 8"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100845c8"
+kind = "site"
+name = "CCamera::Render: sends the infrared flag again after the first render it nests"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100845eb"
+kind = "site"
+name = "CCamera::Render: flag 8 skips the sky's pass"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10084643"
+kind = "site"
+name = "CCamera::Render: the sky's pass, flags 0x800"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008468e"
+kind = "site"
+name = "CCamera::Render: the REFLECTION mirror's draw, after the scene's own sky pass"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100846c7"
+kind = "site"
+name = "CCamera::Render: sends the infrared flag again after the third render it nests"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10084701"
+kind = "site"
+name = "CCamera::Render: flag 8 skips the world and the weather's pass"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10084732"
+kind = "site"
+name = "CCamera::Render: clears flag 0x200 before it draws the world"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10084738"
+kind = "site"
+name = "CCamera::Render: 0x200 cleared from the flag word"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008477e"
+kind = "site"
+name = "CCamera::Render: the world is asked to draw"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10084781"
+kind = "site"
+name = "a reflection camera, handed 0x120 for the world and never the weather's 0x1000 pass"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10084790"
+kind = "site"
+name = "CCamera::Render: hands over the weather's 0x1000 pass only while flag 0x200 is still clear"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100847eb"
+kind = "site"
+name = "CCamera::Render: where flag 8 goes on, past the world and the weather"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008481a"
+kind = "site"
+name = "CCamera::Render: sends the infrared flag clear before it returns"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10084910"
+kind = "function"
+name = "CCamera slot 7: copies out the eight-word parameter block at +0x13c; +0xc near, +0x10 far, +0x14 field"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10084950"
+kind = "function"
+name = "CCamera/CAtmosphere wrapper slot 8: the one writer of the atmosphere's +0x16c"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10084a79"
+kind = "site"
+name = "CCamera slot 13: the flag word +0x164 set whole"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10084ac7"
+kind = "site"
+name = "CCamera slot 13: returns past two stack values"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100850f0"
+kind = "function"
+name = "CCamera slot 28: atan2(m4, m0), atan2(m0, m4), atan2(m8, |m0,m4|) of the camera matrix"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100851c0"
+kind = "function"
+name = "CCamera slot 27: pixels per radian, the viewport's width over the view's field of view"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10086570"
+kind = "function"
+name = ".ske time reader: six dwords and eight bytes (section at +0, hour at +0xc, minute at +0x10)"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008bca0"
+kind = "function"
+name = "projector: a point tested near <= depth <= far, its z far (depth - near) / (depth (far - near))"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008dc40"
+kind = "function"
+name = "operator new"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008e98c"
+kind = "function"
+name = "the C runtime's rand"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008ea28"
+kind = "site"
+name = "operator new, past the small-block heap's 0x3f8: HeapAlloc with no flags, so nothing is cleared"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009a1fc"
+kind = "datum"
+name = "float 0.5: where the sun's sight ray starts from the eye, and the half of a projector's field"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009a9c8"
+kind = "datum"
+name = "per blend mode: whether to override the fog colour {0,0,1,1,0,1}"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009a9d0"
+kind = "datum"
+name = "per blend mode fog colour: mode 2 (additive) 0xff000000, mode 3 0xffffffff, mode 5 0xff7f7f7f"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009ae18"
+kind = "datum"
+name = "CPrimBuffer vtable: slot 0 SetPasses, slot 2 AddItem"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009b0ec"
+kind = "datum"
+name = "the first of the floats the pass descriptors are filled from, to 0x1009b120"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009b120"
+kind = "datum"
+name = "the last of the floats the pass descriptors are filled from, 1.0"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009b13c"
+kind = "datum"
+name = "draw-item manager vtable: slot 0 Alloc(kind, group), slot 1 empty a group's pool"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009b160"
+kind = "datum"
+name = "vtable of CShade's interface at +4: slot 2 BeginDraw, slot 4 EndDraw"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009b2fc"
+kind = "datum"
+name = "shader component's interface 4, vtable: 3 and 8 light vertices, 4 a sprite's colour, 5 infrared, 6 merge, 7 state"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009b35c"
+kind = "datum"
+name = "7.0, the end of the lit colour's knee and the gain of the infrared's filter"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009b360"
+kind = "datum"
+name = "0.33, the share of each of red, green and blue in the infrared's filter"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009b76c"
+kind = "datum"
+name = "render settings interface vtable: 0 QueryInterface, 2 set by index, 3 get by index"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009b828"
+kind = "datum"
+name = ".ske reader vtable: 0 fill record, 1 section count, 2 keyframe count, 3 time A, 4 day length, 5 start time, 6 trailer int, 7 sky flag"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009b988"
+kind = "datum"
+name = "CAtmData's vtable; slot 3 the day lengths, 4 GetEvents, 5 interpolation, 6 GetTimeDiffInSec, 7 start time, 8 sky flag"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009ba80"
+kind = "datum"
+name = "CAtmosphere interface at +0x130: slot 9 sets the clock"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009bad0"
+kind = "datum"
+name = "CAtmosphere component vtable: 5 SendMsg, 6 start at a game time, 9 get state, 10 SetObjectState"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009bb48"
+kind = "datum"
+name = "float 1.1: the end of a body's arc, in half turns"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009bb4c"
+kind = "datum"
+name = "table: the twelve world-flag bits a default ground query takes"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009bde4"
+kind = "datum"
+name = "table: a snowflake's texture corners, a quarter turn each by its index's low two bits"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009be14"
+kind = "datum"
+name = "float 1.3, the field across that V0 is taken at"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009be18"
+kind = "datum"
+name = "float 0.975, the field up that V0 is taken at"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009be28"
+kind = "datum"
+name = "float 0.1, the least a snowflake's depth fade comes to"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009be70"
+kind = "datum"
+name = "float 0.0195, the snowflake's size factor"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009beb8"
+kind = "datum"
+name = "float 0.0065, the raindrop's size factor"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009bf28"
+kind = "datum"
+name = "float 1/300000: the nebula's drift, a tile in 300 s"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009bf2c"
+kind = "datum"
+name = "float 1/100000: the stars' drift, a tile in 100 s"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009bf30"
+kind = "datum"
+name = "float 1/50000: the clouds' drift, a tile in 50 s"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009c020"
+kind = "datum"
+name = "CSky vtable: slot 2 a bare return, slot 3 the update at 0x1007ac60"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009c190"
+kind = "datum"
+name = "CSun vtable: 0 QueryInterface, 2 Render, 4 takt; property interface 0x1009c164 at +4"
+doc = "docs/10-sky/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009c1ac"
+kind = "datum"
+name = "float -0.1: the start of a body's arc, in half turns"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009c1f0"
+kind = "datum"
+name = "light manager vtable: 3 colour, 4 range and three floats, 6 enable, 9 delete, 12 create, 13 flags, 18 bit 1; also: CLightManager vtable: 3 colour, 4 range and attenuation, 5 spot, 6 on/off, 8 position, 9 direction, 11 is on, 12 create, 13 flags, 17 get colour"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009c620"
+kind = "datum"
+name = "CCamera vtable; slot 28 the three angles"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a1644"
+kind = "datum"
+name = "'Invalid matrix class in N3DSCALEDMATRIX', the panic that names the frame's class"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a1d68"
+kind = "datum"
+name = "pass descriptors of group 1: fourteen of 24 bytes; layer 0, the sky's, near 700, far 50000, z 1.0"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a1d6c"
+kind = "datum"
+name = "pass descriptors, group 1 layer 0: its near plane, 700"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a1d70"
+kind = "datum"
+name = "pass descriptors, group 1 layer 0: its far plane, 50000"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a2354"
+kind = "datum"
+name = "1/6, the slope of the lit colour's knee"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a2360"
+kind = "datum"
+name = "5/6, the offset of the lit colour's knee"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a35f8"
+kind = "datum"
+name = "table: a snowflake's mirror by its index's low two bits (with 0x100a3608)"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a3608"
+kind = "datum"
+name = "table: a snowflake's mirror by its index's low two bits (with 0x100a35f8)"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a3800"
+kind = "datum"
+name = "the vertex format of the sky's screen-wide quad"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a3828"
+kind = "datum"
+name = "a copy of group 1's fourteen pass descriptors, written and never read"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a5d30"
+kind = "datum"
+name = "the item renderer, one global object; keeps a copy of the shade's state block at +0x18"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a5e44"
+kind = "datum"
+name = "global: the shader component's interface 4, as the item renderer holds it"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a5f80"
+kind = "datum"
+name = "static identity frame of class 1, copied into each landscape cell's item"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a6000"
+kind = "datum"
+name = "global: the draw-item manager"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a6060"
+kind = "datum"
+name = "pass descriptors of group 0: four of 24 bytes, all type 0, near 0.5, far 700, z 0.1 to 0.99"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a60c0"
+kind = "datum"
+name = "global: CShade's first prim buffer"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a60c4"
+kind = "datum"
+name = "global: CShade's second prim buffer"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a60e8"
+kind = "datum"
+name = "global: the one shader component object"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a60f8"
+kind = "datum"
+name = "static identity frame of class 1, copied by CShade::EndDraw"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a6798"
+kind = "datum"
+name = "the names of the 36 render settings, 36-byte descriptors"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a6ca8"
+kind = "datum"
+name = "CSettings, the page of 36 render settings, its values from +4"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a6cac"
+kind = "datum"
+name = "render settings values (CSettings+4), 36 dwords by index; index 0 ForceSWFog has no reader"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a6f54"
+kind = "datum"
+name = "the lightning's ground query mask: zero in the file, 0xfff once 0x100723d0 has run"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a70a8"
+kind = "datum"
+name = "the root of 2 that scales a snowflake drawn as a diamond"
+doc = "docs/10-sky/evidence/weather.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a7138"
+kind = "datum"
+name = "CSky's static render record for its layers: flags 0, so the scene's fog applies"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a7168"
+kind = "datum"
+name = "the fixed matrix of the sky's screen-wide quad"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a71d8"
+kind = "datum"
+name = "the dome layers' matrix: the identity, with a translation written each frame"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a7218"
+kind = "datum"
+name = "the clouds' matrix: the identity, with a translation written each frame"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a7410"
+kind = "datum"
+name = "a copy of group 0's four pass descriptors, written and never read"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100019c5"
+kind = "site"
+name = "text overlay: FOGENABLE 0 while it draws, 1 after (0x10001cff)"
+doc = "docs/10-sky/"
+read = true
+# --- R8: a placed object's scale (docs/04-missions.md "Object", docs/07-objects.md) ---
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10005144"
+kind = "site"
+name = "SetGameTime: the time stored at 0x10032a38"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000727c"
+kind = "site"
+name = "the game time's offset, 0x10795140, written from a network session's time message"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10007507"
+kind = "site"
+name = "the game time's offset, 0x10795140, written from a network session's time message (second site)"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100075bb"
+kind = "site"
+name = "a slot-23 call that shares a branch with a +0x58 call; not a camera's"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000842a"
+kind = "site"
+name = "AddNewObjectToGame: calls SetScale with the scale of the block it is given"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10008580"
+kind = "site"
+name = "an adder of objects: calls the new object's slot 14"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100091bd"
+kind = "site"
+name = "CreateMirrorObject: calls SetScale; no module imports it"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100092ba"
+kind = "site"
+name = "an adder of objects: calls the new object's slot 14 (second)"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100093ab"
+kind = "site"
+name = "AddMirrorObjectToGame: calls SetScale; no module imports it"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100095d8"
+kind = "site"
+name = "AddNewMirrorToGame: calls SetScale; no module imports it"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10009717"
+kind = "site"
+name = "an adder of objects: calls the new object's slot 14 (third)"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000a0a6"
+kind = "site"
+name = "world load: each object is handed its saved state through its slot 18"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000a400"
+kind = "function"
+name = "settings registry slot 3: matches the key's low word to an id, then calls that page's getter"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000a43c"
+kind = "site"
+name = "settings registry slot 3: passes the key's high word on as the setting's index"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10013bd0"
+kind = "function"
+name = "stdRenderGame: opens a frame with the depth's clear and the begin-scene"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10013ca1"
+kind = "site"
+name = "stdRenderGame: the render device's slot 10, the depth buffer's clear"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10013cac"
+kind = "site"
+name = "stdRenderGame: the render device's slot 12, begin-scene"
+doc = "docs/10-sky/evidence/dome.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10122658"
+kind = "datum"
+name = "the settings registry's table: 8-byte records of an id and an interface, at most 0x80"
+doc = "docs/10-sky/evidence/colour-and-fog.md"
+read = true

@@ -1,4 +1,4 @@
-<!-- Phase R research note R5: Effects. Where this note and docs/ disagree, docs/ wins: docs/11-effects.md#how-an-effect-runs--read -->
+<!-- Phase R research note R5: Effects. Where this note and docs/ disagree, docs/ wins: docs/11-effects/evidence/running.md#how-an-effect-runs -->
 
 > **Superseded since this note was written:**
 >

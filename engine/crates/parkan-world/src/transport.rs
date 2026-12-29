@@ -1,7 +1,7 @@
 //! Transport minerals (order 6, `M_Task_Transport`): a transport's round between its clan's
 //! nearest mine with a free loading place and its nearest storage, loading and unloading at
 //! 100 a second. The task walks where the round sends it; the play picks the places and moves
-//! the ore. See `docs/32-builder.md`, "Transporting ore", and `docs/23-economy.md`, "A
+//! the ore. See `docs/32-builder/`, "Transporting ore", and `docs/23-economy/`, "A
 //! transport's round".
 
 use std::collections::HashMap;

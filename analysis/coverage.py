@@ -52,6 +52,13 @@ X = capstone.x86
 
 GAME = Path("/Users/dragonee/Kod/parkan/Parkan Iron Strategy")
 LEDGER = Path(__file__).with_name("known.toml")
+DOCS = Path(__file__).parent.parent / "docs"
+
+
+def ledgers() -> list[Path]:
+    """known.toml, then the references.toml of each folder under docs/."""
+    return [p for p in (LEDGER, *sorted(DOCS.glob("*/references.toml"))) if p.exists()]
+
 
 #: The game's own modules.  `libogg`, `libvorbis`, `winmm` and the installer
 #: helper are third-party and are nobody's job to read.
@@ -359,14 +366,12 @@ class Module:
 
 
 def ledger() -> list[Entry]:
-    if not LEDGER.exists():
-        return []
-    raw = tomllib.loads(LEDGER.read_text())
     out = []
-    for row in raw.get("entry", []):
-        out.append(Entry(row["module"], int(str(row["at"]), 16),
-                         row.get("kind", "function"), row["name"],
-                         row.get("doc", ""), row.get("read", False)))
+    for path in ledgers():
+        for row in tomllib.loads(path.read_text()).get("entry", []):
+            out.append(Entry(row["module"], int(str(row["at"]), 16),
+                             row.get("kind", "function"), row["name"],
+                             row.get("doc", ""), row.get("read", False)))
     return out
 
 

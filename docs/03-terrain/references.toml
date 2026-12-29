@@ -1,0 +1,4345 @@
+# Every address of the game's code that docs/03-terrain/ cites.  Format: analysis/README.md.
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10014b3e"
+kind = "site"
+name = "mesh's draw returns at once while its byte +0x1fa is set, and sets it as it starts"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10014ccc"
+kind = "site"
+name = "mesh's draw: the object's class bit against the camera's object mask"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10014d1c"
+kind = "site"
+name = "mesh's draw: its nodes, only for a class in the mask"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10014d2d"
+kind = "site"
+name = "mesh's draw: pass flag 0x20 leaves out the shadow, the mesh's second pass"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10014d6d"
+kind = "site"
+name = "mesh's draw: its shadow, only for a class in the mask"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10015188"
+kind = "site"
+name = "mesh's draw: its effects, only for a class in the mask"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10015290"
+kind = "function"
+name = "mesh's interface 0x18 slot 13, end of a render: clears its drawn byte, tells its effect manager"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10011e0e"
+kind = "site"
+name = "a thiscall through +0xc that pushes one word: not the render's cached setter, which takes two"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10011ee1"
+kind = "site"
+name = "a second thiscall through +0xc that pushes one word: not the render's cached setter"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10017a44"
+kind = "site"
+name = "a debug draw tests 0x20 of a word of its own, not a pass flag"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10018005"
+kind = "site"
+name = "a second debug draw tests 0x20 of a word of its own, not a pass flag"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x10003b8e"
+kind = "site"
+name = "manager's constructor writes a field of its own at +0xa0"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x10003d6e"
+kind = "site"
+name = "effect manager's message 28 writes its clock, +0x38"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x10004008"
+kind = "site"
+name = "effect manager's message 4: the clock written once, as it is bound"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x10004099"
+kind = "site"
+name = "manager's draw keeps the camera's eye at +0xac, once, under the manager's flag 4"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x10004d50"
+kind = "function"
+name = "end of a render: clears the instances' drawn bytes, +0x145, and the manager's flag 4, its eye"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x100074ad"
+kind = "site"
+name = "instance's constructor writes its next time, +0x30"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x10007502"
+kind = "site"
+name = "instance's constructor writes +0xa0 whole, 0x40"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x100079a3"
+kind = "site"
+name = "instance's loading sets 0x100 of +0xa0, not the point's answer"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x100079c1"
+kind = "site"
+name = "instance's loading sets 0x10 of +0xa0, not the point's answer"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x10007b52"
+kind = "site"
+name = "instance's restart request sets 0x20 of +0xa0"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x10007ded"
+kind = "site"
+name = "instance draw sets 0x40 of +0xa0, not the point's answer"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x10007e0a"
+kind = "site"
+name = "instance draw goes on only inside the six planes of the camera whose draw the shade last began"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x10007e6d"
+kind = "site"
+name = "instance draw goes on only at a level under 8"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x10007e93"
+kind = "site"
+name = "instance draw sets 0x40 of +0xa0, a second place, not the point's answer"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x10007ea1"
+kind = "site"
+name = "instance draw asks again only once the manager's clock has passed the instance's next time"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x10007f8c"
+kind = "site"
+name = "instance draw keeps the point's answer, +0xa0 bit 3"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x10008011"
+kind = "site"
+name = "instance draw's test sets the instance's next time, +0x30, to now"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x1000816b"
+kind = "site"
+name = "instance update writes a flag of +0xa0, not the point's answer"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x1000819a"
+kind = "site"
+name = "instance update clears 0x40 of +0xa0, not the point's answer"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x10008287"
+kind = "site"
+name = "instance update sets 1 of +0xa0, not the point's answer"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x10011ccb"
+kind = "site"
+name = "a stream's own field at +0xa0"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10005513"
+kind = "site"
+name = "ini key read by GetPrivateProfileStringA with the default string 'error'"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10061402"
+kind = "site"
+name = "Iron_3D.ini at load: the EMBM key read"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006140a"
+kind = "site"
+name = "the EMBM key's text turned into a number by atol: no digit gives 0"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10061736"
+kind = "site"
+name = "Iron_3D.ini REFLECTIONS to Terrain.dll's settings (group 0x1e), setting 26"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006177b"
+kind = "site"
+name = "Iron_3D.ini EMBOSS_BUMP to group 0x1e, setting 25"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10061795"
+kind = "site"
+name = "Iron_3D.ini EMBM to group 0x1e, setting 30"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10069c00"
+kind = "function"
+name = "loading screen: draws itself and ends a frame"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10069e80"
+kind = "site"
+name = "loading screen: render interface slot 13"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10069e87"
+kind = "site"
+name = "loading screen: render interface slot 11, the end of a frame"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007953a"
+kind = "site"
+name = "22 written into a field of a block that is handed on: not a render state"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a269f"
+kind = "site"
+name = "mission load: draws the loading screen after the lodes, just before the placement"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100b4730"
+kind = "function"
+name = "the runtime's text to number: 0 where it finds no digit"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100b47bb"
+kind = "function"
+name = "atol, hands its text on to 0x100b4730"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10001000"
+kind = "function"
+name = "whether a face winds round a point, seen along its normal's largest axis"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100011e0"
+kind = "function"
+name = "whether an edge meets the unit box: its ends against each side, then across each axis"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10001316"
+kind = "site"
+name = "triangle against the unit box: each edge in turn, the first that meets the box says yes"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10001342"
+kind = "site"
+name = "triangle against the unit box: the diagonal along the normal's signs against the face's plane"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10001554"
+kind = "site"
+name = "triangle against the unit box: a corner within 0.5 on every axis says yes"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100015e1"
+kind = "site"
+name = "triangle against the unit box: every corner beyond one of its six sides says no"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000160a"
+kind = "site"
+name = "triangle against the unit box: every corner beyond one of the twelve planes through its edges says no"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100017d0"
+kind = "function"
+name = "which of the eight planes through the unit box's corners a point is beyond"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10001c80"
+kind = "function"
+name = "export 203, mrnParaIntersectsPoly: whether a triangle meets a box, given its centre and scales"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10001cb2"
+kind = "site"
+name = "mrnParaIntersectsPoly: moves each corner by the centre and multiplies it by the three scales"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10001cfa"
+kind = "site"
+name = "mrnParaIntersectsPoly: the face's normal from its corners, when it is handed none"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10002240"
+kind = "function"
+name = "cross product of two vectors, a face's normal for mrnParaIntersectsPoly"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100034b5"
+kind = "site"
+name = "installs one of five builds of g_FastProc slot 13, by the processor's extensions"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10004ca5"
+kind = "site"
+name = "pushes IID_IDirectDraw7"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10004cca"
+kind = "site"
+name = "pushes IID_IDirect3D7"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000652e"
+kind = "site"
+name = "pushes IID_IDirectDraw7, the second place"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10006676"
+kind = "site"
+name = "the cooperative level's flags: DDSCL_FPUSETUP (0x800)"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10006d07"
+kind = "site"
+name = "3D render slot 11, the end of a frame: reads the control word and sets single precision if it is not"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10006d3f"
+kind = "site"
+name = "3D render slot 11, the end of a frame: the fldcw that sets single precision"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10007030"
+kind = "function"
+name = "projection matrix: perspective from the field of view, or a window at depth d; depth far/(far - near) (z - near)"
+read = true
+doc = "docs/03-terrain/"
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100070d3"
+kind = "site"
+name = "projection from a window: left, top, width, height at depth d"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10007170"
+kind = "function"
+name = "render slot 25, camera: viewport (8), perspective (1) or window (0x10) projection, view (2)"
+read = true
+doc = "docs/03-terrain/"
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10007470"
+kind = "function"
+name = "render slot 18, a draw: cull mode NONE where its flags carry 4, CW where not"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000748f"
+kind = "site"
+name = "render slot 18: the cull mode from flag 4"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000764f"
+kind = "site"
+name = "render slot 8: the cull mode from flag 4"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10007740"
+kind = "function"
+name = "render slot 27, a draw: cull mode NONE where its flags carry 4, CW where not"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10007793"
+kind = "site"
+name = "render slot 27: the cull mode from flag 4"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10007b66"
+kind = "site"
+name = "text draw sets cull mode NONE"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10007ca0"
+kind = "function"
+name = "render slot 10: Clear the depth buffer (D3DCLEAR_ZBUFFER, z 1), whole or a rect"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10007e50"
+kind = "function"
+name = "render slot 28: makes a texture by flags"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10007ee0"
+kind = "site"
+name = "render slot 28: flag 0x800000 is pixel format 88, V8U8"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000877e"
+kind = "site"
+name = "phase setter: a block is taken for phase 10"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100087a8"
+kind = "site"
+name = "phase setter: a block is taken for phase 11"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100087b1"
+kind = "site"
+name = "phase setter: stage 0's bump matrix, luminance scale and offset from the block"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10008aa0"
+kind = "function"
+name = "render slot 19: SetClipPlane(index, plane)"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10008e85"
+kind = "site"
+name = "pushes IID_IDirect3D7, the second place"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10009450"
+kind = "function"
+name = "view matrix from a camera transform: forward as depth, left negated as x, up as y"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000dc59"
+kind = "site"
+name = "tests 0x20 of a flags word for the render's own records, not a pass flag"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000de0b"
+kind = "site"
+name = "a second test of 0x20 of a flags word for such records, not a pass flag"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10018c50"
+kind = "function"
+name = "g_FastProc +0x60: whether a face's three corners all lie outside one plane"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100246b0"
+kind = "function"
+name = "g_FastProc slot 13, plain x87 build: makes a vector unit in place"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1002b165"
+kind = "function"
+name = "the C runtime's floating-point set-up: _controlfp to double precision"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100311e0"
+kind = "datum"
+name = "double, one of the edge planes' two bounds of 1 either side (with 0x100311e8)"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100311e8"
+kind = "datum"
+name = "double, one of the edge planes' two bounds of 1 either side (with 0x100311e0)"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100311f0"
+kind = "datum"
+name = "double, one of the box test's two bounds of 0.5 either side (with 0x100311f8)"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100311f8"
+kind = "datum"
+name = "double, one of the box test's two bounds of 0.5 either side (with 0x100311f0)"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10031200"
+kind = "datum"
+name = "double, one of the corner planes' two bounds of 1.5 either side (with 0x10031208)"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10031208"
+kind = "datum"
+name = "double, one of the corner planes' two bounds of 1.5 either side (with 0x10031200)"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100312f8"
+kind = "datum"
+name = "IID_IDirectDrawColorControl, in the GUID table; nothing references it"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10031308"
+kind = "datum"
+name = "IID_IDirectDrawGammaControl, in the GUID table; nothing references it"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10034654"
+kind = "datum"
+name = "table: pixel format 88's words: bump du dv, 16 bits, du mask 0xff, dv mask 0xff00"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1003466c"
+kind = "datum"
+name = "availability word of pixel format 88, V8U8"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10036a30"
+kind = "datum"
+name = "render phase table, 20 x 44 bytes; record 16 is phase 10: BUMPENVMAP, then texture x diffuse, diffuse alpha"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10001a10"
+kind = "function"
+name = "triangulation: starts one from a face's three corners"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10001c30"
+kind = "function"
+name = "triangulation: starts one from four corners, the band's box"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10001fe0"
+kind = "function"
+name = "triangulation: swaps an edge"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10002ae0"
+kind = "function"
+name = "in-circle test: four squared lengths, each by a triangle's area, summed against 0"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10002df0"
+kind = "function"
+name = "called by the orientation test 0x10002ef0"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = false
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10002df7"
+kind = "site"
+name = "orientation test's callee: its copy of edx, left where the basement builder's second corner pair lies"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10002ef0"
+kind = "function"
+name = "orientation test of three sites: whether they turn counter-clockwise"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10002ef6"
+kind = "site"
+name = "orientation test: its copy of edx, left on the stack where the basement builder's apex pair lies"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10003510"
+kind = "function"
+name = "whether the face left of an edge is a triangle turning counter-clockwise"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10003660"
+kind = "function"
+name = "triangulation: swaps an edge that fails the in-circle test, never a constraint, and recurses"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10003cc0"
+kind = "function"
+name = "triangulation: puts a site in, with a tolerance of 0.001"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10004e60"
+kind = "function"
+name = "ORs two labels into an edge's +0xc and its reverse's"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10004eb0"
+kind = "function"
+name = "triangulation: lays an edge between two points in as a labelled constraint"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100057e5"
+kind = "site"
+name = "constraint: marks the edge record (+0x60 = 1), so that it is never swapped"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10007e20"
+kind = "function"
+name = "marks the edges of the face left of an edge by going round it, at most 0x2710 steps"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10007f00"
+kind = "function"
+name = "walks a triangulation's edge list and hands each left-hand triangle once to a callback"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10007f36"
+kind = "site"
+name = "triangulation walk: an edge and then its reverse, where the left face is not marked yet"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10007f7d"
+kind = "site"
+name = "triangulation walk: calls the callback for the edge's left face"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10007fe7"
+kind = "site"
+name = "triangulation walk: calls the callback for the reverse edge's left face"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10008170"
+kind = "function"
+name = "distance between two points across the ground, in x and y"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10008880"
+kind = "function"
+name = "clips a contour's segment to a landscape face"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000ada0"
+kind = "function"
+name = "checks an inner ring's edge against the final outer contour ('... and inner contour intersect')"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000b710"
+kind = "function"
+name = "floods a label across unconstrained edges, from the first labelled edge of a face"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000b870"
+kind = "function"
+name = "CountOutsideTrianglesProc: counts the triangles labelled 2, panics on mixed labels"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000bad0"
+kind = "function"
+name = "counts the band's triangles labelled 1 ('New basement faces qty'), throws on a mixed one"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000bdb0"
+kind = "function"
+name = "the building cut: frees an edge and writes 3 into its winged-edge slot; also: the insertion's other new-face builder, run per cut landscape face: takes that face's flags and texture pair from the template, its corners' layer-1 UV and blend from the contour, and a layer-2 UV from the world xy times 0.05"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000bdd9"
+kind = "site"
+name = "piece builder: makes a face only of a triangle labelled 2, outside the contour"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000c0fb"
+kind = "site"
+name = "piece builder: writes a piece's first corner's y, left where the basement builder's first pair lies"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000c124"
+kind = "site"
+name = "piece builder: a corner's normal, (0, 0, 0), as the basement builder's"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000c309"
+kind = "site"
+name = "adjacency[edge] = 0xFFFF, then field 13's 2-bit slot for that edge"
+doc = "docs/03-terrain/evidence/file.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000c6cd"
+kind = "site"
+name = "piece builder: links a piece's edge that is the whole of its cut face's edge"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000c8c6"
+kind = "site"
+name = "piece builder: logs 'OUTER LINK!!!!, #%d' with the neighbour across that edge"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000c8e7"
+kind = "site"
+name = "insertion: a landscape edge bordering the basement takes 0x8000 | n, its neighbour round the outside, as its link ('OUTER LINK!!!!')"
+read = true
+doc = "docs/03-terrain/evidence/building-sites.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000ccdc"
+kind = "site"
+name = "piece builder: stamps the cut face's second texture byte on the new face"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000ccf7"
+kind = "site"
+name = "piece builder: stamps the cut face's first texture byte on the new face"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000cd18"
+kind = "site"
+name = "piece builder: stamps the cut face's flags on the new face"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000cd40"
+kind = "function"
+name = "basement face builder: every face layer-1 slot 0, no second layer, flags 0x300, surface 0, its own normal; each corner's layer-1 UV from its world xy times 0.066, blend 1, a zero vertex normal"
+read = true
+doc = "docs/03-terrain/evidence/building-sites.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000cd69"
+kind = "site"
+name = "basement builder: makes a face only of a triangle labelled 1, between the contours"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000d018"
+kind = "site"
+name = "basement builder: a constructor loop with no body over its three corner records"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000d022"
+kind = "site"
+name = "basement builder: its three corner records, a local array nothing initialises"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000d071"
+kind = "site"
+name = "basement builder: takes the triangle's corners: the edge's origin, its destination, the apex"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000d106"
+kind = "site"
+name = "basement builder: a corner's normal, (0, 0, 0), the mark the insertion fills in later"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000d1fd"
+kind = "site"
+name = "basement builder: a corner's blend, 1"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000d346"
+kind = "site"
+name = "basement builder: a corner's texture coordinates less the face's own lowest whole tile"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000d46d"
+kind = "site"
+name = "basement builder: packs a corner's tile-relative texture coordinates at 1024"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000d4be"
+kind = "site"
+name = "basement builder: packs a corner's texture coordinate at 1024 to the turn"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000d53d"
+kind = "site"
+name = "basement builder: looks a corner up in the vertex list"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000d613"
+kind = "site"
+name = "basement builder: a corner is the same only with the same blend (+0x14)"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000d9c4"
+kind = "site"
+name = "basement face: tex1 = 0 and tex2 = 0xFF written, the map's foundation material with no second layer"
+read = true
+doc = "docs/03-terrain/evidence/building-sites.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000d9e4"
+kind = "site"
+name = "basement builder: writes 0 to the new face's field 3, not its surface word"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000d9fa"
+kind = "site"
+name = "basement builder: sets flag 0x8000 unless a local float is negative; which float is not established"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000e3ce"
+kind = "site"
+name = "PlaceBuilding: call the insertion with the matrix turned by the retry angle"
+read = true
+doc = "docs/03-terrain/evidence/building-sites.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000e430"
+kind = "function"
+name = "building placement (asserts CTerrain::PlaceBuilding and CLandscape::Insert); calls the draw-order rebuild"
+doc = "docs/03-terrain/evidence/file.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000e642"
+kind = "site"
+name = "insertion: IBasement slot 4, the inner (traced) contours in world space"
+read = true
+doc = "docs/03-terrain/evidence/building-sites.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000e664"
+kind = "site"
+name = "insertion: IBasement slot 3, the outer (clearance) contours in world space"
+read = true
+doc = "docs/03-terrain/evidence/building-sites.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000ee99"
+kind = "site"
+name = "building insertion: finds the landscape face under the outer contour's first corner"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000f052"
+kind = "site"
+name = "building insertion: clips the outer contour's segment to a face it walks through"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000f59d"
+kind = "site"
+name = "building insertion: clips the outer contour's segment to a face, the second call"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000f7b0"
+kind = "site"
+name = "building insertion: starts a cut face's own triangulation from its corners"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000f8e6"
+kind = "site"
+name = "building insertion: lays a piece of the outer contour in, labelled 1 on its left and 2 on its right"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000fac7"
+kind = "site"
+name = "building insertion: files the start of a clipped piece as a corner of the final outer contour"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000ff22"
+kind = "site"
+name = "building insertion: files the last clipped end as a corner of the final outer contour"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100104de"
+kind = "site"
+name = "insertion: a landscape face's state, 1 inside the contour, 3 cut by it; each listed as (face, -1)"
+read = true
+doc = "docs/03-terrain/evidence/building-sites.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100105ea"
+kind = "site"
+name = "building insertion: lists a face inside the contour as taken out, (face, -1)"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10010611"
+kind = "site"
+name = "insertion: logs 'Face deleted(INSIDE) #%d'"
+read = true
+doc = "docs/03-terrain/evidence/building-sites.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001071b"
+kind = "site"
+name = "building insertion: lists a face the contour cuts as taken out, (face, -1)"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10010742"
+kind = "site"
+name = "insertion: logs 'Face deleted(ISECTED) #%d'"
+read = true
+doc = "docs/03-terrain/evidence/building-sites.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001079a"
+kind = "site"
+name = "building insertion: gives a cut face's label flood up after 100 runs"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10010b20"
+kind = "site"
+name = "building insertion: sites along the band box's sides every 160 units"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10010be2"
+kind = "site"
+name = "building insertion: starts the band's triangulation from the box round both rings"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10010ee9"
+kind = "site"
+name = "building insertion: lays the final outer contour into the band, labelled 1 left and 2 right"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10010f18"
+kind = "site"
+name = "building insertion: the mean height over the contour's corners, the closing repeat left out"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10010f36"
+kind = "site"
+name = "building insertion: sums the contour's heights in 4-byte floats"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10011147"
+kind = "site"
+name = "building insertion: asks IBuilding slot 13; a 1 puts the inner ring at the contour's mean height"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10011178"
+kind = "site"
+name = "building insertion: lays each inner ring into the band, labelled 2 left and 1 right"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001166d"
+kind = "site"
+name = "building insertion: the first inner corner's height less the final outer contour's mean"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001172e"
+kind = "site"
+name = "building insertion: a failed band pass halves the 160-unit spacing, down to 5"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10011a22"
+kind = "site"
+name = "insertion: logs 'New basement faces qty = %d'"
+read = true
+doc = "docs/03-terrain/evidence/building-sites.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10011b84"
+kind = "site"
+name = "building insertion: runs over the list of cut faces, one triangulation each"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10011bbf"
+kind = "site"
+name = "insertion: a cut landscape face's flags and both texture bytes copied into the new-face template at 0x100a5964"
+read = true
+doc = "docs/03-terrain/evidence/building-sites.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10011cc5"
+kind = "site"
+name = "building insertion: walks each cut face's triangulation with the piece builder (0x1000bdb0)"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10011ce9"
+kind = "site"
+name = "building insertion: walks the band's triangulation with the basement builder (0x1000cd40)"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10011e4d"
+kind = "site"
+name = "building insertion: lists each face its two builders made as (-1, i)"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10011ec4"
+kind = "site"
+name = "building insertion: links every new face's free edge to another new face's within 0.01"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100125b6"
+kind = "site"
+name = "building insertion: resolves each 0x8000 | n edge, the landscape faces round the cut"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10012840"
+kind = "site"
+name = "building insertion fails where a piece's neighbour was itself taken out: frees its lists, returns 0"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10012b59"
+kind = "site"
+name = "building insertion: packs a copied neighbour's corner normal by 127, the landscape's own"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10012cd4"
+kind = "site"
+name = "building insertion: finds a copied neighbour's corner in the vertex list, or adds it"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10013075"
+kind = "site"
+name = "building insertion: a copied neighbour's edge back to the piece, and its twin"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001315e"
+kind = "site"
+name = "building insertion: flags a copied neighbour's other edges' neighbours 0x8000"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001324a"
+kind = "site"
+name = "building insertion: a copied neighbour's field 3 zeroed and its normal packed again"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100133d4"
+kind = "site"
+name = "insertion: writes a face's record, normal as int16 over 32767 ('Replacing face #%d')"
+read = true
+doc = "docs/03-terrain/evidence/building-sites.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100134c4"
+kind = "site"
+name = "building insertion: lists a copied neighbour as (n, copy)"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100134ee"
+kind = "site"
+name = "building insertion: links the edge back of a neighbour already copied"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100135e1"
+kind = "site"
+name = "building insertion: the pass over its vertex list that fills zero normals in"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100137dd"
+kind = "site"
+name = "building insertion: whether a corner's normal is exactly 0 on all three axes"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100138b4"
+kind = "site"
+name = "building insertion: adds up the normals of every new face that has the corner"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10013b16"
+kind = "site"
+name = "building insertion: makes the summed corner normal unit (g_FastProc slot 13)"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10013b19"
+kind = "site"
+name = "building insertion: writes the made normal back into the corner, packed by 127"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10013b38"
+kind = "site"
+name = "building insertion: packs a zero corner's new normal, the sum of its faces', by 127"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10013f20"
+kind = "site"
+name = "building insertion: calls the draw-order rebuild (0x10064770)"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001447b"
+kind = "site"
+name = "building insertion: hands the landscape its vertex list, the normals at +0xc, stride 0x1c"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10014499"
+kind = "site"
+name = "building insertion: hands the landscape the vertex list's +0x18 as its second coordinate pair"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10014518"
+kind = "site"
+name = "building insertion: hands CLadnscape::Patch its new corners, faces and (old, new) face pairs"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100147cc"
+kind = "site"
+name = "building insertion: where IBuilding slot 13 answers 1, takes that difference off the matrix's z"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001485c"
+kind = "site"
+name = "building insertion: hands the set-down matrix to the object"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001539e"
+kind = "site"
+name = "StartCheckMaxBasementAngle: starts the band's triangulation from a box"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001556e"
+kind = "site"
+name = "StartCheckMaxBasementAngle: lays the outer ring in, labelled 1 and 2"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001575d"
+kind = "site"
+name = "StartCheckMaxBasementAngle: lays the inner ring in, labelled 2 and 1"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10015ba0"
+kind = "function"
+name = "vertex list: adds a corner at its end"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10015cef"
+kind = "site"
+name = "vertex list's add: copies a corner record whole, seven dwords"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10015fb0"
+kind = "function"
+name = "static initialiser: 1/127 into 0x100a58ec"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10015fd0"
+kind = "function"
+name = "packs a float3 into a vertex's three normal bytes, times 127"
+read = true
+doc = "docs/03-terrain/evidence/building-sites.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10016040"
+kind = "function"
+name = "static initialiser: 1/32767 into 0x100a58e8"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10016060"
+kind = "function"
+name = "whether two corners' texture coordinate words are the same"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100171e1"
+kind = "site"
+name = "CLandscape constructor: loads Land1.wea into its material manager"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10017410"
+kind = "site"
+name = "CLandscape constructor: sets the patch count (+0x284) to 1, the landscape being patch 0"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100175b4"
+kind = "site"
+name = "CLandscape constructor: chunk 5 is the draw's first coordinate pair"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100175d1"
+kind = "site"
+name = "CLandscape ctor: chunk 0x12, 'Unable to find microtexture mapping chunk'"
+doc = "docs/03-terrain/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10017641"
+kind = "site"
+name = "CLandscape constructor: chunk 0x12 is the draw's second coordinate pair, the microtexture's"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10017849"
+kind = "site"
+name = "CLandscape constructor: the grid origin, corner 0 of stream 2's box"
+doc = "docs/03-terrain/evidence/file.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100178e6"
+kind = "site"
+name = "CLandscape constructor: cells across and down, from stream 1's directory entry"
+doc = "docs/03-terrain/evidence/file.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10017bf4"
+kind = "site"
+name = "CLandscape constructor: cell 0's x and y sizes, kept as reciprocals"
+doc = "docs/03-terrain/evidence/file.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10017c3f"
+kind = "site"
+name = "CLandscape constructor: keeps the reciprocals of a square's sides, +0x14 and +0x18 of the grid record"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10017e6e"
+kind = "site"
+name = "CLandscape::CLandscape: the water box widened by faces with 0x20000 (field 1 bit 0x02)"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10018ce9"
+kind = "site"
+name = "CLandscape constructor: keeps Land2.wea's wear index for its face records"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001a182"
+kind = "site"
+name = "landscape's interface 0x22, at its +0x144, which hands out the water box"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001a420"
+kind = "function"
+name = "wrapper: reads a face descriptor through the terrain's slot 4 and copies its 0x80 bytes out"
+read = true
+doc = "docs/03-terrain/"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001a470"
+kind = "function"
+name = "landscape face descriptor (QI 1 slot 4): +0x3c the face record's dword (flags | surface << 16); also: CTerrain face descriptor by index and stream mask: bit 0 positions, 1 and 6 the UV streams, 2 adjacency and the winged-edge codes, 3 and 8 the texture pair, 13 the blend; the flags always"
+doc = "docs/03-terrain/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001ae50"
+kind = "site"
+name = "landscape face descriptor: makes a corner's uint16 texture coordinates floats, by 1/1024"
+doc = "docs/03-terrain/evidence/file.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001b7b0"
+kind = "function"
+name = "landscape render: StartMeshRender, then the cell draw per square at its chosen level"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001b847"
+kind = "site"
+name = "landscape's draw returns at once while its byte +0x7ae8 is set, and sets it as it starts"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001b937"
+kind = "site"
+name = "landscape draw: hands the shade the material manager loaded from Land1.wea"
+doc = "docs/03-terrain/evidence/file.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001b95e"
+kind = "site"
+name = "landscape render: StartMeshRender with the terrain's manager (+0x7be0) and track 0"
+doc = "docs/03-terrain/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001c0c0"
+kind = "site"
+name = "landscape's walk: a cell's box against the six planes; the eye's own cell is not asked"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001c1d6"
+kind = "site"
+name = "landscape's walk: a cell not seen is passed over"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001c25f"
+kind = "site"
+name = "landscape draw: a square whose list at +0x7b68 is not empty stays at level 0"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001c2a8"
+kind = "site"
+name = "landscape's walk hands the cell draw the faces of its square's cell at the level it chose"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001c2e8"
+kind = "site"
+name = "landscape's walk sets the shade's clip byte +0xca8 for a cell not wholly inside the six planes"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001c35f"
+kind = "site"
+name = "landscape render: cell draw on the cell's run of the draw order (+0x150)"
+doc = "docs/03-terrain/evidence/file.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001c89d"
+kind = "site"
+name = "landscape's draw hands its flags to every object of its map, with 1 for one it holds unseen"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001c921"
+kind = "site"
+name = "landscape's draw: its own effect manager drawn, no class asked"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001d5d0"
+kind = "function"
+name = "static init: the empty box, eight corners of +-FLT_MAX (0x100a5a18)"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001dd56"
+kind = "site"
+name = "landscape's segment test: a face whose flags word carries 0x08 tried again with the segment's ends swapped"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001e636"
+kind = "site"
+name = "CLadnscape::Patch: writes a copied face back over its slot"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001e68d"
+kind = "site"
+name = "CLadnscape::Patch: writes a deleted face's slot with the patch's own number"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001ea84"
+kind = "site"
+name = "CLadnscape::Patch: puts a new face into a free slot past the map's own"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001eb7c"
+kind = "site"
+name = "CLadnscape::Patch: a square's centre at z 0, its origin plus (i + 1/2) squares"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001ec31"
+kind = "site"
+name = "CLadnscape::Patch: for a square, picks the slots past the map's own that hold a face of this patch"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001ecb3"
+kind = "site"
+name = "CLadnscape::Patch: the face's three corners for Ngi32.dll's export 203"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001ed12"
+kind = "site"
+name = "CLadnscape::Patch: asks export 203 with the square's reciprocals, 0.0001 for z and no flags"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001ed6f"
+kind = "site"
+name = "CLadnscape::Patch: a face that meets the square goes into the square's list"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001edae"
+kind = "site"
+name = "CLadnscape::Patch: the first face to meet a square adds the building to the square's list"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001edf0"
+kind = "function"
+name = "adds a building to the list of a square that keeps it at level 0"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001eed0"
+kind = "function"
+name = "adds a laid face to a square's own list"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001efd0"
+kind = "function"
+name = "landscape's slot 13, end of a render: clears its drawn byte and its effect manager's"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001fde4"
+kind = "site"
+name = "CLandscape::Initialize: the reflection camera under UseReflections, REFLECTION_SHIFTED under UseEMBMReflections, else REFLECTION"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001fdf9"
+kind = "site"
+name = "landscape init: REFLECTION's rectangle, from Ngi32.dll's export 302, slot 23"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001fe75"
+kind = "site"
+name = "landscape init makes the camera named REFLECTION_SHIFTED, UseEMBMReflections on"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001fec9"
+kind = "site"
+name = "landscape init makes the camera named REFLECTION, UseEMBMReflections off"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001ff0e"
+kind = "site"
+name = "landscape init calls the reflection camera's slot 14 with the argument it was given itself"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001ff65"
+kind = "site"
+name = "landscape init: REFLECTION_SHIFTED's rectangle, the texture's square, (0, 0, 256, 256)"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001fff7"
+kind = "site"
+name = "landscape init sets the reflection camera's flag word to 1"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100205d5"
+kind = "site"
+name = "landscape segment query: a point's cell, floor((x - x0) * inv) on each axis"
+doc = "docs/03-terrain/evidence/file.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10022630"
+kind = "function"
+name = "landscape interface 0x22 slot 3: the water box's top corners at the water level, (min x, min y), (max x, min y), (max x, max y), (min x, max y)"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100227c0"
+kind = "function"
+name = "sets the UV unpack scale at 0x100a5a04 to 1/1024"
+read = true
+doc = "docs/03-terrain/evidence/building-sites.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100227cf"
+kind = "site"
+name = "stores 1/1024 at 0x100a5a04, the landscape's texture coordinate scale"
+doc = "docs/03-terrain/evidence/file.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002b470"
+kind = "function"
+name = "lighting helper: with phase 9 and a face that is not water, track 1's texture as stage 2 at phase 9 and no pass; else a light pass on track 0"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002b49d"
+kind = "site"
+name = "a liquid's face skips the one-item microtexture, whatever the device"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002b4a3"
+kind = "site"
+name = "a ground face's microtexture made the second stage of its own item, on a device with phase 9"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002b4b6"
+kind = "site"
+name = "lighting helper: manager slot 3 (handle, track 1, &out) -- who asks for track 1"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002b505"
+kind = "site"
+name = "surface built over a ground one: blend mode 4, SRCALPHA/INVSRCALPHA"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002b538"
+kind = "site"
+name = "the ground's microtexture passes: range 260 over the camera's field of view"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002b5f3"
+kind = "site"
+name = "a liquid's triangles are not measured: all of them take the microtexture"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002b5fd"
+kind = "site"
+name = "the ground's microtexture passes take only a triangle with a corner in that range"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002b89b"
+kind = "site"
+name = "microtexture's item copied from the liquid's"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002b8a0"
+kind = "site"
+name = "microtexture's item: a block of the landscape item copied over after 0x1002be70"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002b8ce"
+kind = "site"
+name = "microtexture's item takes the landscape item's flags less 0x400"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002b8da"
+kind = "site"
+name = "a liquid's microtexture skips the distance fade"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002b8e0"
+kind = "site"
+name = "the ground's microtexture passes: the distance fade, 260 over the field, and their alpha mode"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002b95c"
+kind = "site"
+name = "microtexture's item takes the twin material whole"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002b96f"
+kind = "site"
+name = "lighting helper: manager slot 3 with track 0 for the light pass"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002b98d"
+kind = "site"
+name = "microtexture's item takes its phase from CShade +0xbe4"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002b9ae"
+kind = "site"
+name = "microtexture's blend mode: the ground's from +0xbe8, a liquid's from +0x1930"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002b9c0"
+kind = "site"
+name = "the ground's microtexture item, on a device without phase 9: blend mode from CShade +0xbe8"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002b9e0"
+kind = "site"
+name = "a liquid's microtexture item: blend mode from CShade +0x1930"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002b9fb"
+kind = "site"
+name = "microtexture's item: the blend mode stored at +0xcc"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002ba04"
+kind = "site"
+name = "microtexture's item: depth test on"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002ba0e"
+kind = "site"
+name = "microtexture's item: depth write off"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002bcd7"
+kind = "site"
+name = "microtexture's item: stream 18's coordinates by the UV unit"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002be70"
+kind = "function"
+name = "copies a landscape item's vertices, normals, frame and lights for its microtexture's item"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002bf98"
+kind = "site"
+name = "microtexture's item takes the liquid item's light count and array, +0x120 and +0x124"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002c000"
+kind = "function"
+name = "cell draw's layer-2 surface: slot 3 track 0, then the lighting helper with water 0"
+doc = "docs/03-terrain/evidence/file.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002c02d"
+kind = "site"
+name = "second material's item: copies the first's vertices, normals and both coordinate streams"
+doc = "docs/03-terrain/evidence/file.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002c094"
+kind = "site"
+name = "second material's item: the second byte's material from the same manager, track 0"
+doc = "docs/03-terrain/evidence/file.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002c0d7"
+kind = "site"
+name = "second material's item: blend mode CShade+0xbf0, mode 4, SRCALPHA/INVSRCALPHA"
+doc = "docs/03-terrain/evidence/file.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002c0da"
+kind = "site"
+name = "second surface built over a ground one reads its blend mode, 4"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002c0e9"
+kind = "site"
+name = "second surface built over a ground one: that blend mode stored in its item"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002c0f2"
+kind = "site"
+name = "second material's item: alpha mode 2, the material's ambient alpha times the alpha stream"
+doc = "docs/03-terrain/evidence/file.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002c132"
+kind = "site"
+name = "calls the cell draw's lighting helper (0x1002b470) for layer 2"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002c170"
+kind = "site"
+name = "second material's item: filed in the queue's layer 2, after the first's layer 0"
+doc = "docs/03-terrain/evidence/file.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002c182"
+kind = "site"
+name = "second material's item made: takes the alpha stream away from the first's"
+doc = "docs/03-terrain/evidence/file.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002c226"
+kind = "site"
+name = "a ground surface reads its blend mode from CShade +0xbf4"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002c235"
+kind = "site"
+name = "a ground surface: that blend mode stored in its item"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002c298"
+kind = "site"
+name = "a ground surface, another path: blend mode from CShade +0xbf4"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002c2a7"
+kind = "site"
+name = "a ground surface, another path: that blend mode stored in its item"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002c6cb"
+kind = "site"
+name = "the ground's second surface takes the landscape item's flags less 0x400"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002ca80"
+kind = "function"
+name = "CShade EMBM water surface: UV 1 over the water box, UV 0 = EMBMBumpTile x UV 1 + (ms mod EMBMBumpMove) / EMBMBumpMove, bump matrix Coeff00/Coeff11, phase 10, bump map and reflection"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002ccec"
+kind = "site"
+name = "water surface asks the prim buffer for group 1's layer 1"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002cd1e"
+kind = "site"
+name = "water surface writes the bump matrix, luminance scale and offset into its pass"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002cd29"
+kind = "site"
+name = "water surface: bump matrix 00 = setting 31, EMBMCoeff00"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002cd50"
+kind = "site"
+name = "water surface: bump matrix 11 = setting 32, EMBMCoeff11"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002cd5c"
+kind = "site"
+name = "water surface: luminance scale 1.0"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002cd66"
+kind = "site"
+name = "water surface: the bump map's luminance offset, 0"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002cd82"
+kind = "site"
+name = "water surface takes the landscape item's flags less 0x400"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002cdc3"
+kind = "site"
+name = "water surface takes render phase 10"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002cdd0"
+kind = "site"
+name = "water surface sets its blend mode to 0: opaque"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002ffde"
+kind = "site"
+name = "item's render: fog colour by blend mode, black for 2, white for 3, 0x7f7f7f for 5"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100302d0"
+kind = "site"
+name = "item's render hands the device the blend mode at +0xcc"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100302e9"
+kind = "site"
+name = "item's render: byte +0x12c as ZENABLE"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10030306"
+kind = "site"
+name = "item's render: byte +0x12d as ZWRITEENABLE"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1003032a"
+kind = "site"
+name = "item's render, phase 10: its two textures put in front of the six bump words"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1003034f"
+kind = "site"
+name = "item's render, phase 10: the block handed to the render's phase setter in place of a texture"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10030542"
+kind = "site"
+name = "item's render hands the draw its flags word less bit 0, flag 4 the cull mode's"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10031c20"
+kind = "function"
+name = "pass slot 9: answers this + 0xa0, the pass's six bump words"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10038876"
+kind = "site"
+name = "strided expansion: scales the cell's width and height by 1/1024 before a uint16 coordinate"
+doc = "docs/03-terrain/evidence/file.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1003d760"
+kind = "function"
+name = "a pass begins: copies its six bump words to the block at 0x100a5d10"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1003d8bf"
+kind = "site"
+name = "a pass begins: its six bump words copied to 0x100a5d10"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1003e6fc"
+kind = "site"
+name = "group 0's pass by the shared vertex buffer hands the draw a 4 of its own"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1003ee66"
+kind = "site"
+name = "group 0's pass by the shared vertex buffer, second draw: a 4 of its own"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100410a0"
+kind = "function"
+name = "CShade::ConfigureTextureAndAlphaBlendModes: phases per role; +0xbd8 = IsPhaseSupported(9), +0xbdc = 9"
+doc = "docs/03-terrain/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100411e4"
+kind = "site"
+name = "CShade init: +0xbf4, the ground's blend, from translate index 0, mode 0, ONE/ZERO"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004121f"
+kind = "site"
+name = "CShade init: +0xbf4 from translate index 3 where the device has no render phase 3"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004124a"
+kind = "site"
+name = "CShade asks the device for render phase 9, kept at +0xbd8"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10041274"
+kind = "site"
+name = "CShade +0xbd8: the device supports render phase 9 (MODULATE2X)"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004127a"
+kind = "site"
+name = "CShade +0x1920: phase 7, MODULATE(TEXTURE, DIFFUSE), where the device has it"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10041292"
+kind = "site"
+name = "CShade init: +0xbe8, the ground's microtexture passes, from translate index 1, mode 4"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100412b3"
+kind = "site"
+name = "CShade +0x1930 from translate index 4: mode 5, DESTCOLOR/SRCCOLOR"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10041305"
+kind = "site"
+name = "CShade init: +0xbe0 from translate index 1, mode 4"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10041326"
+kind = "site"
+name = "CShade init: +0xbf0 from translate index 1, mode 4"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10041347"
+kind = "site"
+name = "CShade init: +0xbf8 from translate index 1, mode 4"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10041370"
+kind = "function"
+name = "CShade::CShade: with UseReflections and UseEMBMReflections, the reflection texture and the 32 x 32 bump map"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10041fa0"
+kind = "site"
+name = "CShade constructor installs the vtable 0x1009b15c at its +4"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100421f5"
+kind = "site"
+name = "CShade init clears +0x1670, water met in the frame before: a mission's first frame has no mirror"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100423a0"
+kind = "site"
+name = "CShade::CShade: the reflection texture's side, the largest power of two within the screen, 256 at most"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100425cd"
+kind = "site"
+name = "CShade makes the 32 x 32 bump map"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10042619"
+kind = "site"
+name = "bump map's flags: 0x800000, a bump format"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004268e"
+kind = "site"
+name = "bump map's flags: 0x20"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10042734"
+kind = "site"
+name = "CShade makes the bump map through the render's slot 28"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10042820"
+kind = "function"
+name = "CShade slot 3 of the vtable 0x1009b17c: the blend mode at an index; the sky calls it"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10042832"
+kind = "site"
+name = "CShade slot 3 reads the blend mode translate table"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10042910"
+kind = "function"
+name = "CShade slot 25: a water face was met last frame (+0x1670)"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100438c0"
+kind = "function"
+name = "CShade slot 4, the landscape cell draw: draw-order entries, face descriptors, a surface per batch"
+doc = "docs/03-terrain/evidence/file.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004399a"
+kind = "site"
+name = "cell draw: draw-order flags byte >> 4 & 1 -- the only read of the byte"
+doc = "docs/03-terrain/evidence/file.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10043a3d"
+kind = "site"
+name = "cell draw: each batch through the lighting helper (surface, manager, layer-1 handle, mode, water, water)"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10043a4c"
+kind = "site"
+name = "flush files a liquid's microtexture in group 1, layer 2, or 13 after a liquid at 12"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10043a9f"
+kind = "site"
+name = "flush hands a microtexture's batch to EmulatePointLights"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10043aef"
+kind = "site"
+name = "cell draw: hands a batch with a second material to 0x1002c000"
+doc = "docs/03-terrain/evidence/file.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10043af4"
+kind = "site"
+name = "flush: a water batch goes to the REFLECTION_SHIFTED surface only while the mode word is 0"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10043b39"
+kind = "site"
+name = "cell draw: a water batch under REFLECTION_SHIFTED draws through 0x1002ca80"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10043b59"
+kind = "site"
+name = "flush: a water batch's item added to the prim buffer at its group and layer"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10043b8f"
+kind = "site"
+name = "flush: an ordinary surface's item added to the prim buffer"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10043bed"
+kind = "site"
+name = "cell draw tests a face's first dword for the water bit, 0x20000"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10043bff"
+kind = "site"
+name = "cell draw's face tests, by the mode word: the scene's camera and the mirror's"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10043c12"
+kind = "site"
+name = "the bed and under-water tests run only while the mode word is 0"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10043c43"
+kind = "site"
+name = "cell draw: a liquid-bed face (0x2000) is not drawn above the liquid"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10043c5a"
+kind = "site"
+name = "cell draw with the eye under the liquid passes over the water's faces"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10043c9f"
+kind = "site"
+name = "cell draw passes over a liquid-bed face, whatever the settings"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10043cea"
+kind = "site"
+name = "a camera of another mode, not under water: every face but the beds, the water's among them"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10043d01"
+kind = "site"
+name = "a camera of another mode with the under-water flag set would draw the beds alone"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004402a"
+kind = "site"
+name = "second flush: an item with the microtexture's flag to 0x1002b470"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100440f6"
+kind = "site"
+name = "second flush: the test for the REFLECTION_SHIFTED surface"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100441c2"
+kind = "site"
+name = "cell draw, clip byte set: a face whose three corners all lie outside one plane is passed over"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100442b7"
+kind = "site"
+name = "third flush: an item with the microtexture's flag to 0x1002b470"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004438f"
+kind = "site"
+name = "third flush: the test for the REFLECTION_SHIFTED surface"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100443cb"
+kind = "site"
+name = "flush draws a water batch as the REFLECTION_SHIFTED surface, 0x1002ca80"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004445b"
+kind = "site"
+name = "cell draw's test of a water face, branch by branch: UseReflections, water, mode word 0, not EMBM"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004445e"
+kind = "site"
+name = "cell draw: a water face marks the frame only with UseReflections on and the mode word 0"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10044488"
+kind = "site"
+name = "cell draw meets a water face: CShade +0x1671 = 1, which lets the next frame mirror"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004449b"
+kind = "site"
+name = "cell draw: a water face is not drawn under REFLECTION; +0x1671 set before (0x10044488)"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10044510"
+kind = "site"
+name = "cell draw files a water face in group 1"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004452f"
+kind = "site"
+name = "a water face to layer 12: UseReflections on, UseEMBMReflections off"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004453b"
+kind = "site"
+name = "a water face to layer 1, whenever it is not filed at 12"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10044550"
+kind = "site"
+name = "cell draw files a ground face in group 0, layer 0"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004455e"
+kind = "site"
+name = "cell draw: under a camera of another mode only a face that is not water loses the microtexture's flag"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100445bd"
+kind = "site"
+name = "cell draw builds the twin material's handle from Land2.wea's index"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100445d1"
+kind = "site"
+name = "cell draw: whether the face's second material byte is 0xFF, none"
+doc = "docs/03-terrain/evidence/file.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100445fe"
+kind = "site"
+name = "cell draw: the second material's microtexture handle, made the same way"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10044627"
+kind = "site"
+name = "a landscape item's flags, 0x414: drawn from both sides"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004465e"
+kind = "site"
+name = "cell draw: copies the face's material entry whole: diffuse, ambient, specular and power"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10044777"
+kind = "site"
+name = "cell draw sets the item's blend mode, +0xcc, to 0"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10044781"
+kind = "site"
+name = "cell draw's test for the mirror's liquid: UseReflections, a liquid's face, not under water"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004478d"
+kind = "site"
+name = "the scene's camera under REFLECTION_SHIFTED skips the liquid's alpha of 0.1"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100447d9"
+kind = "site"
+name = "the mirror's liquid: the item's ambient alpha overwritten with 0.1"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100447e6"
+kind = "site"
+name = "the mirror's liquid: the item's blend mode overwritten with 4, SRCALPHA/INVSRCALPHA"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100447f0"
+kind = "site"
+name = "REFLECTION_SHIFTED clears a liquid's microtexture flag in every camera"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100448e1"
+kind = "site"
+name = "cell draw: the item takes stream 3 as positions and stream 4 as normals"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10044931"
+kind = "site"
+name = "cell draw: the item's second coordinate pair, stream 18"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10044984"
+kind = "site"
+name = "a liquid at layer 12: depth test off"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10044990"
+kind = "site"
+name = "a liquid at layer 1: depth test on"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100449b8"
+kind = "site"
+name = "a liquid at layer 1: depth write on"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100449bf"
+kind = "site"
+name = "cell draw gives a liquid's item alpha mode 2 on stream 14"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100449e5"
+kind = "site"
+name = "cell draw: the item's alpha stream, stream 14 (the record's pair at +0x58)"
+doc = "docs/03-terrain/evidence/file.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10044cf6"
+kind = "site"
+name = "last flush: an item with the microtexture's flag to 0x1002b470"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10044dcf"
+kind = "site"
+name = "last flush: the test for the REFLECTION_SHIFTED surface"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100454e6"
+kind = "site"
+name = "mesh draw: manager slot 5 (handle, track +0xcbc, time, &out) -- the five-argument call once said not to exist"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100455d1"
+kind = "site"
+name = "a mesh batch's flags, 0x404: drawn from both sides"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004565f"
+kind = "site"
+name = "mesh draw reads the translate table at the material's own blend field"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10045ef0"
+kind = "function"
+name = "CShade::StartOfFrame (slot 30): the camera, its position (+0xb98), +0xbcc, the under-liquid flag (+0xbb0)"
+read = true
+doc = "docs/03-terrain/"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10045f53"
+kind = "site"
+name = "a draw begins: camera slot 24 answers the mode word CShade keeps at +0xbcc"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10045fac"
+kind = "site"
+name = "a draw begins: the six planes of group 0's layer 0, kept in the shade from +0x770"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004648b"
+kind = "site"
+name = "a draw begins: the shade's +0x57c, the six planes an effect is held to"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10046658"
+kind = "site"
+name = "the under-water search runs only while the mode word is 0; under another it stores 0"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100466d5"
+kind = "site"
+name = "StartOfFrame: +0xbb0 set when IWorld slot 8 finds a class-2 face at or above the camera"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10046a3c"
+kind = "site"
+name = "InitAlphaBlendModeTranslateTable: the first of its five entries, at +0xbfc"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10046b25"
+kind = "site"
+name = "InitAlphaBlendModeTranslateTable: the last of its five entries"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10046b40"
+kind = "function"
+name = "CShade slot 31, end of frame: water met this frame (+0x1671) into +0x1670"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10046b6d"
+kind = "site"
+name = "end of frame clears the water-met byte, CShade +0x1671, for the next"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10046c63"
+kind = "site"
+name = "CShade +0xcc0 = render setting 4, MicroTexturingOn (default 1)"
+doc = "docs/03-terrain/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10046d94"
+kind = "site"
+name = "CShade copies settings 26 and 30, UseReflections and UseEMBMReflections, as they stand, no device test between"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10046da5"
+kind = "site"
+name = "CShade: UseReflections and UseEMBMReflections into +0x1668 and +0x166c"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100491e0"
+kind = "function"
+name = "the EMBM bump map: du, dv = round(EMBMMaxVal x cos, sin 4 x 3.14159 x (i/32 + j/32 - 1))"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10049341"
+kind = "site"
+name = "bump map's fill: du, the cosine, in the low byte"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004934d"
+kind = "site"
+name = "bump map's fill: dv, the sine, in the high byte"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004effc"
+kind = "site"
+name = "shade: an item's distance fade, where its record carries bit 2"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004f012"
+kind = "site"
+name = "distance fade: the item's radius less the distance times a slope, held at 0.3"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100544b4"
+kind = "site"
+name = "a robot's shadow: its item's flags are 0x10, without the 4"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10056040"
+kind = "site"
+name = "CBuilding::CBuilding: the .bas read, a ring count, rings with triangle and corner arrays, then a ring count and rings without"
+read = true
+doc = "docs/03-terrain/evidence/building-sites.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10056106"
+kind = "site"
+name = ".bas loader: the first ring set's count into +0x50"
+read = true
+doc = "docs/03-terrain/evidence/building-sites.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100564f5"
+kind = "site"
+name = ".bas loader: the second ring set's count into +0x44"
+read = true
+doc = "docs/03-terrain/evidence/building-sites.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100569b4"
+kind = "site"
+name = "CBuilding constructor: sets +0xb8, what IBuilding slot 13 answers, to 1"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10057db0"
+kind = "function"
+name = "IBasement slot 3: the building's second .bas ring set (+0x44), placed by its matrix in mode 2"
+read = true
+doc = "docs/03-terrain/evidence/building-sites.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10057ed0"
+kind = "function"
+name = "IBasement slot 4: the building's first .bas ring set (+0x50, with its traced arrays), placed in mode 2"
+read = true
+doc = "docs/03-terrain/evidence/building-sites.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10058993"
+kind = "site"
+name = "CBuilding::SetObjectState: sets +0xb8 from the state's last block"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100599df"
+kind = "site"
+name = "CBuilding::Render: pass flag 0x100 holds back the 0x200 for a camera in one of its rooms"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10059abb"
+kind = "site"
+name = "CBuilding::Render: pass flag 0x100 leaves out the cells the drawn portals name"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005f390"
+kind = "function"
+name = "render setting record: name, type (0 float, 1 int, 2 bool), group"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10060480"
+kind = "function"
+name = "draw-order builder: faces of one texture pair without flags 0x20/0x800; bits 0-2 clear, 3 set, 5-6 = 2, 4 on the first; bit 7 kept"
+doc = "docs/03-terrain/evidence/file.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10060530"
+kind = "site"
+name = "draw-order builder: a face flagged 0x20 is left out"
+read = true
+doc = "docs/03-terrain/evidence/building-sites.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10060547"
+kind = "site"
+name = "draw-order builder: a face flagged 0x800 is left out"
+read = true
+doc = "docs/03-terrain/evidence/building-sites.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10062eb0"
+kind = "function"
+name = "draw-order builder, second variant; same bit writes, bit 7 kept"
+doc = "docs/03-terrain/evidence/file.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10064490"
+kind = "function"
+name = "draw-order builder, third variant (faces flagged 0x20); same bit writes, bit 7 kept"
+doc = "docs/03-terrain/evidence/file.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10064770"
+kind = "function"
+name = "draw-order rebuild for a cell after a building is placed"
+doc = "docs/03-terrain/evidence/file.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10070b90"
+kind = "function"
+name = "CAtmosphere's draw: tests the pass flags 0x800 and 0x1000"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10070cd5"
+kind = "site"
+name = "the atmosphere's effect manager drawn in the 0x800 pass"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100785a2"
+kind = "site"
+name = "sky asks for the blend mode at index 1, for a material block without a slot"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100785f5"
+kind = "site"
+name = "sky asks for the blend mode at index 0, for a material block without a slot"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10081340"
+kind = "function"
+name = "LoadBufferingCamera: 0x2ac bytes, CBufferingCamera, returns +8"
+read = true
+doc = "docs/03-terrain/"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100813e0"
+kind = "function"
+name = "CBufferingCamera::CBufferingCamera: target 1, viewport 0,0,320,200, owner camera at +0xc"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100814ed"
+kind = "site"
+name = "buffering camera's constructor: object masks of types 0 and 1, every class 0 to 11"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10081518"
+kind = "site"
+name = "buffering camera's constructor: type 1's object mask, REFLECTION's, every class"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10081544"
+kind = "site"
+name = "buffering camera's constructor: type 2's object mask, classes 1, 3, 7 and 10, 0x48a"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10081587"
+kind = "site"
+name = "buffering camera's constructor: the vtable 0x1009c3b0 at the start of the object"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100818e8"
+kind = "site"
+name = "buffering camera answers interface 0x12 with the start of its object"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10081a40"
+kind = "function"
+name = "CBufferingCamera slot 29, projection: near 5, far 700, fov (slot 17), or the window (+0x28c) in mode 2; render slot 25"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10081a76"
+kind = "site"
+name = "buffering camera's projection: near plane 5, far plane 700"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10081ba0"
+kind = "function"
+name = "CBufferingCamera slot 3, begin: current camera, projection, CShade StartOfFrame (slot 30)"
+read = true
+doc = "docs/03-terrain/"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10081c70"
+kind = "function"
+name = "CBufferingCamera slot 4, end: a target-2 camera copies the frame into its texture (+0x22c)"
+read = true
+doc = "docs/03-terrain/"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10081d02"
+kind = "site"
+name = "buffering camera's draw ends: the picture copied into the reflection's texture"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10081e80"
+kind = "function"
+name = "CBufferingCamera slot 7: target kind (+0x224: 1 the frame, 2 a texture) and texture (+0x22c)"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10081ed0"
+kind = "function"
+name = "CBufferingCamera slot 8: viewport rect (+0x10)"
+read = true
+doc = "docs/03-terrain/"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10081f20"
+kind = "function"
+name = "CBufferingCamera slot 9: projection mode (+0x230), 2 the window"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10081f60"
+kind = "function"
+name = "CBufferingCamera slot 10: field of view (+0x234)"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10081f90"
+kind = "function"
+name = "CBufferingCamera slot 27: projection window, left, top, width, height, depth (+0x28c)"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100820f0"
+kind = "function"
+name = "CBufferingCamera slot 16: projection mode (+0x230)"
+read = true
+doc = "docs/03-terrain/"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10082120"
+kind = "function"
+name = "CBufferingCamera slot 17: field of view (+0x234)"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10082fd0"
+kind = "function"
+name = "CBufferingCamera slot 23: +0x280; called at 0x10085365 through slot 0x5c"
+read = true
+doc = "docs/03-terrain/"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10083010"
+kind = "function"
+name = "CBufferingCamera slot 24: +0x280, which CShade keeps as +0xbcc"
+read = true
+doc = "docs/03-terrain/"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10083140"
+kind = "function"
+name = "CBufferingCamera slot 32: parent camera (+0x284)"
+read = true
+doc = "docs/03-terrain/"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10083390"
+kind = "function"
+name = "static initialiser: the object mask of every class"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100839c0"
+kind = "function"
+name = "CCamera::CCamera: mode +0x1a0 from the name (REFLECTION_SHIFTED 2, REFLECTION 1, else 0), buffering camera +0x198/+0x19c, I3DRender +0x184, CShade +0x188"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10083a54"
+kind = "site"
+name = "CCamera constructor: the name gives the mode at +0x1a0, REFLECTION_SHIFTED 2, REFLECTION 1, any other 0"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10083aa6"
+kind = "site"
+name = "CCamera constructor keeps the camera's mode at +0x1a0"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10083aca"
+kind = "site"
+name = "CCamera constructor asks its buffering camera for interface 0x12, kept at +0x19c"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10083e20"
+kind = "function"
+name = "CCamera reflection draw: skipped without water or a water face last frame; the scene camera's fov and flags; REFLECTION mirrors the transform in z = h, REFLECTION_SHIFTED looks up from (x, y, 2h - z) through the water box; clip plane z >= h - 0.5"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10083e7d"
+kind = "site"
+name = "reflection draw: ITerrain slot 11 answers -1, a map with no water, and nothing is mirrored"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10083ee5"
+kind = "site"
+name = "reflection draw hands the mirror's camera the scene camera's field of view"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10083f0e"
+kind = "site"
+name = "reflection draw hands the mirror's camera the scene camera's whole flag word"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008409c"
+kind = "site"
+name = "REFLECTION_SHIFTED's transform at the mirrored eye: forward world +z, left +y, up +x"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100842e2"
+kind = "site"
+name = "REFLECTION_SHIFTED's window: the water box at depth z - h, the eye's height over the water"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100842f8"
+kind = "site"
+name = "REFLECTION's transform: the identity with -1 for z and twice the water level in z's translation"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100843ce"
+kind = "site"
+name = "REFLECTION's reflection in the water plane multiplied into the scene camera's transform"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10084426"
+kind = "site"
+name = "reflection draw: clip plane 0 (0, 0, 1, 0.5 - h) enabled around the reflection camera's draw"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10084448"
+kind = "site"
+name = "reflection draw turns render state 152, CLIPPLANEENABLE, on"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008445c"
+kind = "site"
+name = "reflection draw calls sendEndOfRender once the mirror's camera has drawn"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10084483"
+kind = "site"
+name = "reflection draw turns render state 152, CLIPPLANEENABLE, off again"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100844c0"
+kind = "function"
+name = "CCamera::Render (slot 5): EMBM reflection and depth clear, the 0x800 pass, plain reflection and depth clear, the world (flags 0x120 on a reflection camera), the 0x1000 pass"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100845aa"
+kind = "site"
+name = "CCamera::Render between the mirror and the world: depth clear, 0x800 pass, sendEndOfRender, no takt"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008466f"
+kind = "site"
+name = "scene's render calls sendEndOfRender after its 0x800 pass"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10084755"
+kind = "site"
+name = "CCamera::Render picks the world's pass flags: 0 for a scene camera, 0x120 for the mirror's"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10084762"
+kind = "site"
+name = "CCamera::Render: world pass flags 0x120 for a reflection camera"
+read = true
+doc = "docs/03-terrain/evidence/water.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10084a70"
+kind = "function"
+name = "CCamera slot 13: flags (+0x164); bit 0x10 to the buffering camera"
+read = true
+doc = "docs/03-terrain/"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10084ad0"
+kind = "function"
+name = "CCamera slot 20: flags (+0x164)"
+read = true
+doc = "docs/03-terrain/"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100852e0"
+kind = "function"
+name = "CCamera slot 14 of the vtable at +4: zeroes its flag word; hands its mode on under a second argument not 0"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008533e"
+kind = "site"
+name = "CCamera slot 14 with a second argument not 0: hands the mode to the buffering camera"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10085365"
+kind = "site"
+name = "CCamera hands its own mode, +0x1a0, to its buffering camera's slot 23"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008542e"
+kind = "site"
+name = "CCamera slot 14 zeroes the camera's flag word"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008db42"
+kind = "function"
+name = "the C runtime's start-up, which sets double precision"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008e160"
+kind = "function"
+name = "cosine"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008e260"
+kind = "function"
+name = "C runtime's floor, rounding down by control word 0x173f"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008e820"
+kind = "function"
+name = "sine"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008f7e5"
+kind = "function"
+name = "the C runtime's floating-point set-up: _controlfp to double precision"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009a1ec"
+kind = "datum"
+name = "float 127.0, packs a corner's normal into signed bytes"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009a208"
+kind = "datum"
+name = "float 0.01: PlaceBuilding's retry turn"
+read = true
+doc = "docs/03-terrain/evidence/building-sites.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009a214"
+kind = "datum"
+name = "float 0.066: a footing's texture turns a world unit, one in 15.15"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009a218"
+kind = "datum"
+name = "float 2 pi: PlaceBuilding gives up past a whole turn"
+read = true
+doc = "docs/03-terrain/evidence/building-sites.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009a444"
+kind = "datum"
+name = "ITerrain vtable slot 3: CLandscape::PlaceBuilding, the one place its address stands"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009a4a0"
+kind = "datum"
+name = "table: entry 14 of the landscape's vtable at its +4, CLandscape::Initialize"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009a950"
+kind = "datum"
+name = "float 1024.0, from which 0x10035070 makes the texture coordinate scale"
+doc = "docs/03-terrain/evidence/file.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009b15c"
+kind = "datum"
+name = "table: vtable of the shade's interface at its +4; slots 3 and 5 are BeginDraw and EndDraw"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009b17c"
+kind = "datum"
+name = "CShade vtable: 4 cell draw, 5 StartMeshRender, 14 SetClipStateForJoint, 15 set +0xca8, 18 EndMeshRender, 21 mesh draw"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009b57c"
+kind = "datum"
+name = "IBasement vtable (CBuilding + 4): slot 3 0x10057db0, slot 4 0x10057ed0"
+read = true
+doc = "docs/03-terrain/evidence/building-sites.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009c2a8"
+kind = "datum"
+name = "table: the bit of each object class"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009c3b0"
+kind = "datum"
+name = "table: CBufferingCamera's vtable; slot 23 sets +0x280, slot 24 answers it"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009c40c"
+kind = "datum"
+name = "table: CBufferingCamera vtable's entry 23, the setter of +0x280"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009c5c4"
+kind = "datum"
+name = "table: the vtable CCamera installs at its +4"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009c5fc"
+kind = "datum"
+name = "table: entry 14 of the vtable CCamera installs at its +4"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a58e8"
+kind = "datum"
+name = "float: 1/32767 once 0x10016040 has run, unpacks a face's int16 normal"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a58ec"
+kind = "datum"
+name = "float: 1/127 once 0x10015fb0 has run, unpacks a corner's normal"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a58f4"
+kind = "datum"
+name = "template of a cut face: its twin code for each edge, copied in before its walk"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a5900"
+kind = "datum"
+name = "template of a cut face: its neighbour across each edge, copied in before its walk"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a5910"
+kind = "datum"
+name = "template of a cut face: its three corners, copied in before its walk"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a5964"
+kind = "datum"
+name = "template of a cut face: its two texture bytes, stamped on each piece made of it"
+doc = "docs/03-terrain/evidence/building-sites.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a5a04"
+kind = "datum"
+name = "float: 1/1024, the landscape's texture coordinate scale (set at 0x100227cf)"
+doc = "docs/03-terrain/evidence/file.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a5c6c"
+kind = "datum"
+name = "float: 1/1024, one uint16 texture coordinate step (set by 0x10035070)"
+doc = "docs/03-terrain/evidence/file.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a5d08"
+kind = "datum"
+name = "the phase 10 block's first word, texture 0"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a5d0c"
+kind = "datum"
+name = "the phase 10 block's second word, texture 1"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a5d10"
+kind = "datum"
+name = "the six bump words of the pass being drawn"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a6004"
+kind = "datum"
+name = "the landscape's reflection camera"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100031f0"
+kind = "function"
+name = "manager slot 3: (handle, track, &out) on the global clock; a track outside the count is 0 -- once misread as track-less"
+read = true
+doc = "docs/03-terrain/"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000322f"
+kind = "site"
+name = "manager slot 3: a track at or past the material's count, or negative, is taken as 0"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10003680"
+kind = "function"
+name = "manager slot 5: GetMaterialPhase (handle, track, fraction, &out) -- fraction outside 0..1 is 0.5, t = last key time x fraction; called from CShade's mesh draw (Terrain.dll:0x100454e6)"
+read = true
+doc = "docs/03-terrain/"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10003b10"
+kind = "function"
+name = "material manager slot 6: loads a .wea as another wear and answers its index"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10006c6a"
+kind = "site"
+name = "the takt sends message 1 to interface 6"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10006cdc"
+kind = "site"
+name = "the takt sends message 28 to interface 6, the only place in the install with it as a constant"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10007d1a"
+kind = "site"
+name = "CreateObject calls the new object's slot 14 with 0, once it is loaded"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000a1c5"
+kind = "site"
+name = "keeps the control word round loading the libraries whose settings are asked for, again"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10013d3a"
+kind = "site"
+name = "stdRenderGame: sendEndOfRender once more after the whole frame"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10013d90"
+kind = "function"
+name = "sendEndOfRender: calls slot 13 of every object the world lists"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10014860"
+kind = "site"
+name = "LoadComponentAddr: reads the control word before it loads a component Comp.ini names"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10014883"
+kind = "site"
+name = "LoadComponentAddr: puts the control word back after the load"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100149e7"
+kind = "site"
+name = "keeps the control word round loading a library for its settings"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10014acc"
+kind = "site"
+name = "set-up: keeps the control word round loading Terrain.dll, Effect.dll and Control.dll"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10018151"
+kind = "function"
+name = "the C runtime's floating-point set-up: _controlfp to double precision"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1001eab1"
+kind = "site"
+name = "the C runtime loads user32.dll for its error box, the one load with no control word kept"
+doc = "docs/03-terrain/evidence/drawing.md"
+read = true

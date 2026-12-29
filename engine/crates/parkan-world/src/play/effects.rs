@@ -496,7 +496,7 @@ impl Play {
     /// radius, in time mode 1, on the next of its three instances, the fourth restarting the
     /// first.
     ///
-    /// STAND-IN: docs/26-damage.md#what-a-shield-hit-draws--read-and-measured -- the flash is
+    /// STAND-IN: docs/26-damage/evidence/shields.md#what-a-shield-hit-draws -- the flash is
     /// placed on node 0 and so turns with the unit; here it keeps its direction and follows
     /// the bubble's centre.
     pub(super) fn shield_flash(&mut self, t: usize, point: Vec3, now: f64) {
@@ -768,7 +768,7 @@ impl Play {
     /// it, and so does every face a building's insertion lays, the footing's `0x300` among them
     /// (`0x1000d9d8`): the footing's band takes the disc as the ground does.
     ///
-    /// STAND-IN: docs/11-effects.md#what-a-light-does-to-a-surface--read-and-measured -- the
+    /// STAND-IN: docs/11-effects/evidence/lights.md#what-switches-the-disc-on -- the
     /// game draws the disc on the pieces of a cut face left outside a building's outer contour,
     /// which keep the face's own flags (docs/03, "What a basement face wears"); here a face whose
     /// centre is cut away is passed over whole, and one whose centre is not is drawn whole.
@@ -855,7 +855,7 @@ impl Play {
     /// light could find here is left out. What a building's rooms shine on a unit in them is
     /// none of these: it is six lights of the unit's own ([`Play::room_light`]).
     ///
-    /// STAND-IN: docs/11-effects.md#what-a-light-does-to-a-surface--read-and-measured -- a
+    /// STAND-IN: docs/11-effects/evidence/lights.md#which-lights-reach-what -- a
     /// unit's parts are agents with a light manager each, and a round is one too; here an
     /// owner-only light on a unit's gun lights the whole unit, and one on a round lights nothing.
     pub fn vertex_lights(&self) -> Vec<VertexLight> {
@@ -887,7 +887,7 @@ impl Play {
 
     /// Every effect sprite at the current time, as seen from `eye`: an instance that tests
     /// its point casts a ray to it from the eye, and nothing struck is in view
-    /// (`docs/11-effects.md`, "Bit 8 and the tested point").
+    /// (`docs/11-effects/`, "Bit 8 and the tested point").
     ///
     /// The game tests **once per manager tick** -- the interval its next-test time is
     /// built from, `Effect.dll:0x10026a7c`, is 0 and nothing in the module writes it --
@@ -919,7 +919,7 @@ impl Play {
     }
 
     /// [`Play::sprites_through`] in a frame the water's mirror draws first, as it does under
-    /// `REFLECTION_SHIFTED` (docs/03-terrain.md, "When it draws"). An instance keeps its test's
+    /// `REFLECTION_SHIFTED` (docs/03-terrain/, "When it draws"). An instance keeps its test's
     /// answer for the rest of its manager's tick, and the first camera to draw it after the
     /// tick asks (`Effect.dll:0x10007ea1`–`0x10007f92`); between the two draws `sendEndOfRender`
     /// lets the managers' eyes go and keeps the answers (`Terrain.dll:0x1008445c`,
@@ -929,7 +929,7 @@ impl Play {
     /// mask takes (`0x10081544`) -- whose owner the mirror sees, which stands inside the
     /// mirror's planes and is big enough there to draw (`0x10007e0a`–`0x10007e7b`). A beacon
     /// whose line from the mirrored eye meets the water sheet is lost from both
-    /// (docs/03-terrain.md, "A sprite that goes without the depth test").
+    /// (docs/03-terrain/, "A sprite that goes without the depth test").
     pub fn sprites_after_mirror(
         &self,
         eye: Vec3,

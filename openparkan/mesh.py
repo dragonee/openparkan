@@ -83,7 +83,7 @@ FACE_NO_TWIN = 3
 #: a chosen subset: 1802 more of the same meshes' level-0 faces point within
 #: 10 degrees of up and carry nothing.  The collision push-out reads it
 #: (``Control.dll:0x1001dbce``); the ground search does not (*measured*, and
-#: *read*; ``docs/07-objects.md``).  4 and 32 are the faces a round passes
+#: *read*; ``docs/07-objects/``).  4 and 32 are the faces a round passes
 #: through (``ROUND_SKIPS_FACE``); ``FACE_DOOR_LEAF`` is 16.
 FACE_BUILDING_FLOOR = 0x02
 #: Face flag ``0x10`` is the **broad face of a door leaf**, which the collision
@@ -213,7 +213,7 @@ NO_NODE = -1
 
 #: UVs are uint16 over 1024, not the terrain's 8.8 fixed point: the strided
 #: expansion multiplies stream 5 by 1/1024 (``Terrain.dll:0x10038a01``), so a
-#: material's cell is one cell of its page (docs/07-objects.md, "How a material
+#: material's cell is one cell of its page (docs/07-objects/, "How a material
 #: reaches the device").
 UV_FIXED_POINT_SCALE = 1024.0
 
@@ -322,7 +322,7 @@ def key_rotation(packed: tuple[int, int, int, int]) -> tuple[float, float, float
     ``o_tur_ba_09``'s ``(-32767, 0, 0, -32767)`` turns 116.57 degrees and
     stretches by the square root of 5.  The turn is taken here and the stretch
     is not, and no controller plays either: all eleven such keys stand one frame
-    past the channel that turns their node (docs/10-sky.md, "The lit colour is
+    past the channel that turns their node (docs/10-sky/, "The lit colour is
     the game's own").
 
     The answer is conjugated, because the game is left-handed; see ``parse``.
@@ -819,10 +819,9 @@ class ObjectMesh:
         geometry.  Selecting a single LOD fixes that.
 
         ``interior`` filters on the node flag when given.  Leave it None --
-        the default -- to draw the whole model: a building's tall structure
-        lives in its ``i*`` nodes, so excluding them makes buildings far too
-        short.  The flag marks internal *components*, not a separate indoor
-        model.
+        the default -- to draw the whole model.  On a building the ``i*``
+        nodes are its rooms, and its outside stands taller on all 21 that have
+        both; on a robot they are its internal parts.
 
         Cockpit nodes are never returned; see ``Subobject.is_cockpit``.
         """
@@ -1201,7 +1200,7 @@ class PathLink:
     #: (``0x1000a274``, ``0x1000a294``).  *Measured*: all eight are
     #: ``0xFFFFFFFF`` on 1034 of the 1096 shipped links, 18 read (0, -1) on the
     #: three mines and the three factories, and 44 carry a node index with 1
-    #: beside it four times over.  See ``docs/24-motion.md``, "The hall-way
+    #: beside it four times over.  See ``docs/24-motion/``, "The hall-way
     #: gates, in the shipped buildings".
     extra: tuple[int, ...]
 
@@ -1266,7 +1265,7 @@ class RoomLight:
     #: Unit length, the side it shines to.
     normal: tuple[float, float, float]
     #: The face's material's **emissive** colour over 255, the one the draw
-    #: never reads (``docs/07-objects.md``, "Stream 20").
+    #: never reads (``docs/07-objects/``, "Stream 20").
     colour: tuple[float, float, float]
     #: Square metres.
     area: float

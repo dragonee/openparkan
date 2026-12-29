@@ -1,5 +1,5 @@
 //! A mission's fighting: its placed objects as targets, and the rounds they can be
-//! struck by. See `docs/26-damage.md` and `docs/29-weapons.md`.
+//! struck by. See `docs/26-damage/` and `docs/29-weapons/`.
 
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -47,7 +47,7 @@ pub struct Loaded {
     /// [`RoundEnd`](parkan_sim::combat::RoundEnd)'s order.
     pub ends: [Vec<EffectCommand>; 3],
     /// Its controller's `+92`: the ms it stays in the world once its flight is over
-    /// (docs/29-weapons.md, "A beam outlives its round").
+    /// (docs/29-weapons/, "A beam outlives its round").
     pub death_ms: f64,
     /// Its model's materials: what a lump of its explosion that names none wears (docs/11, "Type
     /// 10 is a lump of geometry").
@@ -271,9 +271,9 @@ fn placement(position: [f32; 3], yaw: f32) -> Pose {
 impl Battle {
     /// Every placed object but `hero` as a target. Every one of them takes damage through
     /// its parts' `.ndp`, scenery included: a tree and a stone are agents like any other
-    /// and carry a life system (`docs/26-damage.md`, "Vegetation and rock carry node
+    /// and carry a life system (`docs/26-damage/`, "Vegetation and rock carry node
     /// life"). A mission's building is a `CBuilding` around its agent, agent kind 3, which
-    /// node 0's death only marks (`docs/26-damage.md`, "Hit points").
+    /// node 0's death only marks (`docs/26-damage/`, "Hit points").
     pub fn load(
         assembly: &mut Assembly,
         mission: &Mission,
@@ -338,7 +338,7 @@ impl Battle {
             }
             part_meshes.push(loaded.clone());
             let mesh = Rc::new(loaded.mesh.clone());
-            // STAND-IN: docs/24-motion.md#playing-a-state--read-and-measured -- the poses
+            // STAND-IN: docs/24-motion/evidence/states.md#playing-a-state -- the poses
             // other units are struck in are not played: every target's nodes stay at
             // their rest poses.
             let nodes: Vec<Pose> = (0..mesh.nodes.len())

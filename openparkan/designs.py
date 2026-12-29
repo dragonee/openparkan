@@ -1,10 +1,10 @@
 """A warbot design, the way the robot constructor offers, fits, rates and writes one.
 
-``iron3d.dll``'s constructor screen (docs/37-designer.md) lists parts by name
+``iron3d.dll``'s constructor screen (docs/37-designer/) lists parts by name
 prefix out of the clan's research tree, fits a chassis's and a turret's slots
 with their ``_df`` parts as soon as either is chosen, rates the design from the
 live object it assembles, and hands an accepted design to the factory as a
-``.dat``.  ``docs/38-designs.md`` reads every rule here; ``openparkan verify``
+``.dat``.  ``docs/38-designs/`` reads every rule here; ``openparkan verify``
 re-derives the recording's unit box from it (``check_designs``).
 
 What this module does not model is the screen: the pages, the rows and the

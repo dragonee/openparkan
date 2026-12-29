@@ -2,7 +2,7 @@
 //! two lists a mission's progression reads from it, its objectives and its messages.
 //!
 //! Ports `openparkan.mission.load_cfg`, `mission.objectives` and `briefing.messages`.
-//! See `docs/04-missions.md`, `docs/21-briefing.md` and `docs/34-progression.md`.
+//! See `docs/04-missions.md`, `docs/21-briefing/` and `docs/34-progression/`.
 
 use crate::cursor::latin1;
 
@@ -141,7 +141,7 @@ pub struct Objective {
 }
 
 /// The objective list a `mission.cfg` gives, in script order: every line, a repeated key
-/// kept, as Mission 04's `objective4` twice (docs/34-progression.md).
+/// kept, as Mission 04's `objective4` twice (docs/34-progression/).
 pub fn objectives(blocks: &Blocks) -> Vec<Objective> {
     let of = |name: &str, exempt: bool| {
         blocks
@@ -197,7 +197,7 @@ pub fn messages(blocks: &Blocks) -> Vec<Message> {
 pub const NO_LOOP: i64 = -1;
 
 /// One stop of a `briefing.cfg` flythrough, as written (`iron3d.dll:0x1002d140` loads
-/// it). See `docs/21-briefing.md`.
+/// it). See `docs/21-briefing/`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Waypoint {
     pub name: String,

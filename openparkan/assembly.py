@@ -9,7 +9,7 @@ A child part bolts onto a node of its parent's mesh.  Mounting makes the
 part's root node take that socket's pose, so its transform is the socket
 composed with the inverse of the part's root, and it composes down the tree.
 Armour, internal systems and ammunition are modelled but not drawn outside,
-so only chassis, turrets and guns are parts here.  See ``docs/07-objects.md``.
+so only chassis, turrets and guns are parts here.  See ``docs/07-objects/``.
 
 This is the mount maths the engine ports (``engine/crates/parkan-world``), and
 the golden cross-check compares the two.

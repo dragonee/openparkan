@@ -1,5 +1,5 @@
 //! A unit's fight shield: six sectors, and the deflector that decides how much of each stops
-//! damage. See `docs/26-damage.md`, "Shields: a generator, a deflector, six sectors".
+//! damage. See `docs/26-damage/`, "Shields: a generator, a deflector, six sectors".
 
 use glam::{Quat, Vec3};
 use serde::{Deserialize, Serialize};

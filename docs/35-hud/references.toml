@@ -1,0 +1,3193 @@
+# Every address of the game's code that docs/35-hud/ cites.  Format: analysis/README.md.
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10005a00"
+kind = "function"
+name = "IAnimation slot 28: sets the mesh's two view lights from a space, a direction, a colour and a share"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10005a7d"
+kind = "site"
+name = "slot 28: the second light takes the direction negated and the share of the colour"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10006b7a"
+kind = "site"
+name = "mesh constructor: the life colour's base (0.5, 0, 0, 1) at +0x21c and step (-0.5, 0.5, 0, 0) at +0x22c"
+read = true
+doc = "docs/35-hud/evidence/target-panel.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10006fed"
+kind = "site"
+name = "mesh message 4: with 0 it asks for its interfaces, with the game clock it makes its eight lights"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10007187"
+kind = "site"
+name = "mesh set-up: flags each of the eight lights against a specular (manager slot 18 with 0)"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100071a7"
+kind = "site"
+name = "mesh set-up: builds the settings key 0x0008001e, RobotBestLOD"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100071fe"
+kind = "site"
+name = "mesh set-up: writes the panel level 0x100225e8, 1 while RobotBestLOD is not 0, else 2"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000723b"
+kind = "site"
+name = "mesh set-up: calls slot 28 with (-1, 1, -1), a colour of 0.25 and a share of 0.35"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100075b0"
+kind = "function"
+name = "mesh interface 0x18 slot 2: a thunk onto the message handler"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10007d70"
+kind = "function"
+name = "fills the table of six directions at 0x10025ef8"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000b4a0"
+kind = "site"
+name = "six side lights: takes the agent's parent, IGameObject slot 3"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10014bd3"
+kind = "site"
+name = "mesh draw: flag 0x80, the level is not picked by distance or by the view"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10014c0a"
+kind = "site"
+name = "draw flag 0x200: level from 0x100225e8, camera mode 2 (slot 8), each node's colour base + life (+0x124) x step to camera slot 30"
+read = true
+doc = "docs/35-hud/evidence/target-panel.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10014daa"
+kind = "site"
+name = "mesh draw: flag 0x400 sets the light gather's flag 2"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10014db2"
+kind = "site"
+name = "mesh draw: with flag 0x200 the parent is not asked for the six side lights' colours"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10015197"
+kind = "site"
+name = "mesh draw: flag 0x10 leaves out the mesh's effects"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100151f4"
+kind = "site"
+name = "mesh draw: flag 0x40 leaves out the objects attached to it"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100225e8"
+kind = "datum"
+name = "the level a flag-0x200 draw takes, 1 in the image"
+read = true
+doc = "docs/35-hud/evidence/target-panel.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10025ef8"
+kind = "datum"
+name = "the six directions along +-x, +-y and +-z of the mesh's first six lights"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000a571"
+kind = "site"
+name = "MBehaviour variable 0x207: the chassis profile at +0x7c0, ChassisType first"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000cb10"
+kind = "function"
+name = "IBehaviour slot 42: set the name when it is empty; +0xa74 = 1"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000cb50"
+kind = "function"
+name = "IBehaviour slot 41: the unit's name at +0xb04, empty when unset"
+read = true
+doc = "docs/35-hud/evidence/target-panel.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001d71a"
+kind = "site"
+name = "CreateObjectFromScheme: calls CreateObject for the root"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10035c50"
+kind = "function"
+name = "returns 7: slot 0 of the vtable at 0x10059c60, the only other such routine beside CAtmosphere's"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000dd8c"
+kind = "site"
+name = "property 0x90: the +0x46c block's +0x1c, file +48, the forward top speed"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000df55"
+kind = "site"
+name = "property 0x31: +0x590 / +0x58c into +0x588, the life fraction"
+read = true
+doc = "docs/35-hud/evidence/target-panel.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000dff8"
+kind = "site"
+name = "control system property get: a failed device query hands back 0, as a unit with no battery does for 0x73"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000e3d1"
+kind = "site"
+name = "property 0x73: the device getter's id 1 on +0x38, the batteries' fill"
+read = true
+doc = "docs/35-hud/evidence/target-panel.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000e48d"
+kind = "site"
+name = "property 0x79: device manager slot 11 into the static 0x10043390, six floats"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000e831"
+kind = "site"
+name = "machine property 0xa9: the device getter's id 9, the radar's period"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000fa70"
+kind = "site"
+name = "load: +0x58c = +0x590 = the nodes' summed life"
+read = true
+doc = "docs/35-hud/evidence/target-panel.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10023a00"
+kind = "function"
+name = "camera class state: 0x1000 sets the view's flag 0x20 (infrared), 0x2000 clears it, 0x4000 flips it"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100243b3"
+kind = "site"
+name = "radar scan: hands the last answer out again until its period has passed"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029c40"
+kind = "site"
+name = "gun slot 10: the lock share held to 0..1, so it reaches 1 as the lock runs out"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002b53d"
+kind = "site"
+name = "device getter id 2: the sum of the capacities is answered when it is above 0"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002b98c"
+kind = "site"
+name = "device getter: stores the answer and returns true"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002b9dc"
+kind = "site"
+name = "device getter: answers false, as with no battery or a sum of 0"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002bc00"
+kind = "site"
+name = "IControl component property 0x300: whether the device's node is destroyed"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002c430"
+kind = "function"
+name = "IDeviceManager slot 11: six sector fills (+0x98) x the deflector's level (+0x4c) x its node figure; false without a fight shield and a deflector"
+read = true
+doc = "docs/35-hud/evidence/target-panel.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002d7a5"
+kind = "site"
+name = "component factory: the part the load message named stored in the device's +8"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002e734"
+kind = "site"
+name = "interface 0x202's property 0x53, a gun's rounds left: interface 0x204's 0x700"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002eca0"
+kind = "function"
+name = "interface 0x202 slot 16: a device's +8, the part the load message named when the factory built it"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10043390"
+kind = "datum"
+name = "static buffer of six floats: the shield sectors' fills, property 0x79"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1002c778"
+kind = "site"
+name = "auto-demo's director: opens the satellite map"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10032e58"
+kind = "site"
+name = "building record setup: the translation of its world matrix copied, once"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100333fc"
+kind = "site"
+name = "building record takt: runs its target list's takt"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10033720"
+kind = "function"
+name = "building record slot 1: names the building through 0x100338d0 and hands the string to its behaviour"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100338d0"
+kind = "function"
+name = "building's name by Type and size class: strings 6031-6098, else 6205 Unknown"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100348ca"
+kind = "site"
+name = "map building mark: draws the icon with a black specular and blend 1"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10035bd0"
+kind = "function"
+name = "rectangle object: is a point inside it, half open"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10035c20"
+kind = "function"
+name = "camera view flag 0x20, infrared on"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10035eeb"
+kind = "site"
+name = "the land record's +8, the map's side, against a position near the map edge"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10036440"
+kind = "function"
+name = "panel camera object constructor: fields zeroed, vtable 0x100e5ce8"
+read = true
+doc = "docs/35-hud/evidence/target-panel.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100367b0"
+kind = "function"
+name = "panel camera create: AddNewObjectToGame kind 5, its slot 6 block given 0.5, 300 and the field"
+read = true
+doc = "docs/35-hud/evidence/target-panel.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10036d20"
+kind = "function"
+name = "panel camera: takes the view's rectangle"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100393a0"
+kind = "function"
+name = "clan record: append each id of a contact list to its id list (+0x54), once each"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10039410"
+kind = "function"
+name = "clan record: empty its id list (+0x54)"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003b012"
+kind = "site"
+name = "binding table: compares a binding's modifier, +4, then its key, +8"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003b070"
+kind = "function"
+name = "binding table: the words of a binding's command"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003b0d0"
+kind = "function"
+name = "binding table: the name of a binding's key, its +8, the modifier left out"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003b130"
+kind = "function"
+name = "binding table: a command's place in a group"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003eb30"
+kind = "function"
+name = "wingman panel widget (id 10, 0x314): sixteen 0x30-byte line widgets"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003ec30"
+kind = "function"
+name = "HUD widget holder (id 6) deleting destructor: deletes the weapons list"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003ecb0"
+kind = "function"
+name = "weapons list draw: one row a gun of the unit, x 640, y 19 apart; rows skipped while the satellite map is open; text grey while the wingman selector is on"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003ed60"
+kind = "function"
+name = "indicator widget constructor (id 5): page6 lamps (202/220/238, 154) 17x20; eight 15x15 icons on ui_menu and ui_menu3"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003f150"
+kind = "function"
+name = "indicator draw: repair 0x10076e10, infrared 0x10035c20, camouflage 0x10076e40, CState mode 0 or 1, CState +0x31 red, auto-driver +0x9c 0/1/2"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003f270"
+kind = "function"
+name = "one indicator: lamp by state at (x, 459)-(x+18, 484), icon at (x+1, 463)-(x+16, 478) grey 0xff808080 / white / red; x 222 240 258 280 344 366 384 402"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003f340"
+kind = "function"
+name = "radar widget constructor (id 0): centre (320, 396); page6 halves (156,0) 99x153 and (155,0) 100x153, arrow (192,154) 9x11; ui_menu3 icons (215,0) and (199,0) 15x28; page7 kept at +0x3c0"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003f3a5"
+kind = "site"
+name = "radar widget constructor: its centre, (320, 396), at +0xc and +0x10"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003f6a0"
+kind = "function"
+name = "radar altitude gauge: round(record +0xc - world +0xad8), white, centred in 28 from x 226 at y 446; bar p = (a+100)x100/200, page6 (121, e) 31 wide into (271, 347+e)-(240, 452) in 0xffffb450"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003f900"
+kind = "function"
+name = "radar speed gauge: round(property 0x28 x 3.6) against round(property 0x90 x 3.6), centred in 28 from x 388; bar (370, 347+e)-(401, 452)"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003fd40"
+kind = "site"
+name = "radar view wedge: camera parameters +0x14 x 0.5; a 3-vertex fan, corners 75 out at pi/2 +- half, UVs on page7's fan about (192, 64) r 64"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003fe78"
+kind = "site"
+name = "radar: its disc's stage set picked directly, set 1"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003fe9c"
+kind = "site"
+name = "radar heading: atan2 of the camera matrix's first column; north arrow at theta - pi/2 in 0xff0a0ae1, south at + pi in 0xffe10a0a, on radius 56-68 +- 5 degrees"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003ffa0"
+kind = "site"
+name = "radar: north, page6's arrow in blue on four corners between radius 56 and 68"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10040078"
+kind = "site"
+name = "radar: south, page6's arrow in red on four corners between radius 56 and 68"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10040094"
+kind = "site"
+name = "radar sweep: property 0xa9 x 0.002 s; a ring of int(60 t / P) in 0x8c009b00; the RADAR sound each period unless the game's +0xe5"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004011d"
+kind = "site"
+name = "radar: the string RADAR, the name of the ping's sound"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100402ef"
+kind = "site"
+name = "radar contact: bearing - heading + pi/2, at 60 x distance / sensor range from the centre"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004061d"
+kind = "site"
+name = "radar range figure: round(sensor range), GAME_FONT green, y 467, centred in 37 from x 303"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10040a60"
+kind = "function"
+name = "target and own panel constructor: hq.cfg sprites targeter_range +4, targeter_back +0x90, targeter_life +0x11c, targeter_energy +0x1a8; page ui_menu3 +0x2c0; shield sectors 0x10042700 at +0x2c8; camera at +0x2cc (300, 0.5, 1.2); string 6178 at +0x2d0"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10040f00"
+kind = "function"
+name = "static initialiser: sin(pi/6) into 0x1010a18c"
+read = true
+doc = "docs/35-hud/evidence/target-panel.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10040f10"
+kind = "function"
+name = "static initialiser: 1 / sin(pi/6) = 2 into 0x1010a188, the panel camera's K"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10040fa2"
+kind = "site"
+name = "panel: the back, life and energy icons at (0,306)-(150,480), (129,411), (5,411); the own panel's at 640-490 mirrored, 496, 620"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10041036"
+kind = "site"
+name = "target panel draw: the target's view rectangle, (9, 315)-(137, 443), scaled"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10041107"
+kind = "site"
+name = "target panel draw: the own unit's view rectangle, (503, 315)-(631, 443), scaled"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10041177"
+kind = "site"
+name = "panel: no target or no object (+0x3c) returns after the back and the two icons"
+read = true
+doc = "docs/35-hud/evidence/target-panel.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100413f4"
+kind = "site"
+name = "target panel draw: a building's node sphere for the distance and the frame, else the object's own"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10041475"
+kind = "site"
+name = "target panel draw: the straight-line distance between the two sphere centres"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10041497"
+kind = "site"
+name = "target panel draw: the frame round the target in the world begins, on the target panel only"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100414be"
+kind = "site"
+name = "target frame scale: record +0x10 / +0x14 / distance x radius, x2 for kind 4 else x2/3; held between 0.025 and 1.1"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10041506"
+kind = "site"
+name = "target panel draw: the frame's scale held to 0.025 at least"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004175b"
+kind = "site"
+name = "target panel draw: hands the sphere request 0x1010a174, for what the panel's camera looks at"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100417b4"
+kind = "site"
+name = "target panel draw: hands the sphere request 0x1010a174, for what the panel's camera looks at"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100418a3"
+kind = "site"
+name = "panel camera: sphere of interface 0x20; distance 2r (K = 1/sin 30), field 1.25 x 2 asin(r/d); eye c - d x distance, z up"
+read = true
+doc = "docs/35-hud/evidence/target-panel.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10041902"
+kind = "site"
+name = "target panel draw: returns before the arcs, the name and the distance when the unit is too big for the view"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10041d49"
+kind = "site"
+name = "target panel: stage set 1 picked directly"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10041dd1"
+kind = "site"
+name = "panel: the shown mesh drawn through interface 0x18 slot 11 on the panel camera with flags 0x7f0, z test LESSEQUAL"
+read = true
+doc = "docs/35-hud/evidence/target-panel.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10041ea0"
+kind = "function"
+name = "panel arcs and text: life arc (property 0x31) tinted 0xff19ffaf, energy arc (0x73) 0xffffb450, cut from ui_menu3 (151, 82+t); name and status centred in 138, y 460/469; range box and distance at y 444; VOICE_LIFE_LOW / VOICE_BATT_LOW every 20 s on the own panel"
+read = true
+doc = "docs/35-hud/evidence/target-panel.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10042700"
+kind = "function"
+name = "shield sectors object constructor: left_shld, frwd_shld, back_shld, top_shld, bott_shld from ui/hq.cfg"
+read = true
+doc = "docs/35-hud/evidence/target-panel.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10042a00"
+kind = "function"
+name = "shield sectors draw: life-system property 0x79's six fills, colour (255-v, v, 0) with v = 255 x fill; target panel or own +491"
+read = true
+doc = "docs/35-hud/evidence/target-panel.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10042d10"
+kind = "function"
+name = "reticle widget (0x1b0): page9 circle (77,0) 64x64, arc (54,28) 23x23, ruler (168,0) 82x15, #37ff37"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10042ed0"
+kind = "function"
+name = "reticle draw: circle (288,208)-(352,272), four mirrored arcs, two mirrored ruler strips, all 0xff37ff37 blended; a 2x2 green dot at 24 x the camera's property 0 [+0], [+0x10]"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10042f1d"
+kind = "site"
+name = "reticle draw: [+0] and [+0x10] of the camera view's interface 6, property 0, for the dot"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10043065"
+kind = "site"
+name = "reticle draw: the dot's 2 x 2 box about (320 - 24 a, 240 - 24 b), each edge rounded"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10043c70"
+kind = "function"
+name = "files a cockpit widget by its id"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10044190"
+kind = "function"
+name = "CState deque iterator: advance by n (its mode is the front record's first dword)"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10044a10"
+kind = "function"
+name = "static initialiser: the 0xfff that begins the sphere request at 0x1010a174"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100560b0"
+kind = "function"
+name = "rect ctor (x0, y0, x1, y1) into +8, +0xc, +0x14, +0x18"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005e0f1"
+kind = "site"
+name = "mission load: builds the interface's screens object"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005e117"
+kind = "site"
+name = "mission load: opens the objectives screen and arms its 7 s close (+0x592/+0x590/+0x591) if block +0x154 and not game +0xe5"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005e780"
+kind = "site"
+name = "game run loop: empties every clan's id list on each pass"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005e78a"
+kind = "site"
+name = "game run loop: every clan's id list emptied on each pass"
+doc = "docs/35-hud/"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005eaae"
+kind = "site"
+name = "game loop: runs the unit list's takt, 0x1007d6e0"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ef9e"
+kind = "site"
+name = "game run loop: its back edge, taken until the state word is 3"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005f720"
+kind = "site"
+name = "game +0xac loads ui/hq.cfg, the named sprites"
+read = true
+doc = "docs/35-hud/evidence/target-panel.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060c73"
+kind = "site"
+name = "interface pass: the tooltip timer 0x1009bc20 skipped while the objectives screen is up"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060c7e"
+kind = "site"
+name = "interface pass: leaves the tooltip timer alone while the objectives screen is up"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100612d0"
+kind = "function"
+name = "the name of a command's key, by its place in the play bindings, group 3"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100612f0"
+kind = "function"
+name = "a command's words, by its place in the play bindings, group 3"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10062950"
+kind = "function"
+name = "CState takt: flags entries whose record's owner word is 0xfffe; clears +0x31 once 3 s have passed"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063500"
+kind = "function"
+name = "leaving a bot: the place search (0x10063350); none shows 6211 with VOICE_RISK_AREA, sets the CState's +0x31, stamps +0x2c; else rows (-F x z, -F, z) and the place"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10064f10"
+kind = "function"
+name = "icons page: 24x24 cells for the map's building icons into 0x1010b660 + i*0x8c, and others"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10065230"
+kind = "function"
+name = "constructor of the eight clans' signs, 32 x 32 cells of icons along y 224"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100672c0"
+kind = "function"
+name = "help screen constructor, titled Help:"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006768f"
+kind = "site"
+name = "help screen constructor: its three pages kept by name, mission, controls_help and the history"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006789a"
+kind = "site"
+name = "help screen opens on the page it was last on, the first at the start"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10067950"
+kind = "function"
+name = "help screen's key handler: Tab and the arrows"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100679e8"
+kind = "table"
+name = "byte table: the help screen's key handler, a key to its case"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10067a20"
+kind = "function"
+name = "help screen: a click on a tab, the exit or a scroll button"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10067b70"
+kind = "function"
+name = "help screen: the wheel, two lines a notch"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10067bc0"
+kind = "function"
+name = "help screen layout and draw: tabs, exit button, framed box, lines, bottom row"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10068160"
+kind = "site"
+name = "help screen: a held scroll button goes on a line every 50 ms"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10068480"
+kind = "function"
+name = "help screen's Message history page: each message's heading, text and an empty line"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10068960"
+kind = "function"
+name = "help screen's Controls page: three frequent keys, the saving line and the four sets"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10068a34"
+kind = "site"
+name = "Controls page: the three commands under FREQUENTLY USED KEYS, 749, 748 and 731"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10068b79"
+kind = "site"
+name = "Controls page: a binding table of its own, ui_hero, ui_bots, ui_hq and ui_other.man as groups 0-3"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10069011"
+kind = "site"
+name = "Controls page: the pair for each binding of a set, then four yellow blanks"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10069310"
+kind = "function"
+name = "help screen's Mission page: the mission's mistips.mis, or No mission tips"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006a210"
+kind = "function"
+name = "objectives screen ctor: 1017 with CMD 731's key, 3062, 3061; network game 6247 and objpanel icons"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006a2b5"
+kind = "site"
+name = "objectives screen constructor: the footer's key, the one bound to 731"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006a660"
+kind = "function"
+name = "objectives list load: primary_objectives exempt 0 and bonus_objectives exempt 1, when mission.cfg has both; closes the screen"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006a9d0"
+kind = "function"
+name = "objectives screen draw: 0x99/0xcc black over 640x480, header y 80 green, footer y 450 white, centred on 320; closes 7 s after first draw"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006ab94"
+kind = "site"
+name = "objectives screen draw: the closing timer, armed while +0x590 is set"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006ac10"
+kind = "function"
+name = "objectives lines: primary from y 110 by 20, bonus header y 260 and lines from 290, centred, MENU_FONT"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006af90"
+kind = "function"
+name = "an objective's line: '%s : %s' with 1014 #ebebeb (1), 1027 #ff6464 (-1), 1015 #787878 (else)"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006b470"
+kind = "function"
+name = "objectives screen of a network game: its statistics"
+doc = "docs/35-hud/evidence/screens.md"
+read = false
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006bb10"
+kind = "function"
+name = "help page draw: hands each line to the drawer of its kind, and moves down by its step"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006bd50"
+kind = "function"
+name = "help page slot 9: adds a plain line, with its colour, font and step"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006be60"
+kind = "function"
+name = "help page slot 10: adds a pair, a command and its key"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006bea0"
+kind = "site"
+name = "help page slot 10: a pair's step, 0x96, 1.5 times the font's height"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006c250"
+kind = "function"
+name = "help page: the drawer of a pair, the command and its key"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006c27a"
+kind = "site"
+name = "pair's drawer: both texts one line and a pixel down the pair's step"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006c2c5"
+kind = "site"
+name = "pair's drawer: the key 250 to the right of the command"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006c2f0"
+kind = "function"
+name = "help page: the drawer of a plain line, its first line at its y"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006dab0"
+kind = "function"
+name = "wingman selector constructor (vtable 0x100e6440): state +8 0, the chosen list at +0xc"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10070e85"
+kind = "site"
+name = "Esc: closes the objectives screen when up (CState mode not 7)"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10071aa0"
+kind = "function"
+name = "CState deque iterator: advanced copy by n"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10071ed5"
+kind = "site"
+name = "CMD_PAGER, 729, F2: hides the message box, or shows it again while it lives"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007210e"
+kind = "site"
+name = "CMD 731 CMD_JAMES_MISSION_OBJ: toggles +0x592, clears +0x590 on closing; not in CState 7, help up or paused"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100724dd"
+kind = "site"
+name = "CMD 739 CMD_JAMES_SATELLITE_MAP: close when open, else open"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10072553"
+kind = "site"
+name = "CMD 740 the wingman menu refused while the objectives screen is up"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007255b"
+kind = "site"
+name = "command 740, the wingman menu: does nothing while the objectives screen is up"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10072657"
+kind = "site"
+name = "CMD 751 CMD_INC_MAP_ALPHA: +12 while the map is open"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007266b"
+kind = "site"
+name = "CMD 752 CMD_DEC_MAP_ALPHA: -12 while the map is open"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100728a0"
+kind = "function"
+name = "game record by object id (+0x28) from the registry's +0x71c list, the buildings (derived)"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10072d10"
+kind = "function"
+name = "game record by object id (+0x28) from the registry's +0x720 list, the units (derived)"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10072f90"
+kind = "function"
+name = "satellite map ctor: rects (374,0)-(640,266) cockpit, (374,63)-(640,329) in (374,43)-(640,350); MAP_ALPHA 128, held 30-255"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10073128"
+kind = "site"
+name = "satellite map constructor: sets the exit button's rectangle object at +0x230"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10073196"
+kind = "site"
+name = "satellite map constructor: makes the exit button's tooltip, 6169 Close"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10073360"
+kind = "function"
+name = "satellite map dtor: writes MAP_ALPHA back to iron_3d.ini [CS]"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10073550"
+kind = "function"
+name = "satellite map load: the minimap resource cut (0,0,256,256), exit_icon and map_compass_icon from the +0xac skin, 5074"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100736e7"
+kind = "site"
+name = "satellite map load: cuts the whole 256 x 256 of mission.cfg's minimap texture"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10073750"
+kind = "function"
+name = "satellite map draw while +0x261: the panel in view states 1, 3, 4, 6, else the commander's; then the marks"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100737c0"
+kind = "function"
+name = "satellite map: the cockpit panel on the +0x1bc rect"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10073830"
+kind = "function"
+name = "satellite map: the commander's variant, a 'Satellite map' title bar at (374, 43), exit icon, a selected-unit line at y 330 (places only)"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007390c"
+kind = "site"
+name = "commander's map: the title bar's pen starts at x 374"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10073914"
+kind = "site"
+name = "commander's map: the title bar's pen starts at y 43"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10073921"
+kind = "site"
+name = "commander's map: the title's colour, #37ff37"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007393f"
+kind = "site"
+name = "commander's map: the title box's mirrored end, the pen turned right to left and back"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10073968"
+kind = "site"
+name = "commander's map: stores the exit button's rectangle at +0x230"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100739a6"
+kind = "site"
+name = "commander's map: with the cursor on the exit button, hands its tooltip to the manager"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10073a1e"
+kind = "site"
+name = "line under the commander's map: a building's, the pen from (374, 330)"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10073a36"
+kind = "site"
+name = "line under the commander's map: asks the player's clan its relation to the object's owner"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10073a59"
+kind = "site"
+name = "line under the commander's map: grey for a neutral clan, light blue for the rest"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10073a80"
+kind = "site"
+name = "line under the commander's map: the sign of the owner's clan, by its record's +0x14"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10073b4a"
+kind = "site"
+name = "line under the commander's map: a building's mirrored end, over the empty box's last 6"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10073c38"
+kind = "site"
+name = "line under the commander's map: a unit's, the pen from (374, 330)"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10073d7b"
+kind = "site"
+name = "line under the commander's map: a unit's mirrored end, from 5 past the pen"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10073e15"
+kind = "site"
+name = "line under the commander's map: the empty one, the pen from (374, 330)"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10073fd0"
+kind = "function"
+name = "satellite map: is the mouse inside the panel's rect"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100740f0"
+kind = "function"
+name = "satellite map: open (+0x261 = 1)"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10074100"
+kind = "function"
+name = "satellite map: close (+0x261, +0x262 = 0)"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10074110"
+kind = "function"
+name = "satellite map: map point back to world x, y and the ground height"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100741a0"
+kind = "function"
+name = "satellite map: world (x, y) to (x0 + 5 + round(256x/L), y1 - 5 - round(256y/L)), L the land record's +8"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10074220"
+kind = "function"
+name = "satellite map marks: the +0x700 list, buildings, units; in view states 2 and 4 the camera in yellow"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10074430"
+kind = "function"
+name = "satellite map, game mode 8: a square blinking 1-6 px wide every 0.1 s (not followed)"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10074550"
+kind = "function"
+name = "satellite map alpha +12, held 30-255; shows the label"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100745b0"
+kind = "function"
+name = "satellite map alpha -12, held 30-255; shows the label"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10074610"
+kind = "function"
+name = "satellite map: set +0x262 and stamp the time when given 1"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10074640"
+kind = "function"
+name = "satellite map alpha label: alpha x 100 / 255 down to a 5, '%', GAME_FONT #37ff37 on 0xff007300, for 1 s"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100748a0"
+kind = "function"
+name = "satellite map panel: frame 0x1009abf0, minimap from 5 in at (alpha<<24)|0x37ff37, alpha label, map_compass_icon at the inner bottom right"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10074940"
+kind = "site"
+name = "satellite map panel: the minimap's colour, the alpha over #37ff37"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007494e"
+kind = "site"
+name = "satellite map panel: the minimap drawn with stage set 7, the one sprite of 221 that takes it"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100749e0"
+kind = "function"
+name = "satellite map rect pair: +4 the first rect, +0x20 the second"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10074b71"
+kind = "site"
+name = "unit record constructor: the hero's four gun names, strings 3071 to 3074"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10074e08"
+kind = "site"
+name = "unit record bind: +4, +8 and +0xc filled from the object's world matrix, its translation"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10074e27"
+kind = "site"
+name = "unit record bind: copies the unit's forward axis, x and y, to +0xd8 and +0xdc"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10074e88"
+kind = "site"
+name = "unit record bind: takes the class word by Type"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10074f2b"
+kind = "site"
+name = "unit record bind: names the unit (slot 1) with its class word"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075742"
+kind = "site"
+name = "unit record takt: +4, +8 and +0xc filled again from the object's world matrix, its translation"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075761"
+kind = "site"
+name = "unit record takt: copies the unit's forward axis, x and y, to +0xd8 and +0xdc"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007599b"
+kind = "site"
+name = "unit record's first update: its camera's field of view into +0x14, which the zoom steps"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007599e"
+kind = "site"
+name = "unit record's first update: its camera's field of view into +0x10, the widest"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075a61"
+kind = "site"
+name = "unit record takt: a gun named by the research code of the part its device belongs to, else NONAME"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075cf5"
+kind = "site"
+name = "unit record takt: a gun's rounds left rewritten in its weapon-list entry, +0x10"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075d50"
+kind = "function"
+name = "name a unit: 6230 Human for ROBOT_HERO, 6253 Animal, 6076 Tiny Tower, else '%s-%d %s' with the clan's count; handed to IBehaviour slot 42"
+read = true
+doc = "docs/35-hud/evidence/target-panel.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075e1e"
+kind = "site"
+name = "unit naming: asks IDeviceManager slot 4 for id 2, the batteries' capacity, for a Tiny Tower"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075f70"
+kind = "function"
+name = "radar mark shape: the unit behaviour's variable 0x207, the chassis profile, has ChassisType 1 (a flyer): a cross"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10076270"
+kind = "function"
+name = "name letters: size by property 0x201 (T S M L), chassis by 0x207 (F S W T A U), class by Type (B T W C H), else '?'"
+read = true
+doc = "docs/35-hud/evidence/target-panel.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100766f0"
+kind = "function"
+name = "'Dangerous!' test: a component (record +0x64) with value 0x400 above 0 and value 6, round damage, of 10000 or more"
+read = true
+doc = "docs/35-hud/evidence/target-panel.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007770c"
+kind = "site"
+name = "map unit mark: skips a unit whose object hangs on no parent"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100777e8"
+kind = "site"
+name = "map unit mark: a selected unit's route, from its point list +0xc0 or its orders' places"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10079993"
+kind = "site"
+name = "Route order's pick: opens the satellite map"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007a4c0"
+kind = "function"
+name = "order menu list (0x194): scroll_up_icon and scroll_down_icon"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007e3c0"
+kind = "function"
+name = "unit record binds its object: interfaces 0xa +0x5c, 0x10 +0x44, 0x18 +0x58, 0x19 +0x50, 0x201 +0x54, 0x202 +0x60, 0x204 +0x64"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007e51f"
+kind = "site"
+name = "record binding: +0x28 the object's id, IGameObject slot 9"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007e6a0"
+kind = "function"
+name = "a unit record's camera view: its first class-4 component's interface 8, kept at +0x4c, the interface pass set as its callback"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007e980"
+kind = "function"
+name = "a record's life percentage: property 0x31 x 100, rounded"
+read = true
+doc = "docs/35-hud/evidence/target-panel.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007eb60"
+kind = "function"
+name = "a system message (kind 2) from a string, into the history and the box"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007ed50"
+kind = "function"
+name = "a message arrives: kinds 1-4 into the history and the box; others to GetQueue slot 20"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007f060"
+kind = "function"
+name = "files a message of kind 1 to 4 in the message history"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007f3d0"
+kind = "function"
+name = "message history: clear, and delete the box"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007f4f0"
+kind = "function"
+name = "message box takt: deleted 20 s after it was made, else drawn while shown"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007f550"
+kind = "function"
+name = "message box: delete"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007f580"
+kind = "function"
+name = "message box: made from the newest message in the history, and shown"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007f720"
+kind = "function"
+name = "message box: hide (CMD_PAGER)"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007f730"
+kind = "function"
+name = "message box: show again while it lives (CMD_PAGER)"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007f750"
+kind = "function"
+name = "message box constructor: the record, its header by kind (1 from: %s, 2 System, 3 Training assistant, 4 Information assistant), made time, wide flag"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007f9a0"
+kind = "table"
+name = "jump table of the message box's header by the message's kind, 1 to 4"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007f9b0"
+kind = "site"
+name = "message box deleting destructor (vtable 0x100e6564); a function start the ledger's boundaries miss"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007f9d0"
+kind = "function"
+name = "message box destructor"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007fad0"
+kind = "function"
+name = "message box layout: GAME_FONT wrap to width - 10, at most six lines, the sixth to 0.95 of it with '...', footer 6208 with CMD_HELP's key"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007fe80"
+kind = "function"
+name = "message box draw: x 230 y 0 w 182 (374, 352, 266 wide), frame filled 0x80008000, header white at +8 +9, lines #dcdcdc"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10081a70"
+kind = "function"
+name = "satellite map: the level +0x700 list's found entries, the lodes, as 2x2 squares in 0xff646400"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10081b06"
+kind = "site"
+name = "map lode mark: its right edge, x + 1"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10081b0e"
+kind = "site"
+name = "map lode mark: its bottom edge, y + 1"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10084343"
+kind = "site"
+name = "commander's column click: tests the open map's exit button, after the lock"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008437d"
+kind = "site"
+name = "commander's column click: the map's exit button closes it"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10084630"
+kind = "site"
+name = "commander's column click: the map button, opens or closes the satellite map"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008a470"
+kind = "function"
+name = "hands a part's name to the player clan's research tree, IResearch slot 2: its item, or -1"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008a4b0"
+kind = "function"
+name = "asks the player clan's research tree, slot 13, for an item's short code"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008ce90"
+kind = "function"
+name = "interface screens object ctor: +4 HUD, +0x10 objectives screen, +0x14 satellite map, +0x1c help, +0x24 pause byte"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d319"
+kind = "site"
+name = "interface draw: during a briefing it draws the briefing alone"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d37f"
+kind = "site"
+name = "screens draw, CState modes 0-2 and 6: HUD 0x10043b20 unless objectives up, map 0x10073750, box 0x1007f4f0, objectives 0x1006a9d0"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d3ac"
+kind = "site"
+name = "interface draw: reads +0x592, whether the objectives screen is up"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d3f6"
+kind = "site"
+name = "interface draw: the objectives screen up, skips the HUD, the map and the message box"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d411"
+kind = "site"
+name = "interface draw: the objectives screen up, skips the map and the message box"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d5d0"
+kind = "function"
+name = "screens load: the satellite map's 0x10073550 and +0x18's 0x10082550"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d690"
+kind = "function"
+name = "mouse handler over the interface: returns at once while the objectives screen or help is up (the rest not followed)"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d6ef"
+kind = "site"
+name = "interface mouse handler: returns at once while the objectives screen is up"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008dad8"
+kind = "site"
+name = "cursor pick: picks nothing while the objectives screen is up"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008dbd8"
+kind = "site"
+name = "cursor pick: asks whether the mouse is inside the satellite map"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008f450"
+kind = "function"
+name = "named sprite from a cfg: texture, offset_x, offset_y, width, height, rotate (90/180/270 -> 1/2/3), then the cut"
+read = true
+doc = "docs/35-hud/evidence/target-panel.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008f830"
+kind = "function"
+name = "2D sprite cut: (page, page size, x, y, w, h, quarter turns), UVs half a texel in; also: sprite cut: UVs (x+0.5)/size to (x+w)/size, likewise v; rotate turns the corners"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008f879"
+kind = "site"
+name = "2D sprite cut: its coordinates start half a texel in and end at x + w, y + h"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008f970"
+kind = "function"
+name = "2D sprite draw: quad (x0, y0)-(x1, y1) on the 640x480 screen times the display's two scales; x1 < x0 mirrors; also: sprite quad draw at (x0,y0)-(x1,y1) on 640x480 times the display's scales; diffuse, specular; blend mode 4 when its seventh argument is set"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008fa30"
+kind = "function"
+name = "2D sprite draw on four given corners: (xs, ys, colour, specular, blend, stage)"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008fd18"
+kind = "site"
+name = "right button in the world: closes the satellite map"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10090c09"
+kind = "site"
+name = "target list takt: appends its ids to the clan's list, on every record and not only the driven one"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10090da8"
+kind = "site"
+name = "target list takt: every unit record's listed contacts join its own clan's id list"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10091b30"
+kind = "function"
+name = "a target list's sensor range: its unit's property 0x50, 1 when absent or not positive"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009317d"
+kind = "site"
+name = "text wrapper: answers -1 for an empty string"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10098850"
+kind = "function"
+name = "compound-control skin lookup: (kind, variant) -> slot"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100989b0"
+kind = "site"
+name = "compound-control skin loader: ui/compaund.cfg, 37 names into 39 slots of 0x8c; a function start the ledger's boundaries miss, after 0x10098850's jump table"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100999b0"
+kind = "function"
+name = "compound-control pen: set the direction of an id (1 right to left)"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10099a30"
+kind = "function"
+name = "compound-control pen: kind 0 piece (ending_stub / ending_text)"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10099b60"
+kind = "function"
+name = "compound-control pen: kind 2 piece (lamp_text_ending)"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10099c90"
+kind = "function"
+name = "compound-control pen: kind 3 piece (separator)"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10099d80"
+kind = "function"
+name = "compound-control pen: kind 5 piece (ray_emitter)"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10099e70"
+kind = "function"
+name = "compound-control pen: kind 7 piece (ray_ending)"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10099f60"
+kind = "function"
+name = "compound-control pen: text box, body_text stretched to a width (0: 1.1 x the text), GAME_FONT centred"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009a29b"
+kind = "site"
+name = "compound-control pen: the exit button's icon tint by variant, 0, 1 or 2"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009a380"
+kind = "function"
+name = "compound-control pen: bar, ray_body stretched, a right-anchored fill of a percentage (red <20, olive <80, green), centred text"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009a827"
+kind = "site"
+name = "compound-control pen: an icon piece, its sprite 2 in from the square's edges"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009a8f0"
+kind = "function"
+name = "compound-control pen: kind 8 lamp by state (0 red, 1 yellow1, 2 yellow2, 3 green, 4 black)"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009abf0"
+kind = "function"
+name = "compound-control frame: frame_corner_1-4 at the corners, frame_edge_h and _v between"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009afa0"
+kind = "function"
+name = "compound-control frame: corners and edges about a rect, the inside filled from 5 in in a colour"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009b470"
+kind = "function"
+name = "compound-control skin: the singleton at 0x1010c3e0, made and loaded on first use"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009b6a0"
+kind = "function"
+name = "compound-control widget base: rect at +0xc..+0x1c, visible +0x20 and enabled +0x21 set"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009b700"
+kind = "function"
+name = "compound-control widget: set enabled (+0x21)"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009bc20"
+kind = "function"
+name = "tooltip timer: a still mouse for 250 ms shows the hover text"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009c9f0"
+kind = "function"
+name = "weapons list widget (0x5a0): page6 bar pieces and page9's four 9x9 lock corners"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009cc50"
+kind = "site"
+name = "weapons list constructor: the lock corner cut four ways from page9, (0, 32) turns 0 and 1, (-1, 31) turns 2 and 3"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009ce00"
+kind = "site"
+name = "guided lock: drawn only when the gun's report word is 0 or 1"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009ce0d"
+kind = "site"
+name = "guided lock: only a gun whose round frame's +116 (the copy's +0x60) reads 0x10"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009ce18"
+kind = "site"
+name = "guided lock: drawn only when the driven unit has a target"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009ce47"
+kind = "site"
+name = "guided lock: the target record's +4, +8 and +0xc handed to the main camera to project"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009ce84"
+kind = "site"
+name = "guided lock: colour 0xff14GG14, GG = 205 - round(share x -50)"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009d06e"
+kind = "site"
+name = "guided lock: report 1, TARGET_ZOOM once 0.35 s pass since the stamp"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009d109"
+kind = "site"
+name = "guided lock: report 0, TARGET_READY once 0.2 s pass since the stamp"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009d4a1"
+kind = "site"
+name = "weapon row draw: its pieces from right to left, x 640 on"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009d5ba"
+kind = "site"
+name = "weapon row's voices: destroyed, out of ammunition, out of energy, each once"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009d8cc"
+kind = "table"
+name = "table of the weapon row's cases by the gun's report word: its lamp and OUT OF RANGE"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009deda"
+kind = "site"
+name = "model view: makes its model with CreateObject alone"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009e12c"
+kind = "site"
+name = "model view: makes its model with CreateObject alone, the second place"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009f4c0"
+kind = "function"
+name = "building type to map icon: generator 0, mine 1, storage 2, plant 3, bunkers 4, hangar 5, institute 7, towers 8, teleport 9, else -1"
+read = true
+doc = "docs/35-hud/evidence/screens.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a0200"
+kind = "function"
+name = "unit weapon list: entry i (36 bytes)"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a0210"
+kind = "function"
+name = "unit weapon list: set the current index (+0x10) when in range"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a1ec6"
+kind = "site"
+name = "world load: +0xad8 = the landscape's ITerrain slot 11, the water plane"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a220f"
+kind = "site"
+name = "mission load: pushes class 1, the landscape, for AddNewObjectToGame"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a24b2"
+kind = "site"
+name = "mission load: pushes class 7, the sky, for AddNewObjectToGame"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e42f0"
+kind = "datum"
+name = "vtable of a rectangle object, as the satellite map's exit button at +0x230 has"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e4ccc"
+kind = "datum"
+name = "0.5, the half texel a 2D sprite's cut starts in"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e59cc"
+kind = "datum"
+name = "1, half the width of the reticle's dot"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e5dcc"
+kind = "datum"
+name = "indicator widget vtable: 1 draw 0x1003f150"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e5dd4"
+kind = "datum"
+name = "radar widget vtable: 1 draw 0x1003fb90"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e5e58"
+kind = "datum"
+name = "target panel floats: own view x 631 and 503, the view 443, 137, 315, 9; then 112, 31, 138 centring"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e5e80"
+kind = "datum"
+name = "reticle widget vtable: 1 draw 0x10042ed0"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e5e88"
+kind = "datum"
+name = "24, the reticle dot's distance from the middle"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e63a8"
+kind = "datum"
+name = "7.0, the seconds the objectives screen stays up by itself"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e63ac"
+kind = "datum"
+name = "vtable of the pair's drawer, slot 0 0x1006c250"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e64bc"
+kind = "datum"
+name = "satellite map vtable"
+doc = "docs/35-hud/evidence/screens.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10104f5c"
+kind = "datum"
+name = "'%s-%d %s', a unit's name"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1010a174"
+kind = "datum"
+name = "request for interface 0x20's sphere, {0xfff, 0, 1, 2}: joins the exterior nodes' own spheres"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1010c07c"
+kind = "datum"
+name = "the message box on show, one at a time"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1010c080"
+kind = "datum"
+name = "byte: the message box is shown, not hidden by CMD_PAGER"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1010c380"
+kind = "datum"
+name = "the player clan's research tree"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "MisLoad.dll"
+at = "0x10002a40"
+kind = "function"
+name = "IResearch slot 2: the item of the first TRFB entry whose TRF6 part id matches a name, else -1"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "MisLoad.dll"
+at = "0x10002e70"
+kind = "function"
+name = "IResearch slot 13: an item's TRF7 short code, 0 for an item out of range"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "MisLoad.dll"
+at = "0x1000d950"
+kind = "function"
+name = "compares a part id with a name under _stricmp"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10006490"
+kind = "site"
+name = "the caps check: the filter triples against the device's linear and anisotropic D3DPTFILTERCAPS bits"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10006940"
+kind = "function"
+name = "records the 14 stage sets as state blocks, as the device is made, from the candidates at 0x10036a30"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10006a8f"
+kind = "site"
+name = "stage set recording: ValidateDevice on a candidate"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10006b3d"
+kind = "site"
+name = "stage set recording: BeginStateBlock"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10006ba4"
+kind = "site"
+name = "stage set recording: EndStateBlock"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000757e"
+kind = "site"
+name = "render slot 18, a draw: SetTextureStageState of stage 1's coordinate index"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100078f5"
+kind = "site"
+name = "render slot 27, a draw: SetTextureStageState of stage 1's coordinate index"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10008680"
+kind = "function"
+name = "render slot 6: blend mode edx from the six {state, value} records; also: set a blend mode: its record's five render states (SRCBLEND, DESTBLEND, ALPHAFUNC, ALPHATESTENABLE, ALPHABLENDENABLE) through the state cache at +0x11c; no depth state, no ALPHAREF"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10008750"
+kind = "function"
+name = "render slot 30: a texture and a stage set chosen by edx (not read)"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100088b0"
+kind = "site"
+name = "render slot 30: binds each stage the texture the set's record names"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100088df"
+kind = "site"
+name = "render slot 30: ApplyStateBlock of the chosen stage set"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10008c35"
+kind = "site"
+name = "the SetTexture call by which render slot 30 binds a stage's texture"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100110a4"
+kind = "site"
+name = "font text-out: stage set 8 picked, point sampling"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10016122"
+kind = "site"
+name = "vertex lighter, SSE build: dots the normal with a light's stored direction, not normalised"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10018311"
+kind = "site"
+name = "vertex lighter: dots the normal with a directional light's stored direction, not normalised"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100348d0"
+kind = "datum"
+name = "table: render phase record 1's triples: phase 1, colour texture x diffuse, the texture's alpha alone"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10036da0"
+kind = "datum"
+name = "table of nine filter triples, magnification, minification and mip, for the stage sets"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x100015c0"
+kind = "function"
+name = "GUI server constructor: vtable 0x1003a198, scale flag 1, a 20-step unit circle"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "services.dll"
+at = "0x100017f0"
+kind = "function"
+name = "GUI server slot 1: a line (x0, y0, x1, y1, colour, clip)"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "services.dll"
+at = "0x100018e7"
+kind = "site"
+name = "GUI server line: stage set 0 picked, no texture"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x10001910"
+kind = "function"
+name = "GUI server slot 2: a circle outline as a 21-point line strip (x, y, r, colour, clip)"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "services.dll"
+at = "0x10001a60"
+kind = "function"
+name = "GUI server slot 3: a rectangle outline, a 5-point strip; alpha forced to 255 unless kept"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "services.dll"
+at = "0x10001b97"
+kind = "site"
+name = "GUI server rectangle outline: stage set 0 picked, no texture"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x10001bc0"
+kind = "function"
+name = "GUI server slot 4: a filled rectangle, a 4-point triangle strip; alpha forced unless kept"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "services.dll"
+at = "0x10001ccd"
+kind = "site"
+name = "GUI server filled rectangle: stage set 0 picked, no texture"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x10001cf0"
+kind = "function"
+name = "GUI server slot 5: text (font, string, x, y, colour), the colour set with a black shadow"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "services.dll"
+at = "0x10001de0"
+kind = "function"
+name = "GUI server slot 6: a triangle outline about (x, y), apex at y - r"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "services.dll"
+at = "0x100022b0"
+kind = "function"
+name = "GUI server slot 0: coordinates scaled (1) or screen pixels (0), +4"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "services.dll"
+at = "0x10004260"
+kind = "function"
+name = "getGUIServer"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "services.dll"
+at = "0x10004270"
+kind = "function"
+name = "getDisplay"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "services.dll"
+at = "0x10004290"
+kind = "function"
+name = "getTimer"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "services.dll"
+at = "0x10004610"
+kind = "function"
+name = "display mode record: width, height, bits; +0xc aspect, +0x10 width x 1/640, +0x14 height x 1/480"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "services.dll"
+at = "0x10004a80"
+kind = "function"
+name = "IDisplay slot 4: the HUD's x scale, +0x514"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "services.dll"
+at = "0x10004a90"
+kind = "function"
+name = "IDisplay slot 5: the HUD's y scale, +0x518"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "services.dll"
+at = "0x10005870"
+kind = "function"
+name = "ITimer slot 2: now, in ms"
+read = true
+doc = "docs/35-hud/"
+
+[[entry]]
+module = "services.dll"
+at = "0x10005890"
+kind = "function"
+name = "ITimer slot 3: seconds since a ms stamp; also: ITimer slot 3: the milliseconds since a stamp x 0.001, from the clock at +4 or timeGetTime"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "services.dll"
+at = "0x1003a198"
+kind = "datum"
+name = "GUI server vtable, 7 slots: flag, line, circle, rectangle, fill, text, triangle"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10017d60"
+kind = "site"
+name = "landscape load: +0x7cdc = -1 before the faces are searched"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10017df7"
+kind = "site"
+name = "landscape load: +0x7cdc = z of the first vertex of the first face with surface bit 0x02"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10019180"
+kind = "function"
+name = "ITerrain slot 11: +0x7ba8, the landscape's +0x7cdc, the water plane's z"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100410f2"
+kind = "site"
+name = "ConfigureTextureAndAlphaBlendModes: the fallback phase, +0x1924 = 1"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004115b"
+kind = "site"
+name = "ConfigureTextureAndAlphaBlendModes: +0x1928 = 2 where the device answers IsPhaseSupported(2)"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10041167"
+kind = "site"
+name = "ConfigureTextureAndAlphaBlendModes: without phase 2, +0x1928 takes +0x1924"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100428d0"
+kind = "function"
+name = "GetShade() slot 12: the first pass's descriptor, whose 2nd and 3rd words are the near and far planes"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004570f"
+kind = "site"
+name = "CShade mesh draw: asks the camera its mode (slot 9) for each draw item"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10045778"
+kind = "site"
+name = "CShade mesh draw, camera mode 2: both of the item's textures set to none"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10045792"
+kind = "site"
+name = "CShade mesh draw, camera mode 2: the item's phase is the shade's +0x1928"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10046f92"
+kind = "site"
+name = "shade's registry of light managers: files the owner's interface 6 beside each, the third array"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100472e2"
+kind = "site"
+name = "light gather: flag 1 takes the drawn object's own light manager alone"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10047643"
+kind = "site"
+name = "light gather: flag 2 passes over a manager whose owner answers kind 7 at slot 11"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10047ab0"
+kind = "site"
+name = "light gather: takes a light's record in space 2, turned by its owner's placement"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10047af7"
+kind = "site"
+name = "light gather: flag 4 takes no point light"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10058670"
+kind = "function"
+name = "building object slot 14: hands its message on to its agent"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10069e95"
+kind = "site"
+name = "the sky's parts: makes the sun"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006ed70"
+kind = "site"
+name = "CAtmosphere constructor: installs the vtable 0x1009bab0"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006f057"
+kind = "site"
+name = "CAtmosphere constructor: makes a CLightManager with itself as the owner, kept at +0x174"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006f197"
+kind = "site"
+name = "CAtmosphere constructor: hands its light manager to the routine that builds the sky's parts"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006f731"
+kind = "site"
+name = "CAtmosphere: installs the vtable 0x1009bab0, the second place"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007c7fc"
+kind = "site"
+name = "CSun constructor: keeps the atmosphere's light manager at +8"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007cf2c"
+kind = "site"
+name = "CSun: makes the second of its two directional lights on the atmosphere's manager"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007ffe0"
+kind = "function"
+name = "CLightManager: a manager with an owner hands every interface query on to it"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008aeae"
+kind = "site"
+name = "CGameObject::GetPlacement: property 0, the placement in the parent, +0x1c when it hangs on no node"
+doc = "docs/35-hud/evidence/cockpit.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009bab0"
+kind = "datum"
+name = "CAtmosphere vtable: slot 11 answers kind 7"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10005250"
+kind = "function"
+name = "queue: reads timeGetTime into the game clock 0x10032a38"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10007e65"
+kind = "site"
+name = "CreateObject: attaches the new object a second time, with the game clock"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000809f"
+kind = "site"
+name = "AddObjectToGame: attaches the object once more, with the game clock"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100083e6"
+kind = "site"
+name = "AddNewObjectToGame: the first attach, message 4 with 0"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000f000"
+kind = "function"
+name = "manual controller slot 6: a component's bits, 1 input (+0x58), 2 fire (+0x59), 4 selected (+0x5a)"
+read = true
+doc = "docs/35-hud/evidence/cockpit.md"

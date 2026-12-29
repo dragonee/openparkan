@@ -1,5 +1,5 @@
 //! The clan's planner: the problem list a SuperAI keeps, the groups inside a problem, and
-//! the four passes one clan takt makes over it. See `docs/15-behaviour.md`, "The planner:
+//! the four passes one clan takt makes over it. See `docs/15-behaviour/`, "The planner:
 //! when a `_Start` runs, and when a `_Continue`", and "What the functions do".
 //!
 //! Nothing here runs a script. The planner owns the records the script's calls read and
@@ -244,7 +244,7 @@ impl Problem {
 }
 
 /// One object as the planner's picks see it: what the clan areal map caches for a contact
-/// (`ArealMap.dll:0x10006e40`), with the two strengths `docs/15-behaviour.md`,
+/// (`ArealMap.dll:0x10006e40`), with the two strengths `docs/15-behaviour/`,
 /// "What a strength is", tells apart.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Candidate {
@@ -361,7 +361,7 @@ impl Planner {
     /// Function 70's random number below `n`, and the draw the design pick makes over its
     /// spread.
     ///
-    /// STAND-IN: docs/15-behaviour.md#function-69-sets-how-sloppy-the-ais-design-pick-is--read-and-measured
+    /// STAND-IN: docs/15-behaviour/evidence/designs.md#function-69-sets-how-sloppy-the-ais-design-pick-is
     /// -- the game draws on the CRT's `rand()` plus `timeGetTime()`, and its `rand()` is one
     /// stream for the whole module, never seeded (`ai.dll:0x100519d8` holds 1 and only
     /// `rand` itself touches it), which the takt's jitter and function 70 draw on too. The

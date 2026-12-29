@@ -357,7 +357,7 @@ impl Pen<'_> {
             }
             Kind::Key { key, lost, asked } => {
                 // Its lamps flash under the cursor as a button's do, and the whole row while the
-                // key is waited for (`0x1001f660`).
+                // key is waited for (`0x1001f650`).
                 let dim = state == LIT && shell.dim(super::FLASH_MS);
                 let waits = shell.flash(super::FLASH_MS / 2.0);
                 let state = match asked {

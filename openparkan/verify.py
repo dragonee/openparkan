@@ -2435,7 +2435,7 @@ def check_missions(check, game: Path) -> None:
 
     # A building's exterior is authored symmetric about z = 0, so placing that
     # origin at ground level buries half of it.  Units and scenery are authored
-    # base-at-origin.  See docs/07-objects.md.
+    # base-at-origin.  See docs/07-objects/.
     centred = tall = 0
     for name in ("fortif.rlb",):
         ar = NResArchive.open(game / name)
@@ -3323,7 +3323,7 @@ def check_objects(check, game: Path) -> None:
           f"{loaded}/{len(dats)} files, {comps} components"
           + ("" if not failures else f" -- {failures[0]}"))
     check("UNITS/*.dat: components resolve in objects.rlb", missing <= 3,
-          f"{comps - missing}/{comps} resolve ({missing} do not; see docs/07-objects.md)")
+          f"{comps - missing}/{comps} resolve ({missing} do not; see docs/07-objects/)")
 
     # Mounting an external part drops its root node and hangs the root's
     # children on the socket (AniMesh.dll:0x1000a7cc), so the root's own pose
@@ -3637,7 +3637,7 @@ def check_sky(check, game: Path) -> None:
           f"{sky.LIGHTNING_MARKER} (Terrain.dll:0x1006e3bb, 0x1006e5af); "
           f"{starts['snow']} snow starts need and name nothing")
 
-    # What falls (docs/10-sky.md, "The weather").  The snow and the rain each
+    # What falls (docs/10-sky/, "The weather").  The snow and the rain each
     # draw with the one sky.wea slot their start carries, 7 and 8, and the
     # fourth float is the share of the particle pool's 1000 they keep.
     snow_slot, rain_slot = sky.SLOT_ROLES.index("snow"), sky.SLOT_ROLES.index("rain")
@@ -5824,8 +5824,8 @@ ANY_DISTANCE_FLAGS = 0x18
 def check_what_a_nodes_stage_moves(check, game: Path) -> None:
     """What a node's last stage takes out of the load, and which nodes can read as damaged.
 
-    docs/24-motion.md, "What sets the live limits"; docs/31-packages.md, "The escape";
-    docs/27-ownership.md, "Teleport in".
+    docs/24-motion/, "What sets the live limits"; docs/31-packages/, "The escape";
+    docs/27-ownership/, "Teleport in".
     """
     shop = units.Workshop(game)
     count = 0
@@ -5957,7 +5957,7 @@ def check_what_a_nodes_stage_moves(check, game: Path) -> None:
 def check_round_nodes_and_shells(check, game: Path) -> None:
     """What a blast takes a round by, the rounds of more than one node, and a building's shell.
 
-    docs/26-damage.md, "What a blast reaches": the falloff takes a node by its own level-0
+    docs/26-damage/, "What a blast reaches": the falloff takes a node by its own level-0
     slot sphere (``Control.dll:0x100100ea``), and a dead round lasts its controller's +92 ms
     (``0x100110b1``).  "Hit points": the walk from a destroyed node 0 takes every node below it
     (``0x10011130``), and the +0x104 bit 0x10000000 that would spare the death time is the
@@ -6066,7 +6066,7 @@ def _reaches_root(mesh, node: int) -> bool:
 def check_blasts(check, game: Path) -> None:
     """Which explosions are blasts, and what the data puts between one and its firer.
 
-    docs/26-damage.md, "Whose hit it is, and whom it spares": a hit spares the nodes of
+    docs/26-damage/, "Whose hit it is, and whom it spares": a hit spares the nodes of
     the object that fired it (``Control.dll:0x1000ed4e``), and a non-round's own
     explosion names the object itself.
     """
@@ -6589,7 +6589,7 @@ def check_profiles(check, game: Path) -> None:
 
     # The size class is read from the root component's member name, and which letter
     # depends on the scene-node kind: a unit (kind 4) gives its third and a building
-    # (kind 3) its fourth (``Behavior.dll:0x1000cee0``, docs/24-motion.md).
+    # (kind 3) its fourth (``Behavior.dll:0x1000cee0``, docs/24-motion/).
     unit_third: Counter[str] = Counter()
     unit_fourth: Counter[str] = Counter()
     bld_third: Counter[str] = Counter()
@@ -7382,8 +7382,8 @@ def check_control(check, game: Path) -> None:
             worst = f"; +{off} is {seen.most_common(1)[0][0]}, not {want}"
     check(".ctl: the frame's commonest value is the engine's own default",
           modes == len(control.DEFAULTS) > 0,
-          f"{modes}/{len(control.DEFAULTS)} slots -- the initialiser at "
-          f"0x10006689 writes each of them into the live object at "
+          f"{modes}/{len(control.DEFAULTS)} slots -- the constructor at "
+          f"0x10006bf0 writes each of them into the live object at "
           f"file + 0x{control.FIELD_BASE:x}{worst}")
 
     reads = [v for c in parsed for t in c.triples for v in t]
@@ -7490,7 +7490,7 @@ GENERIC_DEVICE_TYPES = frozenset({3, 6, 7, 11, 12, 13, 14, 16, 18, 20, 21, 22, 2
 def check_ctl_fields(check, game: Path, blobs, parsed) -> None:
     """.ctl: component entries, section 1's contacts, the lean, triple 2, device inputs."""
     # The values nothing reads, and the section-5 int nothing reads.
-    # docs/13-control.md, "The values nothing reads".
+    # docs/13-control/, "The values nothing reads".
     cameras = [k for c in parsed for k in c.components if k.type_id == 4]
     check(".ctl: every camera carries the same six values, 3 to 5 among them",
           len(cameras) == 61
@@ -7518,7 +7518,7 @@ def check_ctl_fields(check, game: Path, blobs, parsed) -> None:
           f"0x3f800000 (1.0 as a float) on {sorted(odd)} -- read by nothing")
 
     # Flag 0x800: which controllers can ever carry it.
-    # docs/24-motion.md, "Flag 0x800 is the unit's leave to be ordered".
+    # docs/24-motion/, "Flag 0x800 is the unit's leave to be ordered".
     ordered = [(lib, n) for (lib, n, _b), c in zip(blobs, parsed, strict=True)
                if c.triples[2][1] > max(0.5, c.triples[1][1])]
     never_chassis = sorted(n.lower() for lib, n in
@@ -9997,7 +9997,7 @@ def check_draw_order(check, game: Path) -> None:
     """The render queue's sort types, the batch word's see-through bit, which draw reaches a
     unit's own effect manager, and what the game hands Direct3D Sound.
 
-    docs/11-effects.md, "Effect sprites are drawn far to near", "Which draw reaches a unit's
+    docs/11-effects/, "Effect sprites are drawn far to near", "Which draw reaches a unit's
     own manager" and "How a sound is heard".
     """
     paths = {n: game / n for n in ("Terrain.dll", "AniMesh.dll", "Ngi32.dll", "services.dll",
@@ -11218,7 +11218,7 @@ def check_mine_first_exit(check, game: Path) -> None:
 
     The step aside (``Behavior.dll:0x1003230e``) draws about the vertex the mine pick keeps at
     ``+0x60``, ``GetBestVertexOfType`` with flag 1, the hall way's first exit by vertex order.
-    docs/32-builder.md, "Transporting ore".
+    docs/32-builder/, "Transporting ore".
     """
     fortif = NResArchive.open(game / "fortif.rlb")
     entries = {e.name.lower(): e for e in fortif}
@@ -11246,7 +11246,7 @@ def check_mine_first_exit(check, game: Path) -> None:
 def check_hall_way_gates(check, game: Path) -> None:
     """The size gate a hall-way vertex puts on a unit, and a link's own gate.
 
-    docs/24-motion.md, "The hall-way gates, in the shipped buildings".
+    docs/24-motion/, "The hall-way gates, in the shipped buildings".
     """
     graphs = {n: g for n, g in _hall_ways(game).items() if g is not None and g.nodes}
     nodes = [n for g in graphs.values() for n in g.nodes]
@@ -11355,7 +11355,7 @@ def check_batch_word_and_collision_flags(check, game: Path) -> None:
     """The batch word a mover's face query tests, the node a portal names, the collision flags
     a control gives its mover, a door's capsule and a building's second computer.
 
-    docs/24-motion.md, "The ground inside a building" and "Walking into a building".
+    docs/24-motion/, "The ground inside a building" and "Walking into a building".
     """
     names = frozenset(p.name.lower() for p in all_archives(game))
     # 1. The batch record's first dword is the word; its +6 halfword names a portal's room.
@@ -11488,7 +11488,7 @@ def _building_places(game: Path) -> dict[str, tuple[str, list[int]]]:
 def check_place_work(check, game: Path) -> None:
     """What a place's work switches, and what a running item's faces come to.
 
-    docs/13-control.md, "A building's load group", and docs/28-chassis.md, "Every component is
+    docs/13-control/, "A building's load group", and docs/28-chassis/, "Every component is
     stepped".
     """
     fortif = NResArchive.open(game / "fortif.rlb")
@@ -11586,8 +11586,8 @@ def _sun_turns(atmosphere, until: float) -> list[float]:
 def check_part_load_groups(check, game: Path) -> None:
     """What a part bolted to a building brings, and who runs an action 11.
 
-    docs/13-control.md, "A building's load group" and "Who runs an action 11"; docs/28-chassis.md,
-    "Every component is stepped"; docs/11-effects.md, "How often the point is tested".
+    docs/13-control/, "A building's load group" and "Who runs an action 11"; docs/28-chassis/,
+    "Every component is stepped"; docs/11-effects/, "How often the point is tested".
     """
     armoury = weapons.Armoury(game)
     deflectors, sparks, guns = 0, 0, 0
@@ -11727,7 +11727,7 @@ def check_ownership(check, game: Path) -> None:
           ", ".join(f"{r} {n}" for r, n in sorted(ground_models.items())))
 
     # What the place tick's timer can reach: the acting places the missions put down, and the
-    # two clocks a place is refreshed by (Behavior.dll:0x1004c550, docs/27-ownership.md, "Who
+    # two clocks a place is refreshed by (Behavior.dll:0x1004c550, docs/27-ownership/, "Who
     # stands in a place").
     acts = {"in": 0x8000, "out": 0x4000, "dock": objmesh.PLACE_DOCK,
             "loading": objmesh.PLACE_MINE, "unloading": objmesh.PLACE_STORE}
@@ -12859,7 +12859,7 @@ def check_basement_triangulation(check, game: Path) -> None:
     """The insertion's pieces are triangles of a constrained Delaunay triangulation, labelled
     by the side of the contours they lie on.
 
-    docs/03-terrain.md, "The pieces are triangles of a constrained Delaunay triangulation" and
+    docs/03-terrain/, "The pieces are triangles of a constrained Delaunay triangulation" and
     "A building is set down on the mean of its contour".
     """
     path = game / "Terrain.dll"
@@ -12900,7 +12900,7 @@ def check_portal_fade(check, game: Path) -> None:
     """A portal quad fades by its distance from the camera, its batch word saying how, and only
     a near one names the room beyond.
 
-    docs/24-motion.md, "A building is drawn cell by cell through its portals".
+    docs/24-motion/, "A building is drawn cell by cell through its portals".
     """
     paths = {n: game / n for n in ("Terrain.dll", "AniMesh.dll")}
     if not all(p.exists() for p in paths.values()):
@@ -12964,7 +12964,7 @@ def check_room_lights(check, game: Path) -> None:
     """Stream 20 is a building's glowing interior faces as area lights, and the six lights a
     unit standing on the building asks it for.
 
-    docs/07-objects.md, "Stream 20"; docs/24-motion.md, "A building's rooms light whoever
+    docs/07-objects/, "Stream 20"; docs/24-motion/, "A building's rooms light whoever
     stands in them".
     """
     lib = materials.MaterialLibrary(game / "Material.lib")
@@ -13078,7 +13078,7 @@ def check_portal_doors(check, game: Path) -> None:
     """Which portal batches a building's load ties to its doors, and what that does to the draw
     and to the camera that counts as in a building.
 
-    docs/24-motion.md, "A building is drawn cell by cell through its portals".
+    docs/24-motion/, "A building is drawn cell by cell through its portals".
     """
     paths = {n: game / n for n in ("AniMesh.dll", "Control.dll", "Terrain.dll", "iron3d.dll")}
     if not all(p.exists() for p in paths.values()):
@@ -16559,7 +16559,7 @@ def _assembly_devices(armoury, unit: objects.UnitDefinition) -> list[control.Com
 
     The root's components come first -- a ``FORT`` root's are those of the record
     its first slot names -- then each external part's, and an internal part
-    stands in the slot it was fitted to (docs/28-chassis.md)."""
+    stands in the slot it was fitted to (docs/28-chassis/)."""
     parents = unit.parents()
     devices: list[control.Component] = []
     first: dict[int, int] = {}
@@ -16838,7 +16838,7 @@ def _check_radar_signatures(game, check, dats) -> None:
 
 
 def _check_ai_camouflage(game, check) -> None:
-    """Who the AI's camouflage hides and what asks for it (docs/25-sensors.md)."""
+    """Who the AI's camouflage hides and what asks for it (docs/25-sensors/)."""
     beh = _image_at((game / "Behavior.dll").read_bytes())
     check("Behavior.dll: the engagement check camouflages for hostiles past 150, guns 10 s still",
           beh(0x10019A10, 15) == bytes.fromhex("8a4424045356578bf93887ae000000")
@@ -17903,7 +17903,7 @@ def check_packages(check, game: Path) -> None:
     used: Counter[str] = Counter()
     # Call arguments only: a statement's trailer is a formula index, and read
     # as a variable name it once added RELOAD, FOLLOW, GETONBOARD and RANDOMGO
-    # to the orders given (docs/15-behaviour.md).
+    # to the orders given (docs/15-behaviour/).
     for path in behaviour.scripts(game):
         for h in behaviour.read(path).handlers:
             for n in h.nodes:
@@ -20811,7 +20811,7 @@ def check_behaviour_strength(check, game: Path, scripts, table) -> None:
 
 #: The message callback's two channels: function 30 opens channel 0, the mission's
 #: message switch, and function 57 channel 2, which runs a line of ``mission.cfg``'s
-#: ``object script`` block as a debug-console command (docs/15-behaviour.md).
+#: ``object script`` block as a debug-console command (docs/15-behaviour/).
 FN_MESSAGE, FN_SCRIPT_LINE = 30, 57
 
 #: Function 69 stores the AI design pick's spread at the design store's ``+0x10``.
@@ -21310,7 +21310,7 @@ def check_research(check, game: Path) -> None:
 
 
 def _check_save_fields(check, game: Path, parsed, units) -> None:
-    """The words of a save's chunks the walk to the byte left unnamed (docs/17-saves.md)."""
+    """The words of a save's chunks the walk to the byte left unnamed (docs/17-saves/)."""
     behaving = [o for o in units if o.behaviour is not None and o.control is not None]
 
     # The logic data: a word nothing writes, the kind of copy (3, a save's), the logical id,
@@ -22416,7 +22416,7 @@ def check_vocabulary(check, game: Path) -> None:
     # The construction sphere's 15 more on a mine looks for `mine` in the name
     # interface 0x24 hands out for part 0 (Terrain.dll:0x1005c480,
     # AniMesh.dll:0x100025e0): the member the agent was loaded from, the FORT
-    # record's first slot.  docs/24-motion.md, "Collision between objects".
+    # record's first slot.  docs/24-motion/, "Collision between objects".
     in_body = sorted(f.name.lower() for f in forts
                      if f.slots and "mine" in f.slots[0].member.lower())
     in_name = sorted(f.name.lower() for f in forts if "mine" in f.name.lower())
@@ -23116,7 +23116,7 @@ def check_descriptions(check, game: Path) -> None:
           f"the {len(animals)} N parts are {', '.join(animals)}, the only "
           f"{'/'.join(kinds)} parts in the file, and the same five and no "
           f"others carry role byte {research.ROLE_ANIMAL} on all "
-          f"{len(by_role)} research trees -- the byte docs/30-turrets.md reads "
+          f"{len(by_role)} research trees -- the byte docs/30-turrets/ reads "
           f"as an animal")
 
     in_assembly: dict[str, set[str]] = defaultdict(set)
@@ -26363,7 +26363,7 @@ def check_hud_screens(check, game: Path) -> None:
           f"list's 0xff646400 squares and the yellow camera with its 7-unit tick: {extras}")
 
 
-#: The factory screen's words (``iron3d.dll``'s string table), docs/36-factory.md.
+#: The factory screen's words (``iron3d.dll``'s string table), docs/36-factory/.
 FACTORY_STRINGS = {
     1607: "Factory", 6240: "There are no available projects.",
     6241: "Use warbot constructor to build bots.", 1511: "Warbot constructor",
@@ -26592,7 +26592,7 @@ def check_factory_screen(check, game: Path) -> None:
           f"{chassis} design")
 
 
-#: The warbot designer's fixed texts, docs/37-designer.md, and the function that loads each.
+#: The warbot designer's fixed texts, docs/37-designer/, and the function that loads each.
 DESIGNER_STRINGS = {
     1107: ("SELECT CHASSIS", 0x1004EC50), 1114: ("SELECT BASE CONSTRUCTION", 0x1004EC50),
     1115: ("NO ITEMS AVAILABLE", 0x10047D20), 1554: ("Clear project", 0x1004DFF0),
@@ -28340,7 +28340,7 @@ PRESS_CLEARED = {(1, 3): 0x10063A3A, (2, 3): 0x10063C0E, (3, 3): 0x10064920,
 
 #: The Wizard's word writes of the mode handlers with mask ``0x20``: by site, the value, and
 #: the handler, (front, new), they sit in. Into mode 6 the player's 3, out of it and from a
-#: bunker left the AI's 1 (docs/40-command-mode.md, "What a bunker's guns do").
+#: bunker left the AI's 1 (docs/40-command-mode/, "What a bunker's guns do").
 GUN_WORD_WRITES = {0x1006401B: (3, (0, 6)), 0x10064357: (3, (2, 6)), 0x10064226: (3, (3, 6)),
                    0x10064116: (3, (4, 6)), 0x100640A6: (1, (6, 0)), 0x100643D7: (1, (6, 2)),
                    0x1006429D: (1, (6, 3)), 0x1006419D: (1, (6, 4)), 0x10063E33: (1, (4, 4)),
@@ -28672,7 +28672,7 @@ MISSION_04 = "MISSIONS/CAMPAIGN/CAMPAIGN.00/Mission.04"
 IS_HQ_CALLS = {0x10062C2E, 0x10063A52, 0x1006480C, 0x10064934, 0x10071F4E, 0x100847D5,
                0x10085B5E}
 
-#: The CState handlers of an HQ's command view, by (front, new): docs/40-command-mode.md.
+#: The CState handlers of an HQ's command view, by (front, new): docs/40-command-mode/.
 HQ_MODE_HANDLERS = {(1, 3): 0x10063A20, (3, 1): 0x10063AD0, (3, 2): 0x10063B40,
                     (2, 3): 0x10063BF0, (3, 3): 0x10064900, (4, 3): 0x100647E0,
                     (3, 4): 0x10064880, (3, 6): 0x10064210, (6, 3): 0x10064280,
@@ -28866,7 +28866,7 @@ def check_hq_command_mode(check, game: Path) -> None:
 
 
 #: Who calls the mode stack's rollbacks: one mode back (``0x10062ff0``) and back to a mode
-#: (``0x10062ce0``), docs/39-boarding.md "What the frame rolls back".
+#: (``0x10062ce0``), docs/39-boarding/ "What the frame rolls back".
 ROLL_BACK_CALLS = frozenset({
     0x1005ECDB, 0x1005ED37,  # the game frame's end: the driven unit, the view's building
     0x100628F1, 0x100755AD, 0x100A4E19,  # a unit's removals, a tower lost to another clan
@@ -28971,7 +28971,7 @@ def check_mode_rollbacks(check, game: Path) -> None:
           f"{hqs} place an HQ, {bunkers} a bunker, both: {both}")
 
 
-#: The commander panel's words (``iron3d.dll``'s string table), docs/41-commander.md.
+#: The commander panel's words (``iron3d.dll``'s string table), docs/41-commander/.
 COMMANDER_STRINGS = {
     1600: "Battle units", 1601: "Transports", 1602: "Builders", 5080: "Research Center",
     1607: "Factory", 1614: "Battle tower buildings", 1608: "Bunker buildings",

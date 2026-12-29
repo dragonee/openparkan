@@ -1,7 +1,7 @@
 //! Research in play: each clan's research tree as it stands, every research centre with its
 //! grants, its queue of order 14s and its task, the orders the research panel gives, and the
-//! check that reports each research completed. See `docs/16-research.md`, "Researching", and
-//! `docs/41-commander.md`, "The research page, 4".
+//! check that reports each research completed. See `docs/16-research/`, "Researching", and
+//! `docs/41-commander/`, "The research page, 4".
 
 use std::path::Path;
 

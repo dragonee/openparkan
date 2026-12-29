@@ -2,7 +2,7 @@
 //! hall-way vertices with a place bit, each an upright cylinder about its vertex, whose
 //! occupants are refreshed every 64–128 ms. Three acts ride on it: a dock charges, repairs and
 //! rearms who stands in it, an in place puts a hero into the main teleport's chamber, and an
-//! out place raises the teleport's clan's `Hero_Teleported`. See `docs/27-ownership.md`, "The
+//! out place raises the teleport's clan's `Hero_Teleported`. See `docs/27-ownership/`, "The
 //! places", "What a dock gives" and "The main teleport".
 
 use glam::Vec3;
@@ -559,7 +559,7 @@ impl Play {
     /// is one it serves, which sets the place's byte (`0x10019348`) whether or not it lacks
     /// anything.
     ///
-    /// STAND-IN: docs/27-ownership.md#what-a-dock-gives--read -- every part the unit has in the
+    /// STAND-IN: docs/27-ownership/evidence.md#what-a-dock-gives -- every part the unit has in the
     /// air is taken out of it here, where the game drops each one's flight as its own node is
     /// restored (`Control.dll:0x10011220`).
     fn dock(&mut self, t: usize, occupant: Child, dt: f32) -> bool {

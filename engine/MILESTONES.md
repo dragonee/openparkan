@@ -1,0 +1,1510 @@
+# Milestones
+
+This is the record of what each milestone brought into the engine, in the order they came. The
+[docs](../docs/README.md) are the source of truth for how the game works.
+
+The first target, Phase One, is in: load Mission 01, *Line of Fire*, put the hero at its start, and walk, look
+and shoot in first person. Milestones **M0** to **M20** are in, each with the stand-ins listed in [STAND-INS.md](STAND-INS.md#stand-ins).
+
+- [M0 to M2: the readers, and a window over Mission 01](#m0-to-m2-the-readers-and-a-window-over-mission-01)
+- [M3: the hero's cockpit on Mission 01](#m3-the-heros-cockpit-on-mission-01)
+- [M4: the hero fights](#m4-the-hero-fights)
+- [M5: the mission's sky, its weather and its sound](#m5-the-missions-sky-its-weather-and-its-sound)
+- [M6: the mission moves on, and the hero picks its targets](#m6-the-mission-moves-on-and-the-hero-picks-its-targets)
+- [M7: the hero sounds, and meets the world](#m7-the-hero-sounds-and-meets-the-world)
+- [M8: other units, and what they are told](#m8-other-units-and-what-they-are-told)
+- [M9: the cockpit's HUD](#m9-the-cockpits-hud)
+- [M10: the mission opens as the game's does, and the rest of its screens](#m10-the-mission-opens-as-the-games-does-and-the-rest-of-its-screens)
+- [M11: Mission 02, *The Constructor*](#m11-mission-02-the-constructor)
+- [M12: Mission 03, *The Field Base*](#m12-mission-03-the-field-base)
+- [M13: Mission 04, *Teleport*](#m13-mission-04-teleport)
+- [M14: feedback on Mission 01 and the first chapter](#m14-feedback-on-mission-01-and-the-first-chapter)
+  - [Walking and driving](#walking-and-driving)
+  - [Finding the way](#finding-the-way)
+  - [The zoom and the outer camera](#the-zoom-and-the-outer-camera)
+  - [The HUD, the wingman panel and the designer](#the-hud-the-wingman-panel-and-the-designer)
+  - [Shooting and being hit](#shooting-and-being-hit)
+  - [What the AI does in a fight](#what-the-ai-does-in-a-fight)
+  - [Docks, batteries and repair](#docks-batteries-and-repair)
+  - [Buildings](#buildings)
+  - [Effects, lamps and what is see-through](#effects-lamps-and-what-is-see-through)
+  - [Sound and music](#sound-and-music)
+  - [Scripts, and runs without hands](#scripts-and-runs-without-hands)
+- [M15: the enemy keeps its own clock](#m15-the-enemy-keeps-its-own-clock)
+- [M16: *The Last Bastion*'s energy bridge](#m16-the-last-bastions-energy-bridge)
+- [M17: the bridge's rays, and a tower's gun out of the ground](#m17-the-bridges-rays-and-a-towers-gun-out-of-the-ground)
+- [M18: the enemy plans](#m18-the-enemy-plans)
+- [M19: a tower's guns in the player's hands](#m19-a-towers-guns-in-the-players-hands)
+- [M20: the game's menus](#m20-the-games-menus)
+- [What the milestones follow](#what-the-milestones-follow)
+
+## M0 to M2: the readers, and a window over Mission 01
+
+- the workspace;
+- the NRes, mission, `Texm`, `Material.lib`, wear, `Land.msh`, object mesh,
+  `objects.rlb`, `.dat`, controller (`.ctl`), input table (`.tbl`), control
+  point (`.cpt`), damage table (`.ndp`), explosion (`.exp`), effect (`FXID`),
+  atmosphere (`sky.ske`), RsLi archive and game font (`gamefont.rlb`), behaviour
+  script (`.scr`), formula (`.fml`) and variable table (`varset.var`) readers;
+- the golden cross-check;
+- a window over Mission 01.
+
+The ground is drawn as the game's cell draw has it (docs/03): each face's
+material, its texture one turn in 170 to 256 world units, under the
+microtexture `Land2.wea` names for it, one turn in 20 and doubled; a face's
+second material over the first on the vertices' alpha; and the file's own mip
+levels. Every placed object is drawn from its assembly:
+
+- each part is mounted on its host's socket;
+- each node sits at its rest pose;
+- level 0 is drawn; a node's fifth slot, its cockpit, only in the hero's own view;
+- materials draw in the blend mode their flags byte names, two-sided, each
+  batch's UVs over 1024 into its entry's cell of the texture, and a material
+  whose track has more than one key plays it: the cell and texture step with
+  the keys and the masked colours glide.
+
+## M3: the hero's cockpit on Mission 01
+
+The window opens in the hero's cockpit on Mission 01:
+
+- `parkan-sim` plays the chassis controller's states on their own clock. The
+  live limits and the velocity and pending-turn integrators run once a state
+  step. The body moves by its velocity, held inside the state's box, or by the
+  animation's root stride. Only an anchor plans, and a state applies only to
+  its request code.
+- The planner scales the file's transition costs as the loader does, so the
+  run cycle keeps running forward.
+- The ground contact holds the body: a state without bit `0x4` is only lifted
+  onto the ground; one with it falls under gravity 10 until a foot lands. It runs once a
+  frame, after the collision pass and its push, and the body and each contact point walk
+  from the face they held to the point under them before either searches (docs/24, "Finding
+  the ground"). The
+  map edge clamps the body inside the world box and pushes it back from the
+  last 80 m.
+- `hero.tbl` drives it through the game's mouse filter. A strafe key sets the
+  angle as it goes down; the hull takes the turn and the turret's yaw channel
+  takes it back. A held ramp row eases the keypad cruise toward full.
+- The turret's pitch channel tilts the sight. The eye stands at
+  `CameraCenter`, looks along `TargetDirect` with a horizontal field of view
+  of 1.3 rad, takes `CameraCenter`'s own vector as up, and shakes with the
+  body's jolts. The hero's own view draws its cockpit.
+
+On Tut_1 the hero holding W runs at 14 m/s. Not drawn yet: the hero itself
+and its animation, when seen from outside.
+
+## M4: the hero fights
+
+The hero fights.
+
+- Its turret's four guns keep the game's clock: a four-step barrel stroke,
+  then the interval.
+- The fire and number keys reach the selected guns. The cannon and the laser
+  start selected, and their arms unfold from folded. Each mount blends from
+  its rest toward the pitch by its arm's progress, and a gun fires only once
+  its arm is out.
+- A round leaves its muzzle aimed at what the sight meets (a sight that passes
+  no triangle), and flies with the shooter's velocity. Its side speed bleeds
+  off, and its range runs out.
+- Each frame a round's segment is tested against the ground, the map box and
+  every live object's level-0 triangles.
+- A hit does the round's `.exp` damage to the node struck, or blasts every
+  node in reach, less armour — but no node of the unit that fired the round,
+  whose shield still pays for its own blast, and nothing at all once the unit
+  that fired it has been deleted (docs/26, "Whose hit it is, and whom it
+  spares"). A blast also takes the rounds flying through it, and one whose life
+  it ends goes off; a node whose own `.exp` is a blast deals it as a round's
+  would (docs/26, "What a blast reaches"). A dead node takes its children with it, and
+  node 0 takes the object; a building stays, a shell that can still be shot
+  apart.
+- On Mission 01 the laser kills a target in two hits of 250.
+- Effects play from `effects.rlb`: each emitter inside its window of effect
+  time. The turret's flashes hang on the barrel points, timed by the barrel
+  channels; rounds carry their tracers, bolts and streams. A strike plays its
+  `.exp` by the surface it met, or on a unit by the struck batch's material, a
+  round a bubble stopped or a blast took in the air its slot 11, the white stars,
+  and a destroyed node plays its own. Sprites, bolts, streams and bursts fade
+  as their emitters say, in their materials' blend modes; a bit-8 emitter
+  draws over the scene while its effect's tested point is in view.
+
+Not yet: lights, animated textures, and what a dead unit leaves
+behind.
+
+## M5: the mission's sky, its weather and its sound
+
+The sky is the mission's `sky.ske`, interpolated on its clock, which
+starts at the file's closing time and plays its sections in turn:
+
+- the **nebula** goes on the dome first, the sheet its `sky.wea` slot 0 names,
+  on texture coordinates that are the cap seen from straight above;
+- the dome around the camera takes its apex, rings and horizon colours **and
+  their alpha**, which is what lets the nebula through: clear overhead at
+  night, solid by day, solid at the rim throughout;
+- the **clouds**, slot 2, go last of the layers, on the same cap dropped 5000
+  below the camera and tiled three times — so they pass in front of a body.
+  They are lit, their material wearing slot 18 as its diffuse colour, and
+  fogged on a range of their own, 5000 to 11380.7, so the layer shows overhead
+  and is the horizon's colour from the cap's third ring out;
+- the **stars**, slot 1, are not drawn, because the game does not draw them
+  either: it loads the material, lays out their texture coordinates, and never
+  names either again;
+- the fog runs from the eye to 700 × slot 6, linear in the **squared**
+  distance as the game's shade writes it, in the horizon colour of the
+  heading, additive materials fogging to black;
+- the sun and the moon are up from their start keyframe to their stop, and
+  while one is up the sun object's two lights shine: slot 19, lifted by the
+  flare gates, and slot 21;
+- the **lens flare** is twelve sprites strung from the body's place on screen
+  through the centre of it, added over the finished frame, on the tables'
+  places, sizes and colours with only their alpha scaled by the gates — the
+  first on the 15° cone about the camera the frame is drawn with, the second on
+  how high the body stands;
+- the **infrared** (N) greens the world as the game's does (docs/10, "What the
+  infrared does to a frame"): every lit material and the scene colour, the fog
+  and the dome, and each sprite's colour go to seven times their mean as green
+  alone, the lens flare is left out, and the HUD stays as it is
+  (`--tap 60:SCAN_N`);
+- a vertex's lit colour is the game's own shade's (docs/10, "The lit colour
+  is the game's own"): the lights on the material's diffuse plus its ambient
+  (its self-light), **held up to the scene colour** rather than added to it,
+  kneed past 1 with the excess whitening through the specular, and a light's
+  highlight on a material that has a specular power — the sun's first light's
+  and every effect's light's, and not the counter light's, which the game
+  flags against one — the two colours rounded to bytes. Every colour is the
+  files' own value and the frame holds stored values, as the game's device
+  blends them; the texture's alpha is scaled by the ambient alpha;
+- the **weather** runs from its start keyframe to its stop. Snow and rain are a
+  thousand points at full intensity, kept in the camera's box from 2 to 50 ahead
+  and wrapped round it as it moves, drawn as quads over the finished scene with
+  the depth test off, in slot 19's colour held at 80 or above: a snowflake a
+  square or a diamond that shrinks with depth, falling at 4, a raindrop a streak
+  from where it was a frame ago, falling at 60, its sound as loud as the rain is
+  hard. On `CAMPAIGN.03` the snow is the red dust, in the briefing as in the
+  cockpit (`--mission MISSIONS/CAMPAIGN/CAMPAIGN.03/Mission.02
+  --skip-briefing --ticks 3600`), and gone while the camera stands in a room
+  of a building, as the game leaves it out there. The fifth slots draw after it, so
+  a cockpit's own frame hides the dust;
+- **lightning** strikes a point anywhere on the map every 6 s and up to 60 more
+  by its intensity, standing on the face nearest the map box's floor there, a
+  lake's bed and not its sheet: `env_lightning`'s bolt, a streak 600 tall by its block's
+  mode, seen through the fog, and its thunder (`--ticks 6 --look 335,689,60,902,788,300` on the same mission
+  looks at the first bolt, `--ticks 8` is inside its flash). The flash is the
+  effect's own light, (7, 7, 10) over a range of 4000, one of the frame's point
+  lights: it lights the ground and the objects by the square of what is left of
+  its range, and past their textures' own colours toward white, through the
+  lit colour's knee.
+
+Sound plays each effect's sound emitters from `sounds.lib`, WAV and MS ADPCM
+through kira, as their effect time passes their trigger. A HUD showed a
+crosshair and the guns, until M9 drew the game's own.
+
+The landscape is drawn square by square at the game's level for each: level 1 from three
+squares off the eye's, level 0 nearer, through a field under 0.5 and on a square a building's
+patch reached ([11](../docs/11-effects/evidence/beams.md#what-hides-a-glow-on-a-summit)). Not yet:
+lightmaps (no Mission 01 mesh has one).
+
+## M6: the mission moves on, and the hero picks its targets
+
+The mission moves on, and the hero picks its targets.
+
+- The player clan's `.scr` runs: `Init` once, `Mission` every 2 s, answering
+  its route tests, robot counts and message and objective calls. Routes are
+  trigger areas that units report into on their takt. Messages voice once
+  through a queue from `voices.lib` and show their text; objectives complete
+  with the game's own string and voice, and the last primary one wins the
+  mission. The mission's theme loops.
+- The hero's target list keeps its fitted radar's contacts, drops a dead or
+  distant target and picks the nearest hostile, friend or listed object. Tab,
+  E, T and the right button pick as `ui_other.man` binds them, and a neutral
+  unit makes itself the target once in sensor range.
+- A new target reaches the guided guns only. The plasma rifle and the
+  missiles hold their fire without a target, out of range or off the barrel,
+  count their lock down, and their rounds' seekers steer onto it. Enter
+  captures a neutral unit within 20.
+
+On Mission 01 the hero is greeted in route 0, destroying the five targets
+completes the first objective and capturing both neutral warbots the second.
+Not yet: boarding a captured bot, and the ambient variations.
+
+## M7: the hero sounds, and meets the world
+
+The hero sounds, and meets the world.
+
+- A gun's arm sounds as it is put away, and an effect's loop plays while
+  inside its window. Each foot that lands runs its contact's group over the
+  ground's condition bytes, which restarts its step effect and sound.
+- A building's faces are ground, so the hero walks over a bridge on its deck.
+  Every other placed object pushes the hero's swept body sphere off its faces;
+  a big tree's leaves let it by.
+
+## M8: other units, and what they are told
+
+Other units, and what they are told.
+
+- Every other unit is a robot: its machine and turret tick, it is drawn node by
+  node, and it is struck where it stands.
+- The tilde opens the wingman menu on the friendly warbots on the radar
+  (Shift+tilde to pick them by number), a digit gives its row's order, and the
+  last one chosen acknowledges.
+- A wingman carries its order out. The task the order builds tells its walker
+  where to go, the walker cuts that into timed points, and the Wizard follows
+  them, writing the machine's velocity and turning its hull; a flyer's points
+  keep every axis. Standby holds. Follow me keeps within 20 + 20 of the hero.
+  Seek and destroy hunts the nearest hostile warrior, builder or transport and
+  roams when there is none; Search and capture and Capture building take a
+  building from its pod (M13); Refit walks to a charging station (M14).
+  Between orders a unit engages the nearest hostile within 500, and an attack
+  circles 50–100 short of its target.
+- A wingman's fire control points its turret at the nearest hostile within 500,
+  or at what its attack is on, picking every 2 to 3 s. Its turret follows that target
+  itself after the unit has lost it, and looks ahead once it is dead, gone or taken back
+  (docs/29, "When a turret lets its target go"). Guns fitted as parts of their own are armed, and
+  each fires one shot when its AI timer runs out and its score clears the bar,
+  or freely while the unit goes, searches or attacks on a building it stands
+  on. On Mission 01 both wingmen, sent to seek and destroy, fly to `tut1_e1`
+  and destroy it.
+- A unit or building takes damage node by node, as read. A node at or below
+  half its life (on a part with a damaged model) draws that damaged block, with
+  its explosion; at nothing a part is knocked off and falls, drawn, until it
+  meets the ground or three seconds pass, then explodes and goes, and its
+  children go with it. When the base
+  dies every part still standing goes with its explosion, and the unit is
+  deleted its controller's `+92` ms later. A hidden node is not drawn, struck,
+  collided with or stood on.
+- A lake's bed kills. The ground contact reads the rate of what it touches,
+  or of a bed whose water lies less than r below the body sphere's centre, and
+  every 250 ms or so a unit's nodes each lose the same share of their life.
+  On Mission 01's lake the hero dies 0.6 s in; it stops where it died, and the
+  mission fails.
+- Once a mission is won or lost, play goes on under the outcome panel in the
+  HUD's place: a 60% black box with "MISSION COMPLETE !" in the interface's
+  menu font, green, over "Press 'Esc' to continue" in its game font, laid out
+  on 640 × 480 as read and as a recording of Mission 01's win shows it; a loss
+  is red, and adds R to restart and L to load. Esc then leaves, R restarts the
+  mission, and L opens the menus' *Load game*.
+
+## M9: the cockpit's HUD
+
+The cockpit's HUD, as `iron3d.dll` draws it on its 640 × 480 layout from
+the interface's pages and `ui/compaund.cfg` and `ui/hq.cfg`'s pieces.
+
+- The weapons list at the top right: a row a gun, its key, a lamp by its state
+  (black unselected; green, yellow or red by what it reports), its rounds or
+  INF, and its name over a bar its charge fills, red, olive or green. A guided
+  gun with no target, out of range or off the barrel reads OUT OF RANGE.
+- The message box at the top: the newest line, headed by whom it is from, six
+  lines at most with "Press F1 to see more", for 20 s; F2 hides it.
+- The radar: the target list's contacts in their clan's colours (a flyer a
+  cross, a building a bigger square, the target outlined), turning with the
+  camera, the view's wedge, north and south, the sweep ring and its ping, the
+  range; the altitude over the map's water and the speed in km/h beside it; and
+  under it the indicators: repair (G), infrared (N), camouflage (H) and the
+  auto-driver's level (Y).
+- The target panel at the bottom left and the hero's at the bottom right: the
+  unit seen through its panel's camera, each node green whole and red
+  destroyed, lit by the unit's own view lights -- two pairs of them, one for each
+  time the game attached it -- and held up to the scene colour of the hour; six
+  shield sectors for a unit or a building with a fight shield and a deflector;
+  its life arc and its battery arc; its name ("TFW-2 Warrior", "Human") and,
+  for a wingman, its order; the target's distance, and a square about it in
+  the world, easing in from the screen's middle.
+- The reticle at the middle.
+- The HUD's art, text and outcome panel blend in display space, as the game's
+  16-bit surfaces did: a weapon bar reads the recording's (74, 146, 92).
+
+## M10: the mission opens as the game's does, and the rest of its screens
+
+The mission opens as the game's does, and the rest of its screens.
+
+- A campaign mission's briefing plays first: the camera flies `briefing.cfg`'s
+  waypoints (linear, the cubic Hermite spline with its read tangents, jump
+  cuts at black and level orbits), 1.04 rad across and never rolling, while
+  each stop's voice plays at once. Over the fade, two black bars leave 75 to
+  405 of the 640 × 480 screen, with the mission's title from `descr` and the
+  wrapped subtitle. Every object but the hero is paused and the clan scripts
+  wait; the sky's clock runs. When the path ends, or Esc skips it, the theme
+  starts and the cockpit takes over. On Mission 01 its subtitles change within
+  0.35 s of a recording's, and its shots frame what the recording's frame.
+- The objectives screen opens as the cockpit first shows and closes 7 s after:
+  "Primary objectives" and each objective with its state, centred in the menu
+  font over a 60% dim, in place of the HUD. F12 opens and closes it, Esc closes
+  it, and the wingman menu waits while it is up.
+- M opens the satellite map at the top right in the weapons list's place: the
+  mission's minimap tinted `#37ff37` at `MAP_ALPHA`, its frame, the compass and
+  the hero's mark; ] and [ make it more or less opaque by 12, with its label for
+  a second. The message box's frame now places its pieces as read.
+- The parts that move by themselves: each generic device and radar steps its
+  channels as `Control.dll`'s item does, so the T-2's rotors turn 7.3 times a
+  second, every robot turret's dish once in two seconds, and the M-2f's wings
+  and engines swing out above half its top speed.
+- Water reflects, the `REFLECTION_SHIFTED` way the install's `Iron_3D.ini`
+  picks: each frame after one whose view met a liquid's face, the sky's nebula,
+  gradient and clouds, the ground and the objects above the water, then the
+  liquid's own faces at a tenth of themselves, are drawn from the eye mirrored
+  in the water plane into a 256 texture covering the water's box, clipped half
+  a unit below the water. A
+  water face shows that texture through the drifting environment bump map,
+  times its lit colour; a lake's bed is not drawn from above. With reflections
+  off a liquid is its material with its twin's microtexture doubled over it
+  (docs/03, "A liquid's microtexture"). The lake is **opaque**, and so is every other
+  layer: the ground surface takes a fixed blend mode rather than the layer
+  material's flags byte, and the water's surface writes mode 0 outright
+  (docs/03, "The ground draws opaque"). The 2624 lava faces whose material
+  does ask to be blended draw opaque for the same reason.
+
+With *EMBM* off in the video options it reflects the other way, `REFLECTION`: the
+world above the water drawn upside down into the frame, at the screen's own size,
+under a tenth of the liquid and its microtexture doubled over that. That is what
+the recordings' machines ran, and what makes their lava bright (docs/03, "Both
+modes drawn beside the recordings"). The install's own ini has it on.
+
+Not yet: the view from under the water, which draws only the beds.
+
+## M11: Mission 02, *The Constructor*
+
+Mission 02, *The Constructor*: buildings taken and entered, a factory
+that builds what the warbot designer draws, and a warbot the hero boards.
+
+- The mission's script is answered: function 52 gives a building's owner, so
+  its captures complete only when made. Its briefing's subtitles change within
+  0.35 s of a recording's.
+- A building's controller gives its doors and its control pod. A unit standing
+  on the building is its child: a door opens for a child near it, is open when
+  its item stops, lets units through its faces, and closes 5 s after opening
+  once free. A building's faces push the units on it too. The pod opens for a
+  child in its zone and, when it has opened with the child still there, fires:
+  a building of another clan changes owner with "Building is captured" and its
+  voice, and for the player's hero a plant opens the factory screen.
+- The landscape is cut away inside a building's inner ground-plan ring, from the
+  ground queries and the draw; its black doorway and portal quads let a mover
+  through, its floors (triangle flag 2) do not push a walker, a push down on a
+  unit standing on it is taken whole, and the slope brake is left out on its
+  faces, so the hero walks in by the Large Factory's west side door and down its
+  ramps and stairs to the pod. Lightmaps light a
+  building's lit batches, and each building runs its load group: the Large
+  Factory's lamps, screens and chimney smoke, Mission 01's bridge lights. So does
+  each tree and stone, and a felled one takes its effects with it: C03 M01's
+  burning plant and smoking volcanoes, the prologue's farm lights, the route pointers.
+- An effect's point light falls on the landscape as the shade draws it: `system.rlb`'s
+  `shade.wea` template, `LIGHT1`, a square about the light's foot clipped to each face in
+  range, added in the light's colour over its length before the effects' sprites, its corners
+  drawn toward the eye. An explosion's light grows with the explosion; the buildings' lamps
+  draw no such disc, as their flag says.
+- Every effect's point light lights the vertices in its range, objects' and the landscape's,
+  as the shade's own lighter does: its colour times the cosine at the vertex times its three
+  terms on the share of its range left, added to the sun's two before the material's diffuse.
+  A lamp lights the building it hangs on and nothing else; `mineglow` stands C03 M02's mine
+  violet about its drill. A light with a jitter flickers ten times a second.
+- The factory screen, laid out as docs/36 reads it, replaces the HUD in view
+  mode 5: the Ore and Energy rows, the header and exit, the project box with its
+  icons, free minds and turning preview, and the production row. Build and
+  batch start `M_Task_Construct`'s budgets (a free bot costs no ore, 1 power and
+  its size-table time), and the finished bot appears at the hall way's creation
+  vertex, numbered by its clan (LFW-2), escapes, joins its clan's list and
+  announces itself.
+- The warbot designer, as docs/37 and docs/38 read it: the source and destination
+  panels with their tabs, rows, turning previews and part boxes; the project
+  view with its prompt, callout and unit box (mass and spare payload, top speed,
+  defence, offence, sensor range, red when over); fitting by double click with
+  every slot filled from its `_df` part; accept hands the design to the factory.
+  The catalogue is the player clan's research tree.
+- Enter boards a large bot of the player's clan within 20: the hero leaves the
+  world, the bot's own table drives it (R and F climb and sink a flyer), its
+  cockpit and camera make the view, and the HUD is the bot's. Esc gets out at
+  the first place about it over land, low enough for a flyer, or says "Risk
+  area! Landing impossible."
+
+On Mission 02 the factory's pod captures it, the design is built in 60 s, the
+hero flies the warbot to the island, gets out and takes the Outpost from its
+pod, and the mission is won. A walker goes in by the west side door, the one way the hall
+way gives it, as the recording's hero does. Not yet: the chimney smoke is orange
+where the recording's is black; the designer's save and load;
+the own panel's unit while aboard.
+
+## M12: Mission 03, *The Field Base*
+
+Mission 03, *The Field Base*: a base commanded from a bunker.
+
+- A pod's zone is measured as read: a child's bounding-sphere centre within 0.8 of
+  the pod node's sphere across the ground, and between the heights of the pod
+  node's parent's level-0 box. Every pod of Mission 03 fires for a hero on its
+  floor, the Small Generator's too.
+- A hit naming a building's node opens the last door filed on that node, whoever
+  fired; an area hit carries the node to every building it reaches. Nothing holds
+  the door, so it shuts 5 s after opening unless a unit stands near it. A laser
+  round on the Small Bunker's door opens it in 3.6 s.
+- `mission.cfg`'s `prebuild` designs, from `units\units\prebld\`, go into every
+  factory's recent projects at the start, rated, named and priced from the player
+  clan's research tree, the last named first: Mission 03's Large Factory offers
+  *SWW-X Warrior* and *SSW-X Warrior*.
+- Every clan that is not neutral thinks, the enemy's too: an idle unit engages the best
+  hostile within 500 and chases it no further than 1,000 from where it stood; a shut-down
+  unit neither moves nor fires; a patrol walks a loop of points about its place, building or
+  unit, fights inside its radius and drops an attack that strays past its limit. A building
+  with guns aims and fires at units, never moving, once its clan is not neutral. The clans'
+  scripts run their `Init`, function 15 orders any clan's unit by its logical id and function
+  34 counts a clan's units and buildings of one type, so Mission 03's enemy waits shut down
+  until the player's fourth warbot, then patrols to the base.
+- Taking a bunker from its pod opens command mode (mode 4): the hero is let go where
+  it stands, the bunker selected, and the camera placed over the bunker facing north,
+  32.7° down, with a field of 1.04 rad. The arrows move it at up to 125 m/s after a
+  half-second ramp, PageUp and PageDown climb and sink at half that, and the cursor
+  within 6 of a screen edge turns or tilts it at 1.5 rad/s; it coasts to a stop, its
+  height is held 36 to 236 over what is below, and each of x and y within 200 of the
+  bunker. Z zooms. The world goes on meanwhile. Esc's key-down puts away, one press
+  each, the objectives screen, a placement, a message box on screen, an open map and a
+  page other than 0, and then leaves: the hero is taken back in the pod.
+- The commander panel draws in the cockpit HUD's place, as docs/41 reads it: the Ore
+  and Energy rows, the icon column with its lock, its buttons enabled by what the clan
+  holds, and the page a button opens. A unit page (battle units, transports, builders)
+  shows the selected unit's box (icons, name and status, its rated lines, the drive and
+  Explode! buttons), a row a unit with its life, and the order menu the selection is
+  offered; a row click selects that unit alone. Standby, Search and capture, Seek and
+  destroy, Refit, Transport minerals and Search minerals give their orders at once. The factory page
+  draws the selected factory's panel over its rows, and the other building pages a row
+  a building, Strategic control moving command mode to a bunker. On Mission 03 the
+  builder is offered Build Mine alone of the Build rows. The commander's satellite map
+  stands under its title bar and marks the camera in yellow; the message box moves to
+  the bottom right.
+- A build order walks its builder to the site at full speed. One for anything but a mine, given
+  to a builder with under 100 ore, goes by its clan's nearest mine or storage with more than 150
+  first, and loads the building's cost there at 100 a second; so on *The third party* the builder
+  is back at the mine for every building, and never has two going up. An order given while it
+  gets out of the last one's sphere waits until it is out. A building going up counts
+  as owned, so its Build row is off the menu from the start. On arrival the scheme's first
+  building appears for the builder's clan, on its clan's list at once (function 34
+  counts it), the builder pays its ore, going below 0, and is left with no order; the
+  building runs its 41 s construction sphere: the sign up for 35 s, sending everyone out
+  after the first 5, then the ray and the dome rising, standing up in the sphere, with a
+  kill inside every 250 ms, and the ray stopped and the dome played back out a second
+  before it is done. A site is tested as `IsPlacementValid` reads it: a way for
+  the builder to the site by the walker's own search, inside the map, clear of the other
+  buildings' spheres, every hall-way exit on a walkable areal, no basement face steeper
+  than acos 0.88 with a builder, and a mine on a found lode within 20. On Mission 03 `tut3_b` puts the
+  Small Mine on the lode for 540, left owing 340, and objective 3 completes. A Route's go
+  task walks to its place and is over within 30.
+- Ore and power move as docs/23 reads them. Every building has its profile's figures, its
+  class-26 efficiency and its batteries: its efficiency draws 0.01 and its task's usage a
+  second from them every 250 ms or so, and KPD is the efficiency times the share they
+  serve. Every 192–255 ms each clan's generators (the bunkers too) top every other
+  building's batteries up by the same share of what they lack, and its mines and storages
+  give ore, each `min(held, dt × KPD × 1)`, to every building that asks, by the same share
+  of what it asks. A mine digs 50 × KPD a second into a total of at most 500 written over
+  what it holds, drawing 1 a second; a factory's build takes of its request what arrived,
+  asks again, and draws `Use_Power` until its power is in, its ore cost divided by its KPD.
+  The Ore row reads the clan's mines and storages over 4,500, the Energy row its power out
+  less its batteries' lack over every clan's. On Mission 03, with the generator and the
+  bunker taken, the Large Factory waits on ore and builds an *SSW-X* 25 s after the mine
+  starts digging, the rows reading 11% and about 90%.
+- Transport minerals sends a transport between its clan's nearest mine with a free loading
+  place and its nearest storage: it loads 100 a second at the mine's loading place until
+  its 2,000 are aboard (a full mine is full again each takt), walks to the storage's
+  unloading place, unloads 100 a second while there is room, turned away by a full storage
+  steps aside at a quarter of its speed to a point by its mine's first exit and waits there
+  until there is more than 0.5, and goes round again; with no mine or storage the task
+  ends. It passes over a building still hidden by its construction, and stands while the
+  one it heads for runs its sphere (docs/32, "Transporting ore"). Its round moves on its
+  unit's 448 to 896 ms takt alone, the ore from the takt after the one that finds its walker
+  done (docs/23, "A transport's round"). On Mission 03 it carries
+  2,000 from the new mine to the Small Warehouse, and the Ore row reads 56%.
+- The cursor picks as docs/42 reads it, in the world through the command camera and on the
+  open satellite map: a click selects one of the player's units or buildings (turning an
+  open page to its kind), sends the selection to open ground (a Go), attacks another clan's
+  unit, captures or guards a building, and a click on the one selected unit opens its page. A
+  drag held 0.35 s draws a band that selects the player's units inside it. The software
+  cursor shows the pick: `PICK`, `PLACE`, `TARGET`, `GUARD`, `CAPTURE`, `WRONG_PLACE`. Route
+  collects places on the map until the right button gives them as a chain of Go orders; Guard
+  takes the next click. The right button undoes the most specific thing open.
+- A Build row raises the building's full-size ghost under the cursor, drawn flat over the scene
+  colour, green on a good site and red on a bad one (a mine needs a found lode within 20), turned 0.05 rad a
+  press by `,` and `.`; a click on a good site orders the builder, and the right button or
+  Esc puts it away with *"Building was cancelled by user"*.
+- The selected units and the unit under the cursor are bracketed in the world in the marking
+  rule's colour, the player's named in green, with their class icon and bars. Each lode's
+  plume, `env_mineral`, a column of light 350 m tall, stands over it once it is found (the game shows it before
+  that too), until a building stands within 80.
+- Telepresence: a unit page's three drive buttons take the selected unit over (mode 2) with
+  its own cockpit and table while the hero stays in the bunker; Esc goes back to the command
+  view with the camera where it was left. At auto-driver level 1 the unit's AI walks it on
+  its orders and the player has its turret and guns; at level 2 the AI has it whole.
+- The hero walks into Mission 03's buildings by their hall ways (docs/24, "The ways into
+  Mission 03's Small Generator and Small Bunker"): from the Small Generator's south exit down
+  its ramp and through its sliding door to the pod, which captures it 8.2 s after it steps on,
+  and down the Small Bunker's sunk ramp, through its door, to the pod, which opens command
+  mode 14.6 s after the ramp's top, as the recording takes 8.5 and 14.2 s.
+- The game menu, mode 7: F3, Esc on foot or the column's *Game menu* button open it, and F3,
+  Esc or *Resume game* close it. The world is paused under it and drawn from the view it
+  opened over, the screen dimmed to 40%, and only the menu is drawn: *Game Menu* over four
+  buttons, *Save game* and *Load game* grey in the training campaign. Alt+W, C, B, R and P turn
+  the commander's page. A widget carrying a tooltip under a cursor that has rested 250 ms
+  shows it in `TOOL_FONT` on pale yellow: the column's buttons, the unit box's, the rows'
+  *Strategic control* and *Manual*, the map's *Close*, the factory panel's and the designer's.
+  A hit on a bot driven at level 0 is gated as it lands. Once the hero is lost the world is
+  seen from a still camera 16 over where it fell.
+
+On Mission 03 the hero takes the Small Generator and the Small Bunker from their pods, the
+builder puts the Small Mine on the lode from command mode, the transport carries its ore, the
+Large Factory builds four *SSW-X* in batch, and they beat the patrol: the mission is won.
+
+## M13: Mission 04, *Teleport*
+
+Mission 04, *Teleport*: a mobile command centre, research, a small warbot's captures, and the Main Teleport.
+
+- Enter on a neutral unit within 20 m captures it and, where the hero can board it (size
+  class 4, its turret alive), boards it at once. Mission 04's *LWC-1 Comm. Center* is taken
+  and driven with one Enter from its landing point, and its capture completes the first
+  objective through `tut4_pl2` with T04_I02 and T04_H01.
+- Enter aboard an HQ unit (its turret's flag `0x8000000`), or in telepresence aboard one,
+  opens the HQ's command view (mode 3); Enter aboard any other bot does nothing. The HQ is
+  let go to its AI with no order, the take having emptied its list, and stays selected, the hero stays aboard, and the view is
+  command mode's: the panel, the map, the picks, the orders, the HQ ordered from its own page.
+  The camera is placed on the HQ facing north and rides with it: a metre a frame it pulls back
+  along its look to 8 × its record's bound, the radius of its joined box's cylinder (53 m on
+  this HQ), each axis snapping onto that
+  point within 3 m across and 2 m up and otherwise driven toward it at 125 m/s along the
+  world's axes, at least 2.5 over what is below and within the 36–236 band. The arrows and
+  PageUp/PageDown do nothing; the cursor at an edge swings the camera round the HQ; Z zooms.
+- Esc closes the map, then turns the page back, then returns to the HQ's cockpit with the HQ
+  taken at auto-driver level 0; Esc again puts the hero down beside it. Telepresence from
+  mode 3 comes back to it with the camera placed on the HQ and pulled out again. A unit box of
+  the HQ type shows Strategic control, which opens that HQ's view from a bunker's or another
+  HQ's. The hero button rolls the stack back a mode at a time to the hero on foot. Enter in
+  telepresence aboard an HQ puts its view on top, and Esc comes back to the telepresence. A
+  unit lost, or its turret's body shot off, rolls back the mode that stands on it, 1, 2 or 3,
+  and so does a bunker or a tower destroyed, without its turret, taken or building itself, 4
+  or 6.
+- Research as docs/16 reads it. Every clan's tree is its `.trf` as state: an item's three
+  bits and its stored progress. A research centre runs its queue of order 14s one at a
+  time; a task takes a free technology while the centre has one (costing nothing), else
+  the item's research energy and ore, with the centre's `FreeResearchTime` as its time.
+  Each of the building's takts, every 64 to 127 ms, adds `min(KPD × Use_Ore × dt, ore held)`
+  ore, writing 0 over the rest, `KPD × Use_Power × dt` power and dt time, and the item's
+  progress grows by the smallest of the three fractions. At 1 − 0.001 the item is
+  researched, what it unlocks opens, and every newly open free item is researched at once.
+  A captured centre researches from its new clan's tree. The designer's part lists, the
+  build rows and a building's price read the tree as it stands. An AI clan's function 41
+  marks its store afresh and gives its centre order 16 for the cheapest design it can
+  research: on C04 M02 and the two single missions a clan comes to build what it researches.
+- The research panel, command mode's page 4 and the screen a player's research centre's
+  pod opens (mode 5), as docs/41 reads it: the box with the selected item's name, its
+  descendants and its part turning, or *No item selected*; the batch button, which
+  cancels everything queued and orders every row; the scroll row; and a row per item open
+  to research and priced, `name (code)`, its start or stop button and a bar of its
+  progress, red, olive or green. An order goes to the end of the queue of the player's
+  standing centre that is not building itself and holds the fewest; a cancel keeps the
+  progress. Each pass, a queued item now researched is dropped from its queue and
+  reported: *"Research complete... (name)"* from System and `VOICE_RSRCH_COMPLETE`.
+- On Mission 04 the Enhanced Research Center's pod captures it and opens its screen with
+  the one row, *Large Battle Turret (4L1)*; ordered, it is researched free in 5 s, and
+  the Large Flying chassis's turret socket then offers `e_tur_bb_01`.
+- A small warbot captures buildings (docs/31, "The capture, tick by tick"). A click on
+  another clan's building with only size-1 or size-2 units selected searches that one
+  building; Search and capture searches by type over `0x8017365e`, taking the nearest
+  foreign, finished building across the ground, a generator at half its distance, never a
+  bridge or a main teleport. A flyer lands first at the nearest corner of the building's
+  contour (its `.bas` outer ring, or an octagon about its construction sphere) and then walks
+  in; a walker walks straight in, to the pod by the exit its search over the areals and the hall
+  ways draws, waiting at each door until it is open or its node is gone, and holds on the pod
+  until it fires. A search on one building ends there; a search by type walks on from the pod straight into
+  the next building, a flyer too, and roams once none is left. A script's `ORDER_ROBOT_CAPTURE` takes the
+  one-building path.
+- A unit with no order standing on a live building that is not a ruin is given the escape, and
+  one that walked into a building along its hall way walks out along it.
+- A change of owner says what `0x100a48a0` says: string 5039 and a voice by the old clan when
+  the player's clan gains a building (the neutral's for a neutral clan or a word of 1, the
+  enemy's for 0, else the plain one), and the plain voice alone when it loses one.
+- Both satellite maps mark buildings with their `icons` cell, 20 × 20 about their place, in the
+  marking rule's colour, white for the player's own selected building; another clan's
+  buildings and units show only while one of the player's machines, its bunkers and towers among
+  them, has them on its radar, whose answer holds 750 ms. A selected unit's mark is outlined in
+  white with a heading line, its route drawn from it. A lode that has been found is a dark yellow square
+  2 × 2 under the marks.
+
+On Mission 04 the helicopter ordered Search and capture from the recording's place takes the
+Large Factory 89 to 93 s after the order. It lands at its ring's vertex 9, comes to rest just
+inside the ring, walks out of it and in by exit 67, as the recording's does. It takes the
+Research Center 72 to 82 s after that, and the icons turn from grey to light blue. The
+recording's took 89.5 s and 80.5 s.
+
+- A repeated `mission.cfg` key is kept in the objective list, as the game's loader walks the
+  lines by index: Mission 04 lists six objectives, `objective4` twice, and the sixth, which
+  nothing completes, holds the win back from the Teleport's capture.
+- A repeated `MISSION_COMPLETE` or `MISSION_FAILED` does nothing again; either replaces the
+  other.
+- A main teleport's in and out places are ticked every 64–128 ms as upright cylinders about
+  their vertices, 5 across, 3 up and 2.1 down (3 at an out place). A hero on foot in an in
+  place, of the teleport's clan while that clan holds every generator on the map, is put on
+  the hall way's `0x10000` vertex in the chamber buried under it, turned as it was; a hero in
+  the out place runs the teleport's clan's `Hero_Teleported`, the handler three after
+  `Mech_GeneratorFound`, and Mission 04's wins.
+- The Main Teleport's pod takes it like any building's, selecting it, and opens no screen. The
+  hero climbs its stair from the third exit to the pod, which fires 2 s after.
+- The push-out gathers every face in the sphere, a floor too, drops a face another hides from
+  the centre, and only then lets a floor or a see-through face by: the pod computer's wall
+  standing under the Teleport's pod room floor no longer stops the hero on the stair. A face
+  is touched past its first edge alone, a→b, b→c, c→a in turn, at that edge's foot, start or
+  end; the hidden faces go from the farthest, each out at once, behind a hider crossed from
+  its front, inside it on the plane of its normal's largest axis, an edge within 1e-5 letting
+  it in.
+- `--at X,Y,YAW,Z` stands the hero on the highest floor at or below Z, as in the chamber, and
+  `--pod` stands the hero on a pod room floor that stands higher over its node than 4.
+
+- A driven bot's hull comes round under its turret, and a unit's live limits come from its
+  fitted engine, its load and its body's life (docs/30, "The hull follows the turret";
+  docs/24, "What sets the live limits"); its ground contact holds it by its parts' sphere's
+  radius (M14: about its node sphere's centre).
+- A unit the hero's Enter took holds no mind, so Mission 04's factory has the recording's one
+  free mind once the hero, the helicopter and the HQ are the player's.
+
+On Mission 04 the hero walks up the Teleport's stair and takes it, under its arc drops into
+the chamber, and walks up it to the field: the mission is won. Played as the briefing means
+it, one Enter takes the HQ and another opens its command view; the helicopter, sent to search
+and capture, takes the Large Factory and the Research Center; the Large Battle Turret is
+researched free in 5 s; the Large Factory builds an L-2f with it in 60 s; routed to the HQ, the
+flyer is boarded and flown up onto the Teleport's plateau; and the hero takes the Teleport and
+goes through, 318 s in.
+
+## M14: feedback on Mission 01 and the first chapter
+
+Feedback on Mission 01. Feedback on the first chapter's *The Arrival* and *Outflanking Maneuver*. More feedback on the first chapter: armour, docks, turrets, batteries and repair.
+
+The three rounds of feedback are sorted together here, by subject.
+
+### Walking and driving
+
+- Backing up mirrors the strafe angle, as `World3D.dll`'s handlers read (docs/24, "From input
+  to motion"): a strafe key going down while walking turns the hull ½ × π/2 with the sign of
+  the way it walks, so S with A goes back and to the left, 225° clockwise from the heading, and
+  S with D back and to the right, 135°, whichever went down first. A walk key under a strafe
+  key works the angle out again, W or S let go under one leaves the strafe going at full speed,
+  and a walk key let go while the other is held walks the other way. A key row without a ramp
+  runs once as its key goes down or comes up, as read (docs/14, "A row that stays down").
+- A machine's ground contact holds its body by the agent's sphere's radius, the parts' header
+  spheres joined and held to 7.5 under 20, about the **node sphere's** centre (docs/24,
+  "Finding the ground"): every exterior node's level-0 slot's own sphere,
+  joined the same way. Getting out of a bot tries its places both node spheres' radii out
+  (docs/39, "Leaving"). A landed L-2f's origin stands 9.30 over flat ground, not 10.25, so on
+  Mission 02's island it reads altitude 11 by the Outpost, as the recording's does, and lets
+  the hero out anywhere on the island's flat ground, where M13's model said "Risk area!"; the
+  places stand 13.43 m out, and Mission 04's helicopter rests 3.04 over the ground.
+- **Every unit is in the collision pass, not the hero alone** (docs/24, "Collision between
+  objects"): after its move and ground contact each robot's swept body sphere is run against
+  every placed object whose sphere it meets, its own excepted, and it takes the push as the
+  machine does. A warbot is held by a building's walls and by its shut doors, and pushed off
+  trees, stones and other units, where before it walked through them.
+- **Q walks straight** (docs/14, "From a row to a command"). No shipped table holds a row for
+  Q, so the pilot answers the key itself: it turns the walk forward on and off, and while it is
+  on the command is held forward through every input update with no key down. W walks under it
+  as it always did and letting W go leaves the walk running; a strafe, a walk back or Q again
+  ends it, and so does leaving the window, which lets every key up. It drives a bot the player
+  has boarded the same way, its own table's full walk forward being the value held.
+
+### Finding the way
+
+- **A bot built in a factory leaves by its doors** (docs/31, "The escape"). It is made at the
+  factory's creation vertex, inside the building, and its walker's place holds that vertex from
+  birth (variable `0x801`), so its escape runs out along the hall way. On Mission 02 the Large Factory's bot
+  walks north from the creation vertex, waits at the front door until it is open, 2.25 s, and is
+  out on the landscape within six seconds of that, going round the factory to open ground; before, the escape's straight line took it
+  through the wall and the ground contact put it on the roof.
+- **The areals keep an AI unit off a slope** (docs/24, "Ground and slope"). The mode-2 brake
+  passes over a velocity the Wizard writes, as read, so a chassis that gets nowhere up a 40
+  degree face under the player's keys walks up it under a written velocity; and a warbot
+  ordered from below that face of Tut_1 to above it never meets it, since the walkable areals
+  hold 85 faces past the cone of 21700 where the others hold 75804 of 150291. Mode 0 — the Large
+  Walking Chs, the Tiny Spider and every flyer — ignores slope, as read.
+- **The walker's global path** (docs/24, "The global path"). The engine reads each map's
+  `Land.map` and links its areals as the game does: only a walkable areal, one whose first flag
+  word is set, links to a walkable neighbour, at the distance between their centres + 1, and every
+  live building's hall-way exits join the areals under them, a bridge's halves joining each other
+  at their flag-4 vertices. A non-flyer's walk is an A\* search over those links, each link's cost
+  scaled by 1 + a random share up to 0.7, given up after 2048 nodes. Each step puts a waypoint
+  where the line to the goal crosses the shared edge, or 3 in from the nearer end. A goal on no
+  walkable areal is refused and the unit holds. A unit on one no link leaves makes for the first
+  of 50 random points about it that is walkable, in squares growing from 30 by 3 to 500.
+  Roaming, a patrol's points (a flyer's excepted), the escape's rings, a capture's landing
+  corners and command mode's valid places all keep to walkable areals too. On *The Iron Monster*
+  (C02 M01) the warbots that walked straight into the canyon under the bridge now cross over
+  its deck, and a goal on the canyon floor is refused. Follow me takes the first of 77 spots
+  about the leader on walkable ground, as read, so wingmen follow the hero over the bridge
+  rather than stop at its end, measuring every 5 to 6 s and picking no oftener than every 7 to 9.
+- **A walk's points are timed as the game times them** (docs/24, "A leg's points and their times"
+  and "A leg inside a building, and its doors"). A leg lasts twice its length over the speeds at
+  its two ends, a flyer's cut every 20 m with the turn on the spot before it, and a walker's is one
+  point; a unit comes to rest at an exit's approach and at the exit, and stands at a shut door. A
+  point passed more than 10 m off plans the walk again, and two running put a unit on a building
+  back on its hall way. So Mission 04's helicopter takes the factory 81 to 83 s after its order,
+  where the recording's takes 89.5 and the engine's took 54.
+- **Trees and stones are cut out of the walkable ground** (docs/24, "A tree or a stone cuts
+  the areals it stands on"), and so is the ground under every building, inside its `.bas` outer
+  ring. Each tree's and stone's footprint, the lower face of its mesh's
+  box turned and scaled as it is placed, is taken out of the walkable areals it covers. An
+  areal it cuts in two becomes two nodes of the search, one it lies wholly inside keeps it as
+  a hole, and a walk goes round both. A goal inside one is refused, and a unit left idle in one,
+  a flyer too, walks out of it. On *Ballen's Crossing* (C02 M02) the laser walker's patrol had run straight at
+  `s_stone_07`, and it spent most of a minute climbing the stone and sliding back; it now
+  walks round it.
+- **A walk into a building goes round it to a door** (docs/24, "A building is a static too"). The
+  ground inside a building's ring is cut out of the areals, as the game cuts it, so the walker's one
+  search, over the areals and every building's hall way, goes round the building to one of its
+  exits, which stand outside the ring. An upper storey's exit joins nothing a walker can cross, so it
+  is never taken. The engine used to leave the ring out and go round the walls by a detour of its
+  own. A builder sent to take *The Lost Key*'s mine from the pod's own side walks round it, in by
+  its western door and down the corridor onto the pod.
+
+### The zoom and the outer camera
+
+- Z zooms the driven unit's own view (docs/30, "The zoom"): each update its field steps 0.1
+  toward 0.2, eleven updates from the hero's 1.3, and back when Z is pressed again, which it
+  takes only at an end; every unit of the player's clan keeps its own zoom, and while the view is
+  zoomed the mouse filter's multiplier is 0.5 in place of `MOUSE_SENS` × 0.01.
+- C turns the outer camera on the driven unit, on foot, aboard a bot or in telepresence (docs/30,
+  "The outer camera"). Each press takes it to the next of four places: right near (0.4 rad off
+  straight behind, 2.5 r back), right far (0.2, 4.5 r), left far and left near, then back into
+  the eye and off. It stands behind the unit's own eye along its heading turned by the angle,
+  0.15 r below the eye (0.45 r above on a flyer), looks where the eye looks with a field of 1.3,
+  and eases there: each update takes 1.25 × the seconds since the press of the way left, done
+  at 0.4 s (0.24 s back into the eye); a press while it moves does nothing. A camera the
+  line from the eye meets something on is brought in front of it. The unit is drawn whole from
+  it, a boarded bot too, with the HUD over; Z does nothing, and any change of mode turns it off.
+  On Mission 01 the hero stands in the four views where the recording's put it.
+
+### The HUD, the wingman panel and the designer
+
+- A selected guided gun draws its lock (docs/35, "The guided lock"). While its report is
+  locking or locked, its round is one of the 20 with a seeker (frame `+116` of 16), it has
+  rounds and its share is not 0, four 9 × 9 corners of `page9` close from the HUD's (30, 30)
+  and (630, 450) onto 20 about the projection of the target's origin, each lock after the first
+  4 further out. The share is 1 − the lock left ÷ value 9, kept every tick and held once
+  locked; the corners' green runs from 205 to 255 with it. `TARGET_ZOOM` beeps past 0.35 s
+  since the last beep while locking, and `TARGET_READY` past 0.2 s once locked. The locks draw
+  while the satellite map is open too. On Mission 01 the missiles, 60 m off a dummy, lock in
+  4 s.
+- The wingman panel as the game draws it (docs/31, "The wingman menu from first person"),
+  in place of lines of text. Whenever the driven unit has a wingman, with the selector off
+  too, a line per wingman stands at (0, 19 i) out of the compound-control pieces: its number
+  in a box, a lamp, the unit's two icons in 19-square pieces, and its name, not its path, over
+  its life in a 135 bar. A chosen line's lamp is green and its emitter lit; while picking, an
+  unchosen line's lamp is yellow; otherwise it is black with its icons' tint halved; unchosen
+  names are grey. While ordering, the menu's rows stand 19 apart from (220, 50), each its key
+  in a box and its order in a 150 bar, grey when disabled, with no *Orders* strip. On Mission
+  01, with both warbots captured, the tilde draws the two lines and the seven rows where the
+  recording's stand at 208 s and 228.7 s. The commander's unit rows' icon pieces are 19 wide,
+  as read.
+- The bottom panels' views stand off the unit as it is drawn this frame, its placement between
+  its state step's two poses, not where the step will end (docs/35, "The unit in the middle"):
+  the hero running holds still in its own panel, its legs moving, where the camera had jumped
+  up to 0.26 m a tick with each stride, and the target panel looks along the line between the
+  two as they are drawn.
+- **The wingman menu opens across the middle of the window** (docs/35, "How the radar draws").
+  Its rows stand at 220 of the game's 640-wide layout, all but centred on the screens the game
+  ran on; pinned to the top left with the lines above them they slid off to one side of a wider
+  window. They are pinned to the top now, as the message box over them is.
+- **A fit in the warbot designer steps to the next slot** (docs/37, "Fitting"). Fitting a gun,
+  armour, a system or a clip left the destination panel on the slot just filled, so every part
+  after the first took a click on its slot first. The panels step down the tab's own rows
+  instead, and the source panel offers what the next slot takes.
+
+### Shooting and being hit
+
+- **The hero is struck** (docs/26, "The hit test"). The hero on foot was no target in the
+  battle: no round could meet it and no AI unit's fire control could take it, so an enemy that
+  had it on its radar aimed at nothing. The battle now keeps the hero as a target numbered after
+  the placed objects, as the radar numbers it, posed where the hero stands each tick and alive
+  while it is in the world; its lives stay the hero's, lent to the battle for its frame. A round
+  it fires never meets it. A node it loses plays its explosion, and losing it fails the mission.
+  On *The Arrival* the first patrol takes the hero up in its ground and its rounds reach it.
+- **Shields** (docs/26, "Shields"). Every unit and building with a fight shield and a deflector
+  carries six sectors, loaded from its controllers with a fitted generator or deflector taking
+  its slot's figures, and the sector maximum at the level ratio: `hero11` 1,850 at 0.9,
+  `11tin2` 350 at 0.7, *Outflanking Maneuver*'s Small Bunker 11,000 at 0.36. The bubble is a
+  unit's agent sphere and a building's construction sphere — the sphere round its ground plan,
+  46.7 on a Small Tower where its agent's is 37.8 (docs/26, "A round meets a bubble") — up
+  while both devices' nodes live. A round meeting it from outside takes the
+  sector its hit's dominant axis names in the unit's frame; a round with more life than the
+  sector's strength passes, emptying the sector and losing that much life, and any other stops
+  on the bubble, its hit stopped by what the sector holds, the sector paying for it over the
+  deflector. A blast crossing the bubble from outside is stopped first and the rest reaches the
+  nodes; one inside it, and a shot from inside, meet no shield. Kind 4 hits shields alone. Each
+  tick the generator recharges its sectors by what each lacks, at most value 1 a second, and a
+  building's shield takes its batteries' level: an unpowered one drains and stops nothing. The
+  HUD's six sectors read each sector's fill × the deflector's level and condition, red to green.
+- **A shield hit flashes** (docs/26, "What a shield hit draws"). A hit on a sector with strength
+  plays the generator's effect — `r_shield_r` on a small warbot, `r_shield_b` on the hero — at
+  the bubble's centre, turned toward the hit and sized by its radius, on the next of three
+  instances: the camera-facing wave, 2.4 radii across, is the translucent sphere, and two
+  type-9 emitters draw hemispheres at the point of impact. A type-9 emitter's `+200` now draws
+  its dome, 8 × 3, 16 × 6 or 24 × 9 quads, rather than a quad. The flash is the generator's
+  colour whatever the sector holds, as read. Every shield's effect is loaded with the play and with each
+  object made in it, so its looks resolve with the rest and the first hit's flash is drawn.
+- **A lobbed round flies as read** (docs/29, "How the AI fires"). The distance score skips the
+  distance for a round whose frame flags carry bit `0x10` (1.1) or 8 (1.0), and has no ramp on
+  an animal; *Outflanking Maneuver*'s Small Bunker, whose `bf_f_01` carries 8, had scored
+  nothing past 33 m at its speed of 45 and never fired, and now fires on the hero 150 m off. A
+  mode-3 round falls at 10 and turns along its flight, leaves along its barrel rather than
+  converging on the sight, and a follower mount lifts its gun for the point its turret traces,
+  a manual turret's taking no lift. The bunker's guns hang on its turret as parts, with no
+  mount to lift them; their shells leave on the lower arc to the point the turret traces, and
+  the guns hold their fire past the arc's reach, about 200 m on level ground. A building's guns
+  also hold their fire on a target below the lowest its turret's sight looks (a
+  [departure](STAND-INS.md#departures)), so the Small Bunker leaves alone a unit within about 40 m of it or on its pod.
+- **Armour cuts every hit** (docs/26, "Armour"). Each unit's and building's last class-27
+  component, a fitted armour part in its chassis's slot, now covers every node of every part:
+  a hit becomes `min(d, linear × d + square × d²)`. It was parsed and never attached. The hero
+  and *Outflanking Maneuver*'s `12wel2` wear `i_arm_l_02` (0.624, 0.00014), so the hero's 250
+  laser bolt takes 165 off a hull of 224 and the warbot stands after one where it fell before;
+  its helicopters' `i_arm_t_df` keeps 85%, and its tower's `i_arm_b_05` 22–30%.
+- **A turret shot off takes its guns and radar** (docs/28, "The order parts load in"; docs/26,
+  "Children go with their parent"). A gun part's node 0 is the turret's socket in the game's one
+  model, so a socket destroyed, or stepping up a stage, now destroys the node 0 of every part
+  hanging on it, and that part's walk takes its other nodes: they explode and go. A gun whose
+  node has no life starts no stroke and reports 5, a stroke under way finishing, and a radar
+  whose node has no life answers no scan. *Outflanking Maneuver*'s first `12tower`, firing on
+  the hero, falls silent the moment its turret goes; a `12wel2` shot through one gun keeps
+  firing the other two.
+- **A driven unit's guns take the player's target** (docs/29, "Guided rounds differ in how
+  hard they steer"). The target list is the driven unit's, and its target goes to that unit's
+  guided guns, and their gate measures to it; before, the hero's own guns took it, so a bot the
+  player drove, *Ballen's Crossing*'s HQ among them, reported every target out of range. A
+  gun's gate and a seeker find a target at the own sphere of the node they are handed with it
+  (docs/29, "The part the AI aims at") — node 0's for the player's target, the part its fight
+  module picked for an AI unit's — and the HQ's winged missiles, 380 m off a tower on the hill,
+  clear the crest and bring it down.
+
+### What the AI does in a fight
+
+- **An AI unit fires on what its own radar holds** (docs/25, "What the AI does with it"). The
+  fire control and the engagement walk the unit's hostile radar list, not the whole map: each
+  unit's radar is scanned every 750 ms over its range, and the behaviour may pick only from
+  what it returns. Before, a warbot engaged anything hostile within 500 wherever it stood. On
+  Mission 01 `tut1_mf1` reaches 350 and `helic` 250 against a `tut1_e1` 474 and 457 away, so
+  neither takes it up until it comes nearer. A unit with no radar senses 1 m and picks no
+  target of its own, as read. A target an order names is still taken whatever the radar holds,
+  and a search still looks over the clan's areal map, which lists without any detection test.
+- **A clan no relation record names stays hostile** (docs/25, "Clan relations"). The loader
+  starts every word at 0 and files each record under the clan its name matches, ignoring case;
+  a neutral clan's row and every word towards one become 1, and a clan's word towards itself 2.
+  The engine had read a missing name as no relation, and *Outflanking Maneuver*'s records name
+  every clan but `player`, so its enemy, towers and bunker took the player for no foe. Every
+  relation now comes from the loader's words, the behaviour's own test with it: a neutral
+  clan's unit takes nothing as hostile and a nature clan's everything, and neither a nature nor
+  a neutral clan's unit is a hostile contact.
+- **A hit pulls a unit in** (docs/31, "A hit pulls a unit in"). Every hit tells its victim who
+  fired — a direct hit, every object a blast reaches, a round stopped by or passing a bubble —
+  and at its next takt the unit asks for an attack on the firer, through the interrupt gate: an
+  animal only while it grazes, never a building or a neutral clan's unit, a task answering more
+  than 0.3, a pause of 2 s plus up to 3 between interrupts that the engagement shares, a firer
+  that is not of its own clan, and a weapon. No radar or relation is asked. A stopped unit's
+  attack keeps within 1,000 of where it stood, a patrol's within its guarded ground's limit, a
+  follower's within 2 × radius + 20 of its leader, and an attack an interrupt made switches to a
+  nearer firer; a migrating animal's runs 10, 20, 25 or 35 s within its pasture's outer radius
+  plus 20, 80 or 100, by where it and the firer stand, and it fires on the firer once a pick of its
+  attack finds it within 200.
+- **And its neighbours** (docs/31, "The call for help"). At every hit the victim, the hero too,
+  calls each warrior of its clan within 400: through the same gate, each goes for the hostile
+  warrior, builder or transport nearest where the victim was hit, within 3,000 and whatever its
+  own radar holds, and never for a hero. A stopped unit goes with no limit, a patrol and a
+  follower within their own circles, a unit that is attacking, sent somewhere or unable to move
+  not at all; one with nothing to go for keeps its task, and its gate pauses all the same.
+- **An AI unit aims at a part, and its guns wait on one line** (docs/29, "The part the AI
+  aims at", "The line every gun waits on"). The fight module picks the heaviest live device of
+  its target by class — a deflector 30, a turret 20, a gun 15 — each weighing up to twice as
+  much as it is damaged; its turret traces that node's own sphere, its gates measure to it and
+  its rounds' seekers steer at it. Its guns fire only while the unit has a clear line from its
+  first turret's sphere to that part's, stopped the part's radius short: over the landscape,
+  buildings and scenery, past no unit but its own side's, the target and itself left out. A
+  gun whose line is blocked spends its wait and looks again a wait later. On C03 M02 the
+  raider aims at the Small Bunker's deflector on the roof, where the line clears 423 m off,
+  and lands its winged SSM from there; a line to the bunker's box had kept it to 106 m. The
+  score's distance is between the two origins, and √3 times the target's speed across that line
+  comes off it over the round's own speed, so a gun of slow rounds holds off a target that runs
+  round it; its radius is the target's agent sphere's reach from its origin.
+- **Animals are units** (docs/34, "The medusas"). A medusa is one part whose controller holds its
+  turret and gun, and it had never loaded; it does now, its own controller its turret. Shot by
+  the hero from off its pasture on *The Arrival*, a medusa turns on the hero and its acid lands
+  about it.
+- **A unit hides, the AI's by itself** (docs/25, "When the AI wears it"). H turns the
+  detection shield's camouflage, and the AI turns its own on every 0.96 to 1.9 s its check
+  comes round: on while its radar lists a hostile, none within 150 m, and none of its guns
+  has fired for 10 s; off otherwise, and as any task starts. On, the shield draws its extra
+  power, the three signatures take its cut -- nothing on a MK1, which 178 of the 225 placed
+  machines that have one carry -- and the machine is drawn in the material of the ground under
+  it, hull, guns and cockpit. A shield its power no longer covers drops it. A unit taken or let
+  go keeps its shield as it stands.
+
+### Docks, batteries and repair
+
+- **A dock charges, repairs and rearms who stands in it** (docs/27, "What a dock gives"): the
+  hall-way vertices with a bit of `0x620`, the charging stations. They tick with a main
+  teleport's places, as upright cylinders about their vertices — 5 across, 3 up and 2.1 down
+  indoors, 10 and 12 and 8.4 at a ground-level one — and hold only an occupant moving at most
+  2 m/s, so a dock charges nobody driving through it. Each unit standing in one that belongs to
+  the building's clan or an ally gains, a second, a tenth of its full life, its destroyed parts
+  restored with the rest, and a tenth of each gun's magazine, rounded down but never less than
+  a round, and of its capacitor: full in ten seconds, whatever it is. The 16 dock vertices the
+  building models carry stand where the models put them — one indoors in each bunker, tower and
+  the large ruin, one indoors and one outside on each factory, one outside on the Outpost and
+  three on a generator — and a building put up in play gets its own.
+- **A dock tops up the shield** (docs/27, "What a dock gives"). The device manager's value 7 the
+  dock adds a tenth a second of is the fight shield's mean sector fill: raised, held to 1 and
+  written back, which spreads the rise over the sectors by what each lacks, so a spent sector
+  fills fastest. A dock also gives a tenth of a full battery a second.
+- **A unit spends its battery** (docs/23, "Bots spend power through the same code, priced by
+  part"). Every unit with a battery runs its power tick every 250 ± 31 ms: the battery gives
+  `min(output × charge × condition × dt, capacity × charge × condition)`, and the draws are
+  served in the game's order — the engines (power × speed ÷ top speed × the state's factor),
+  then channel 0 (the repair system), then the radar, camera, shields, deflector, detection
+  shield and armour at one level, then the turret and guns (what each capacitor lacks) — and the
+  battery drains by what they used. The shield recharges at the level its group was served, and
+  a gun's capacitor fills only from what is left, where both were served whole before. The hero
+  idles at 2.39 a second of its 4,080 and camouflage adds 0.3; walking costs nothing, every
+  state of its chassis carrying an engine factor of 0, as read (docs/24). The panels' battery
+  arcs show the charge, and the own panel says `VOICE_BATT_LOW` under a fifth.
+- **G repairs** (docs/26, "Repair"). The repair system, switched by `CICLS_REPAIRSYS`'s rows,
+  asks for its idle 0.1 and 0.04 a point for up to 15 × its node's condition points a second,
+  never more than the unit's live nodes lack; what its level leaves past the idle draw buys
+  points, handed to the nodes in index order, each filled before the next and a destroyed one
+  passed over. The cockpit says `VOICE_REPAIR_SYS_ON` and `_OFF` as the player switches it. On
+  Mission 01 the hero at half life heals 92 points in ten seconds, faster as its own node mends.
+- **Refit walks a bot to a charging station, and a hurt one goes by itself** (docs/27, "What
+  sends a bot to a dock"). A refit — the wingman menu's row and the commander's, and
+  `ORDER_ROBOT_RELOAD` or `_REPARE` from a script — picks the nearest dock of a live, finished
+  building of the unit's own clan or an ally, walks there along that building's hall way, holds
+  still in the place while the dock charges, repairs and rearms it, and ends once life, charge
+  and ammunition are all at 98%. It failed at its start before, on every map. Which docks a unit
+  may use goes by its size class, as `MakeInsideDest` does ("TypedSizes missmached"): a tiny or
+  small bot fits through a door and takes whichever dock is nearest, indoors or out; a medium or
+  large one only a ground-level dock — a generator's two, an Outpost's or a factory's — and with
+  none of those on the map its clan holds, its refit fails at its start as every refit did. A unit that needs service sends itself there with no
+  order at all: under half its life or its charge, or more than 80% of its guns under 20% of
+  their magazine, the trip goes on top of its task, which standby, shutdown, the escape and a
+  capture (above 0.2 life and 0.3 charge) refuse. On Mission 02, *The Constructor*, a large
+  warbot of the player's clan told to refit flies to the Outpost's ground-level dock, is full
+  three seconds later and walks itself back off the building; hurt below half again, it goes
+  back with no order. On Mission 03, *The Field Base*, a small warbot's refit walks it down the
+  Small Bunker's ramp to the dock inside, while a large one on the same map passes that dock by
+  and takes the Large Factory's ground-level one.
+- **A warbot repairs itself while it is scratched** (docs/26, "What the AI does with the
+  switch"). Every unit the player does not drive now runs the AI's repair decision on its takt,
+  unless that takt sent it to a dock or into an attack: it switches its own repair system on
+  while it needs service or its life is under `Decision_RepairOn`, provided its charge is over
+  30%, and off once it needs none and its life is over `Decision_RepairOff`, or its charge falls
+  under 10%. Starting any task turns it off again. Its power tick then pays for the points, as
+  the player's G does. Bots left their repair systems off before, however hurt.
+
+### Buildings
+
+- **A building's deflector turns and sparks** (docs/28, "Every component is stepped", docs/13,
+  "A building's load group"). The parts bolted to a building run their own controllers: each of
+  the 63 external deflectors goes round once in two seconds on its class-21 component, with the
+  blue streaks, the hum and the blue light its load group hangs on it, so the Main Teleport's
+  mast turns its vanes and stands blue-violet, as C02 M04's briefing shows it.
+- **The buildings go on under a briefing** (docs/21, "The world meanwhile"): the game pauses the
+  units alone, so a building's places, doors, guns and takts run while the camera flies, and an
+  enemy's powered teleport has its arch's field on. No clan takt runs, and with it no
+  distribution of power and ore, and no transport.
+- **A place at work glows, and sounds** (docs/13, "A building's load group"): the `f_recharge_*`
+  its load group placed over the field stands at time 0 and shows nothing, until the class-25
+  item on the place's own node runs its record's action 10, in mode 2, on the word the place's
+  byte sends it, and its action 11 lets it fall back. A dock serving someone runs it, a mine's
+  or a storage's place with a transport or a builder in it runs its blue one, and a main
+  teleport whose clan holds every generator runs its three `f_teleport_on`. It hangs on the
+  field's own `Rech_*` control points, whose direction vectors size it — 15 up and 11 across
+  over the Outpost's ground-level dock, 20 over a generator's, 5.7 and 5.2 over an indoor one —
+  so the red field it draws covers the charging station it stands on, and `f_recharge.wav`
+  sounds as its time crosses 0.1 rising, once every 3 s sweep.
+- A building's portal quads are not drawn (docs/24, "The doorways are portal quads"). The
+  `DEFAULT`, `PORTAL_001` and `PORTAL_004` faces are the openings between its cells, which
+  `CBuilding` draws one at a time and reaches the next through, so a drawn one blacks out the
+  room the portal exists to show. Dropping them shows the Large Factory's doors from outside,
+  the lit rooms through its windows and the next segment from inside, where before every one
+  stood behind a black rectangle.
+- A round passes them too, as a mover does, so a shot at a door reaches the door: with the
+  quad solid a shot at the Large Factory's entrance struck node 1, `o01`, a metre in front of
+  the door, and no door with a doorway in front of it could ever be shot open.
+- **A building stands on a band of stone** (docs/03, "What a basement face wears"). The
+  landscape was cut away under a building's inner `.bas` ring and nothing put in its place,
+  so the ground stopped short of the building and the sky showed through the gap. The cut is
+  the **outer** ring now, and the band between the two rings is stitched in as the insertion's
+  basement faces: layer-1 slot 0 with no second layer, which is every map's foundation
+  material — `B_S0`, texture `B_FOUND`, a grey slab, and no shipped face on any of the 33
+  maps names that slot. Its UV is laid over the world at 0.066 a unit, tiling every 3.8, and
+  its outer edge drops onto the landscape, flush with it on the contour, while its inner edge
+  holds the building's own base. The band is ground: a machine walks it, and a round stops on
+  it.
+- **A builder upgrades a building** (docs/32, "Upgrading a building"). The commander's seven
+  Upgrade rows were never offered; they are now, and they work end to end. A row is offered
+  when the first selected unit can build and the clan holds a live building of that Type whose
+  scheme has another entry above it — a scheme's `.dat` list is its upgrade ladder — and that
+  entry's parts are researched whole. Clicking it gives every selected builder
+  `ORDER_ROBOT_UPGRADE` (24) on that building by logic id. The builder walks to a point beside
+  it, and on arrival the building's own construction sphere starts (order 18, parameter 1:
+  `0x309` for 25 s, a second bare, then 8 for 90). Fifty seconds in the old building is taken
+  out of the world — its target, solid, doors, pod, places, factory, effects and ore all go —
+  and the scheme's next `.dat` is made where it stood, the same clan's, carrying the old one's
+  ore and running the sphere an upgrade's new building gets (parameter 2, 4 s); the builder is
+  let go when that stops. From its arrival until then it takes no order and nothing hurts it,
+  so an upgrade begun is always finished; and the new building answers to the old one's logic
+  id. Nothing charges ore for it, as read. On C03 M01
+  a builder sent at the captured Small Factory has it standing as a Medium Factory — the one
+  building that mission's tree researches — 50 s later, and the row then goes, the Large
+  Factory above it being unresearched.
+
+### Effects, lamps and what is see-through
+
+- A beam outlives its round (docs/29, "A beam outlives its round"). A round whose flight is
+  over, by a hit, the map's edge or its range, stays where it stopped for its controller's `+92`
+  ms, and its effects with it; its hit, edge or range group starts, switches or deletes them by
+  id. Every laser, taser and builder round restarts its bolt in time mode 1 as it stops, so the
+  hero's laser beam stands from the muzzle to the dummy it struck for 0.75 s, fading straight
+  from whole to nothing, as the recording's is gone 0.78 s after its round left. The bolt starts
+  at the muzzle the gun handed the round's effects, carried with the shooter's node 0, so the
+  beam's near end rides with the hero.
+- An effect sprite is coloured by its material: the scene colour plus the material's ambient,
+  the self-light nearly every effect material carries, times the texture. The laser's grey
+  `LASER.0` draws red under `NE_Laser_R`'s ambient and a yellow-white core under `NE_Laser_Y`'s,
+  and a bolt's texture runs along the beam, its bright line down the middle.
+- The effects draw after the scene into the frame read without sRGB decoding, so they blend in
+  display space as the game's device adds to what its surface holds: over Mission 01's lavender
+  sky the laser saturates to the recording's pink band and white core. Not yet: near the camera
+  the recording's beam looks broader still.
+- A blended batch draws as the game's draw item does (docs/07, "What a blended batch writes"):
+  every blend mode but 0 drops the fragments whose 8-bit alpha is 0, as `ALPHAREF` 1 with
+  `GREATEREQUAL` does, and writes depth; a batch whose ambient alpha is below 1, or whose
+  word carries 8 or `0x100`, is see-through, drawn after the rest without writing depth.
+- The see-through batches draw far to near (docs/11, "Effect sprites are drawn far to near"):
+  the queue's layer 5 is sorted, each batch by its first vertex's distance from the eye. A
+  palm's crown is some two hundred batches, all flagged `0x100`: its nearer leaves
+  lie over the ones behind by their order, where they hid them by depth, and their soft edges
+  blend with what is behind them. An effect's sprites are filed by their first corner the same
+  way, each piece of a dome by its own, and of two at one distance the later filed goes under.
+- A beacon light, an effect with header flag 0x400 (docs/11, "A beacon light's glow"), draws
+  nothing while its tested point is hidden and, while it is in view, draws every sprite over
+  the scene as bit 8 does, so the glow on the bridge's pylons is no longer cut by the faces
+  it hangs on.
+- **Every unit runs its own controllers' load groups** (docs/13, "A unit's load groups"): the
+  lamps on its hull, its turret's radar light, a flyer's jets, its engine's and its steps'
+  sounds, its dust and its damage smoke, which comes on as it turns critical. The dust goes by
+  the ground, up on sand and grass and down on stone, and by the unit's speed; a foot that
+  lands runs its contact's group, and an animal's shot its spit. Mission 04's HQ stands in its briefing
+  with a white lamp under each tube, as the recording shows it.
+- **The lamps burn by night** (docs/11, "A lamp burns by night"): as the sun's light passes 1.1
+  every lamp on what stands, unit and building, goes out, and as it falls back they burn again.
+  The training missions' go out 47.6 s in and C02 M04's 14.3 s in, in their briefings, as both
+  recordings show. What is raised by day keeps its own lit until the sun next turns.
+- **An effect goes out with its node** (docs/13, the same): a lamp, a spark, a screen or a jet on
+  a node that is gone, flying or in any but its first damage stage is not drawn, heard or lit,
+  unless its header keeps it there.
+- An action-3 effect stands at the centre of its node's level-0 bounding sphere rather than
+  at the node's origin (docs/13, "Where an action-3 effect stands"). 68 of the 112 door
+  sounds in `fortif.rlb` hang on a node whose origin is more than 10 m from the door, 30.8 m
+  on the three factories' side doors, where a door sound carries 5 to 60 m.
+- **A chimney's smoke is black, and the size the recording shows** (docs/07, "How a material
+  reaches the device"). An effect sprite took its material's first entry and never played its
+  track, so every puff of the Large Factory's plumes drew `fire_smoke`'s first cell, orange.
+  A sprite now takes the entry its track is on, from its own start — a stream's particle from
+  when it left — so a puff leaves the chimney orange and is on the track's later, black cells a
+  quarter of a second on, as the recording's plumes are. A stream's particle walks and grows in
+  metres, the frame only turning it: the plume stands 50 m over the chimney and grows from 10
+  to 30 m across, against about 29 and 31 measured off the recording, where the control points'
+  2.6-long axes had made it 130 and 78. Each particle draws its own far end and size as it
+  leaves, within the block's jitter (docs/11, "Bolts, streams and fades"), so a plume billows
+  in separate puffs, 50 ± 15 m up a chimney, rather than climbing one smooth cone.
+
+### Sound and music
+
+- The hero's breath is not heard (docs/11, "How a sound is heard"): Mission 01's recording
+  has no `H_breath.wav`, so the hero's own turret effects flagged `0x800` play no sound,
+  while they update as ever.
+- Explosions, shots and steps fade with distance as Direct3D Sound fades them, which the game's
+  sound server hands every emitter's sound to (docs/11, "How a sound is heard"): whole within
+  the emitter's near distance, then near ÷ distance, 6 dB a doubling where the old straight
+  line from near to far lost barely 1 dB by twice the near distance, and nothing past its far
+  distance. A one-shot farther than its far distance is not played, and stops once it gets
+  there; a loop is stopped where it stands and plays on from there once it is back inside.
+  Every update hands a playing sound its emitter's place again, so its gain and pan follow the
+  emitter and the eye: the pan is its bearing in the listener's level plane, hard over at 90°
+  to either side and blind to height, as the buffers' plain stereo panning is documented.
+- A neutral unit Enter captures and the hero does not board answers as an ordered one does
+  (docs/27, "A neutral unit is taken by the hero"): its size class picks `_S`, `_B` or the
+  plain set of acknowledgements, never the voice given last, queued behind the voices before
+  it. On Mission 01 `tut1_mf1` answers plainly and `helic` in the `_S` voice, as the
+  recording's pair does; Mission 04's HQ, boarded at once, says nothing.
+- The music plays (docs/34, "Music: the CD's tracks"): the CD's tracks, which the install ships
+  as `MUSIC/Track02.ogg` to `Track10.ogg`, streamed through kira's Ogg Vorbis decoder. As
+  `iron3d.dll`'s CD player drives them, a mission starts a random track, or with a briefing
+  stops the CD and plays its `cd_track` looping and starts a random track on the first frame
+  after it; 2 s after a track ends another follows, never the one just played and never the
+  data track, `rand()` seeded from the clock. `PLAY_CD_MUSIC=0` keeps it silent.
+- **A building's ambience hums on** (docs/11, "Type 2 is a sound"). A loop stops when effect
+  time leaves its window, and a looping mode's time comes round to 0 at the end of each period,
+  below a window that starts at 0.001. The game's effect manager updates on wall time and lands
+  in that millisecond about once in a thousand updates; this one steps an exact 1/60 s from 0
+  and landed there at every wrap, so Mission 03's four bunkers, three computers, store and
+  generator restarted their hum once a second, over and over. The wrap is no longer taken as
+  leaving the window.
+
+### Scripts, and runs without hands
+
+- `--press N` and `--release N` put the `--hold` keys down and let them up after N of the
+  `--ticks`: `--skip-briefing --face l_targ.dat,60 --hold SCAN_LMOUSE --press 3900 --release 3904
+  --ticks 3920 --screenshot beam.png` draws one shot's beam under the sky of 65 s in.
+- **A deleted unit leaves the scripts' view** (docs/15, "65534 is a destroyed object's
+  owner"). Function 52 answers 65534 for a dead unit until it is deleted, its controller's
+  `+92` ms later, and `ERROR` after, as no object answers its id; a building's shell answers
+  65534 for good. So *The Iron Monster*'s heavy warbot objective, which waits for `ERROR` on
+  logical id 22, completes once the warbot is destroyed.
+
+## M15: the enemy keeps its own clock
+
+The enemy keeps its own clock.
+
+- **Every clan's AI keeps its own clock, and an enemy can attack on a timer** (docs/34,
+  "The Convoy's two raids"). The game frame runs SuperAI slot 3 for every clan, not just the
+  player's: each takt steps that clan's seconds clock 7 s on and runs its `Problems0`. The
+  engine ran `Init` for the other clans and nothing after it, so an enemy that works out of
+  its problem handler did nothing at all for the whole mission. It now runs, with the three
+  functions those handlers turn on answered — 59 sets a time against the clan's clock, 60 says
+  when it has passed, and 71 finds the enemy object of exactly a type with the least strength
+  held against it. On C03 M02, *The Convoy*, `c3m2e2`'s timers fire about eight and fifteen
+  minutes in and send two warbots with winged SSMs at the player's Small Bunker, one after the
+  other, each announcing itself in the player's message box; the second goes on to the
+  player's factory. What those raids are worth in a fight is the same engine as any other
+  attack order. What the score behind 71 is worth is not: an object's own strength
+  (`0x1000fc70`) is read as a formula but not as numbers, so a candidate is scored by how many
+  enemy objects stand within the radius, which orders them but does not weigh them.
+
+## M16: *The Last Bastion*'s energy bridge
+
+*The Last Bastion*'s energy bridge, crossed and lit as the recording has it; and a
+warbot the player drives gets down a factory's ramps.
+
+- **A sprite is as wide as its frame's width axis, not as long as its depth** (docs/11, "A
+  control-point frame's axes are depth, width and height"). An action-4 effect hangs on three
+  control points and takes their directions as its frame's axes, lengths and all; 47 triples
+  in the install name those lengths `_d`, `_w` and `_h`, and 43 of the 51 records built on one
+  list them in that order. A type-3, 4 or 9 sprite spans the **second and third** of them —
+  the first is the axis its position channel travels — so it can be a rectangle rather than a
+  square. It had been sized by the first. On C02 M04, *The Last Bastion*, the two `e_bridge`
+  halves hang five `f_brige_ray` each on `RayD/RayW/RayH` triples of 150 × 1.93 × 0.41 m: ten
+  sprites 1.9 m across the deck, which had been ten of 150 m, columns of white over half the
+  sky from anywhere in the gorge. **M17 supersedes this**: all three axes go into the quad.
+- **A contact point's up pass reaches r₂, not r** (docs/24, "A contact's up pass must not
+  reach as far as r"). The ground contact's lift is the largest rise over a machine's flag-1
+  contacts, whatever its height, and each contact takes the face above it before the one below
+  when that face is inside its bound. With the bound at the agent sphere's r, a machine nosing
+  over the lip of a ramp was hoisted back up it: on C02 M03, *The Lost Key*, an SWW-X Warrior a
+  metre past the Large Factory's door had its two leading wheels on the ramp 2.8 m below and its
+  two trailing ones still under the floor they had just left, 2.9 m above, and the max took the
+  floor — into the structure over the ramp, where the collision's segment test put the whole
+  move back at its start, every tick, at a standing 17.9 m/s. It now drives down to the pod in
+  14 s. r₂ is the smaller on 122 of the 148 unit models the campaign places; over 18 captures on
+  that mission the AI takes 14 buildings where it took 15, the factory 5 and 15 seconds faster,
+  and the Small Bunker is lost for a walker — which stalls there by something else, with no lift
+  and no segment stop near it. What a contact's bound really is stays unread.
+- **A face flagged `0x20` lets a mover through, as one flagged 4 does** (docs/24, "The cap
+  where two halves meet"). All nine bridge pairs the campaign places stand π apart with their
+  decks abutting, so each half's far end — six faces facing the span — is in the way of
+  anything crossing. Three of the four bridge meshes flag that cap 4; `fr_e_brige` flags it
+  `0x20`, the bit its additive `B_A_BRIGE` material carries throughout, and a round passes
+  both. The hero had walked 183.8 m of the 185.5 to the join and stopped there, half way over
+  the gorge; it now crosses to the far bank. What the game passes it with is not established —
+  the collision's own triangle mask is 4 — so this is a stand-in.
+
+## M17: the bridge's rays, and a tower's gun out of the ground
+
+The bridge's rays sweep its span as the recording has them, and a tower's gun comes
+out of the ground.
+
+- **Every component is stepped, not only a device** (docs/28, "Every component is stepped,
+  not only a device"). The component factory files each class it builds in the controller's
+  timed list, whatever the class is, and the driver serves the list whole, so a class its
+  owner never files still turns the channels it names. *Measured*: twelve classes name
+  channels and two of them are steered by nothing else — class 26 on nine records and class
+  29 on two. They are the three mines' rotors, the Main Teleport's twenty-eight rings,
+  `fr_e_brige`'s hub and the Small and Large Towers' gun masts, and none of them moved. A
+  building now runs them, and an emplacement runs them as chassis devices so its turret,
+  guns, radar and deflector ride the mast they stand on: on C02 M04 the Small Tower's cannon
+  rises 10.4 m out of its dome over five seconds instead of sitting buried in it, and *The
+  Last Bastion*'s bridge turns its hub a whole revolution every ten seconds, carrying three
+  spokes 120° apart at 20 m from the deck's axis.
+- **A building whose items play its nodes is drawn node by node.** The scene drew a target
+  that way only where it takes damage, each node at its own pose and its own stage, and
+  anything else as one model built whole at its placement, so the energy bridge's three arms
+  stood still on screen while the rays hung on their own control points swept round without
+  them.
+- **A sprite is drawn through its frame** (docs/11, "A sprite is drawn through its frame").
+  Action 4 builds a *matrix* — the three points' directions as its rows, their centroid as
+  the fourth — and the draw scales its columns by the size channel and combines it with the
+  basis mode 0 builds from the eye, which reaches it in that frame's own space. So a sprite
+  faces the camera inside the frame and comes back out stretched by it. A frame whose axes
+  are one length, which is every light and screen in the game, draws the square its size
+  channel asks for; the bridge's ray, on a frame 150 m along the span and 1.93 across, is a
+  150 m streak from the bank and a 1.93 m flicker down the deck. It had been the flicker from
+  everywhere.
+- **A sprite's mode turns it, and a type-9 block is a half sphere** (docs/11, "A sprite's
+  mode", "Type 9 is a half sphere"; docs/13, "A frame about one direction"). A type-3, 4 or 9
+  block's `+4` is the mode its draw switches on: 0 faces the eye in the frame's space, 1 lies
+  along the block's direction channel and turns about it, its texture running along its
+  length, and 2 is square to that direction whatever the eye — and the size is laid along
+  the frame's axes whichever way the sprite is turned. A type-9 block draws the shade's unit
+  half sphere through the same matrix, its pole on the sprite's z, from both sides, its
+  texture laid on down the pole or whole on every facet by its `+204`. A frame about one
+  direction — a control point named three times, an explosion's — is the direction, its
+  level perpendicular or the x or y axis where it has no x or no y, and their cross. So the
+  generator's ball is a ball, its two halves hung and standing; a building's lamp is a dome
+  on a flat face; the construction sphere is tiled, and its sign's and ray's rings lie level;
+  a cannon's flash is a flame along the barrel; `mineglow`'s caps no longer stand over the
+  mine's platform. The engine had guessed a streak from unequal sizes, faced everything else
+  to the camera, and stood every dome on its frame's first axis. **A burst's particle** (docs/11,
+  "How a burst's particle is turned") is the same sprite where its block's `+4` is not 1, and a
+  streak along the way it went since its last draw where it is: a hit's sparks fly apart, each
+  along its own way, where they had all lain along the effect's first axis.
+
+## M18: the enemy plans
+
+The enemy plans: it builds warbots and sends them to take the buildings you hold.
+
+- **A clan's SuperAI keeps a problem list, and its takt walks it four times** (docs/15, "The
+  planner: when a `_Start` runs, and when a `_Continue`"). The engine ran each clan's
+  `Problems0` and answered ten of the 73 function slots; `fn2`, the raise, answered 0, so no
+  `PBM_*` handler had ever run and the whole of the AI's planning was dead — across 13 scripts,
+  every capture, every base defence, every build. `parkan-sim/src/planner.rs` is that list
+  now: a problem's weight, its life counter and drain, its three parameters, the units
+  attached to it and the groups opened inside it, and the four passes one takt makes — the
+  drain, the `_Continue` pass over every `ST_SOLVING` problem, `Problems<n>`, and the `_Start`
+  pass from the heaviest weight down. Thirty-six more function slots answer it, the picks and
+  the groups among them: `fn14`'s nearest capturer ranks by distance over each unit's live top
+  speed, and `TAKE_BY_HITS` gathers battle units nearest the target, free ones before those on
+  lighter problems. On C02 M03, *The Lost Key*, `c2m3e`'s first takt raises `PBM_ROBOT_NEEDED`,
+  `PBM_N_OPTIMAL_TRANSPORT` and its three `PBM_PLACE_PROTECT`s, and its warbots go on patrol
+  about the places the script names instead of standing where the mission put them.
+- **A build order reaches a factory of any clan** (docs/36, "Production"). `PBM_ROBOT_NEEDED_Start`
+  finds the clan's `BUILDING_PLANT` and hands it `ORDER_BUILDING_CONSTRUCT` with the robot type
+  it wants as the parameter and a `SELECT_*` as its `TARGET_BY_NAME` target. Only the player's
+  factory screen could start a build; the order now starts one for whichever clan owns the
+  plant, out of that clan's own design store — `UNITS\UNITS\AI\`'s 77 designs, priced and
+  rated against its research tree, ranked by the `SELECT_*` and drawn over the spread function
+  69 sets from `fDifficulty`. On C02 M03 the enemy's Large Factory turns out its first *LSW-X
+  Warrior* 60 s in, the free bot's minute, two more by 80 s, and then stands idle with its
+  clan's four minds all held — which is the game's own rule, not a stall.
+- **A clan answers for the building it has just lost** (docs/27, "Teleport out", for the event
+  dispatcher's two tables). A building's own SuperAI runs the handler one past
+  `Fort_Task_Complete` — `Fort_Captured` in all 58 scripts — with the building's logical id in
+  `dCurrentSender`. On C02 M03 the hero takes the enemy's Generator at 1.3 s; the enemy raises
+  `PBM_BUILDING_INF_CAPTURE` at 0.7 plus the 0.04 function 66 says a generator is worth, sends
+  its nearest capturer at 7.5 s, and has the Generator back at 58 s.
+- **Every object is priced** (docs/15, "What a strength is"). Nothing called `set_strength`, so
+  a place counted its defenders one apiece. Each object now carries the two strengths the game
+  caches apart — `(guns + 0.8) × hit points × 1e-5` over the life its nodes have left, which is
+  what a place is held against you by, and over the life they could have, which is what a group
+  it joins is worth — with its size class and its live top speed beside them, which is what
+  `fn14` and the capture's size limit read.
+- **The AI's bots are paid for, and it picks by guns rather than by armour.** Two things
+  made the enemy's force unkillable, and both were the engine's. The design store priced every
+  **large** design at **0 ore and 0 power**, because the price summed only the parts a clan
+  had researched. A part's two build figures are its own, so they are summed whatever the clan
+  has researched (`Behavior.dll:0x1002a136`), and a *AI_LS_21* now costs 639 ore and 344 power
+  instead of nothing. And `SELECT_BEST_COMBAT` was read wrong: the six arms of the jump table
+  at `0x10010bbc` are read one at a time now (docs/15, "What each `SELECT_*` scores"), and
+  mode 5 calls **the strength formula** on the design's hit points and guns, while it is mode
+  2, `SELECT_BEST_ARMOR`, that ranks by hit points. The candidate list matches the order's
+  Type **exactly** rather than by mask. What this note went on to say — that the store is
+  gated by no research at all, that the formula makes a clan build small, heavily armed
+  walkers, and that `SELECT_SMALLEST` is the weakest design — was wrong three times over, and
+  the next note but two is what replaced it.
+- **The difficulty setting reaches the AI** (docs/15, "`fDifficulty` is the game level").
+  `varset.var` declares `fDifficulty` 0.5 and says the engine writes it; the engine never did,
+  so every clan planned at medium whatever the player had chosen. `ai.dll:0x10005d00` is the
+  only code that names the variable: it takes the game level, keeps it at the SuperAI's
+  `+0x384` and writes a six-float table — **0 → 0.0, 1 → 0.5, 2 → 1.0** — which is
+  `Iron_3D.ini`'s `[CS] GAME_LEVEL`. It is the game's own balance knob, and on C02 M03 it
+  moves three things at once. The design draw's spread is `6 − 4 × fDifficulty`: an easy game
+  draws from the top **seven** of the ranking, a medium one from the top five and a hard one
+  from the top three. The whole `PBM_BASE_DEFENCE` block sits behind `if fDifficulty > f0`, so
+  an easy game raises **none at all**. And `dPlaceProtectHits` runs 100, 80, 60 and the timer
+  on the enemy's first capture plan 420, 340 and 260 s.
+- **The factory-size gate on the design pick is dead code** (*read*). `0x10006820` walks the
+  clan's list for every `BUILDING_PLANT`, asks each property `0x201` and keeps the largest —
+  and `or eax, 0xffffffff` at `0x10010af5` then overwrites the answer before the comparison
+  that would have used it, so the test reads a size class against `0xffffffff` and always
+  passes. The pick applies no size limit and neither does the engine; a design too big for the
+  factory is refused when the build starts, as the game refuses it.
+- **An AI clan builds what its own tree has researched, ranked by the game's own figures**
+  (docs/15, "What the store holds" and "What each clan may build"). On C03 M02's easy level
+  the engine's `Enm2` turned out small *flyers* and its `Enm1` small and large *walkers*; two
+  recordings name some thirty of those clans' builds and every one is wheeled or tracked.
+  Three things were wrong, and all three are read now.
+  - **The candidates.** The byte at a store record's `+0x104` is set when every part of the
+    design is researched in the clan's own tree (`ai.dll:0x10010f90`), and the pick passes
+    over the rest. `Store::refresh` marks them as the store loads, and it leaves a marked
+    design marked. That is 44 of the 59 warriors for C03 M02's enemies and 11 for C02 M03's.
+  - **The two floats.** The engine's hit points were the nodes' `.ndp` sums and its guns a
+    rate, rounds over the interval. Property 54 is the nodes' life **over the share of a hit
+    the armour keeps, plus the full shield** (`Control.dll:0x100138b0`), and the gun total is
+    **one round's damage from each gun** — its damage ÷ its magazine × its rounds left
+    (`Behavior.dll:0x1001ccb0`). The game writes its own store out as `preload.lda` every
+    time one loads, and on an install it has been run on the engine's 70 robot records agree
+    with it: the Type, the size class and the gun total exactly, the hit points and the top
+    speed to 1 part in a million, in the same order. `23_swlk1` is worth 50.7, not 228.6.
+  - **`SELECT_SMALLEST`.** Not the last of the ranking: the best-ranked design of a small or
+    tiny chassis (`ai.dll:0x10010b73`).
+
+  So `Enm2` builds `23_swhl1`, a Small Wheel, every time, and `Enm1` draws among four large
+  tracked designs, two large wheeled and the Medium Track `m_stopper`. On C02 M03 the enemy's
+  three are of `23_m2`, `23_m1`, `23_swhl1`, `23_swlk1` and `23_sfl1`, the first free at 40 s
+  when it is a medium chassis.
+- **A live strength is the same two figures** (docs/15, "What a strength is"). What the clan
+  map caches for an object is now the life its nodes have left over what its armour keeps, plus
+  its shield as it stands — and at full, plus the shield full — times its guns' rounds' damage
+  as far as its magazines are full, where it was the bare life times a rate. A building is
+  priced too: the refresh skipped every id with the top bit, which is every building, and they
+  counted 1 apiece.
+- **A factory asks a paid bot its technology** (docs/36, "What the start refuses").
+  `M_Task_Construct`'s start refuses a bot that is not free when a part of it is not researched
+  in the factory's clan's tree, and a chassis of no size letter it knows; it refuses nothing
+  for ore or power. The engine refused only the mind and the size.
+- **What is still in the way on C02 M03**: the timed `PBM_BUILDING_CAPTURE` fires at 340 s —
+  `420 − 160 × fDifficulty` seconds off the clan's clock — and function 35 picks the player's
+  Large Factory, the least defended of the highest rank it can see. The capturer takes the
+  order and never arrives, and the crossing is not why: from where the mission places it there
+  is a 31-leg route over the Alari gorge's bridge, the crossing the walker already takes
+  warbots over on C02 M01. It is the patrol that loses it. `Problems0` raises `PBM_PLACE_PROTECT` about three
+  places, and one of them, (265, 1540), is **not on walkable ground at all** — 0 of 400 points
+  sampled within its 150 m radius are usable, its centre included — so the patrol's 350 tries
+  all fail and it takes the last point tried, as the game's patrol does (`Behavior.dll:0x1002df74`,
+  read 2026-12-05, docs/31, "Where a search looks"); on today's engine no unit patrols that place.
+  By the time the capture is raised its nearest capturer is already standing off the areal map
+  at (1341, 997); from there the route is one escape leg, walked straight into the gorge wall,
+  and the machine stands at 0 m/s for the rest of the mission. Reaching the player's base on
+  this mission waits on that, not on the planner.
+- **A problem ends where the game ends it** (docs/15, "What ends a problem" and "The
+  planner"). Three stand-ins held the planner up, and each is read now. The drain's step
+  (`ai.dll:0x10004ee0`) is where a problem ends without its handler's word: its life, an
+  action function 27 filed come true, or its units — a solving problem holding none, an
+  unstarted one holding some, every unit gone, a critical one lost. The engine tested the
+  actions alone, counted a unit that had gone as having *nothing doing* where the game wants
+  the object there, and did not excuse orders 1, 18 and 19. `fn8` retires a problem for
+  `ST_UNSOLVED` as for `ST_SOLVED`; the engine kept an unsolved one. The `_Start` pass goes on
+  to the next weight only while every handler it ran started or solved its problem and stops
+  at the first that did not; the engine ran every weight every takt, each problem once. A
+  raise that meets a standing problem at no less a weight takes it over, weight and third
+  parameter, and a lighter one does nothing; the engine reloaded the life whatever the weight
+  and never touched the rest. And an AI clan's problem lets its units go with order 9,
+  `ORDER_ROBOT_REPARE`, replacing, so a warbot whose attack has ended goes to refit.
+
+## M19: a tower's guns in the player's hands
+
+A tower's guns in the player's hands, a walker drawn on its legs under a low ceiling,
+and buildings named on the target panel, as Part 4 of the Iron Strategy let's play has them on
+C02 M03 and M04.
+
+- **A tower's pod opens its manual control** (docs/27, "Capture" and "What the modes show").
+  The opening a pod runs for the player's own unit switches the view by the building's Type,
+  and a medium or large tower goes to mode 6 unless its turret has no life left. Its handler
+  hands the tower's turret and guns to the player as a take hands a bot's at level 0, so the
+  engine drives it through the boarded bot's machinery: the turret's camera and its cockpit,
+  the mouse on its turret, Z on its camera's zoom, the number keys and the button on its guns,
+  from `M1.TBL`, the table the reader falls back to, since no building's chassis names one. Z
+  zooms in view state 6 as in 1, and the building records' update steps a building's zoom as
+  the unit records' does a unit's (docs/30, "The zoom"). The building moves nothing
+  and its turret's takt runs with its own; its fire control steps aside while the player holds
+  it. The hero stays in the world, standing on the pod, as it does while the player drives a
+  unit from a command view: only boarding a bot takes it out (docs/39, "Boarding"). So a blast
+  on the building reaches it there, as the winged SSM that lands on C03 M02's Small Bunker in
+  Part 6 of the let's play does. Esc rolls back to the hero standing on the pod, the guns back
+  to the AI. A tower whose
+  turret is shot off is captured and opens nothing, until its own repair gives the turret its
+  first points back, which takes it a second. The commander panel's *Manual* button on a
+  bunker's or a tower's row opens the same control from command mode or on foot, grey and inert
+  while the turret reads dead (docs/41, "The building pages, 5 to 8"); Esc then goes back to the command
+  view it was pressed in. *The Last Bastion*'s plateau tower,
+  taken at its pod, turns under the mouse and fires both its `L152mmMC` at the button.
+- **A fitted gun flashes and reports on each stroke** (docs/29, "What a shot plays"). The load
+  group of a gun fitted as a part of its own (35 of the 117 fitted guns' controllers) creates its
+  effects on its control points, each in time mode 4 on the node its first point hangs on, which
+  its barrel channel plays: `gun_can152_fx`, `gunf_laser_b` and their like run their flash and
+  their sound through the stroke, 0 to 0.5 to 1. The shot group the gun component names runs
+  as each barrel starts its stroke: `smoke_gunf_m_gun` from a Huge Cannon, a laser's restart.
+  The lasers', tasers' and flame throwers' sounds (23 controllers) hang on a node of the gun.
+  So a tower's cannons, and every bot's fitted guns, sound, whoever holds them.
+- **A building repairs itself, part by part** (docs/26, "Repair"). Every building's own
+  repair system, class 15 (the root's, or the `i_rps_f` part in its slot), now runs as a unit's
+  does. The building's takt, every 64 to 127 ms, runs the AI's repair decision, and a building
+  needs service under 90% of its life, so it switches on once it is hurt that far and its
+  batteries are over 30%. Its power tick serves the efficiency first and the repair after it.
+  The points go to its nodes in index order, each whole before the next, and a building's
+  repair gives a destroyed node life again: it is put back on its parent and shown once its
+  stage falls from the last. *The Last Bastion*'s plateau tower, its turret shot off, has the
+  turret whole in 32 s at 110 a second, then one cannon at 86 s and the other at 141 s, as the
+  player remembers it; the guns fire again as each comes back.
+- **A hull rights itself along the ground** (docs/24, "The hull leans and rights itself"). Each
+  state step turns the hull by triple 5's share of the angle to its target: the world's up for a
+  state with bits `0xC0`, the averaged ground normal the lift last took for `0x30`, every state of
+  the six wheeled and tracked chassis and most of the Large Walking chassis's. Its pitch and roll
+  turn the contact points, the collision sphere, the drawn model, its turret and its camera. A
+  small wheeled bot noses down a building's ramp now rather than catch its front wheels under the
+  floor over it: C02 M03's Small Bunker and *The Last Bastion*'s plateau tower, which no wheeled
+  bot could take, fall to one in 17 to 41 s.
+- **A machine leans** (docs/24, "The lean steers a driven machine"). A state's three selectors take the
+  hull toward a share of triple 6 at the live turn rate: a flyer noses down as it dives and banks into its
+  turn, the T-2 as it flies ahead and slides, a wheeled or tracked chassis squats as its driver pulls away
+  and leans out of its turn. The body as it is posed takes it, and its turret, sight, muzzles and collision
+  sphere with it. The Wizard writes a velocity in that frame and the step turns it back by the hull's
+  own, so part of a flyer's climb is flown as speed ahead.
+- **A flyer's points stand over a scaled tree or stone at its model's own size** (docs/24, "Finding the
+  ground"), as the game's height query has it; what is drawn, struck and pushed off is scaled.
+- **A machine is drawn where the ground contact holds it** (docs/24, "Collision between
+  objects"). A machine standing on a building takes a down push whole, and the game's frame
+  runs the push before the ground contact and draws after both, so the push is lifted back
+  before it can show. The engine runs the four in that order: the medium walker in *The Lost
+  Key*'s Small Warehouse, 6.3–7.5 m high inside, stands on its legs in every frame, as the
+  recording has it, and a hero pressed against the Small Bunker's sinking door no longer
+  sinks with it.
+- **A building is named on the target panel** (docs/35, "Name and status"). Its record hands
+  its behaviour the string its Type and size class pick, and the panel prints it as a unit's,
+  with no status under it; the engine had named units alone, so every building's name box
+  stood empty. *The Lost Key*'s Small Bunker, Small Generator, Medium Mine, Large Factory and
+  Small Warehouse and *The Last Bastion*'s Light Tower, Small Outpost and Teleport read as the
+  recording has them, a building put up in play too, and a tower's own panel in its manual
+  control reads "Light Tower".
+
+## M20: the game's menus
+
+The game's menus, from the main one to a mission and back (docs/43).
+
+- **The menus open when no mission is named.** `parkan-world/src/shell/` lays each page out on
+  the game's own figures and gives events back: *Start* leads to the campaigns, their missions
+  and the single ones, and to the level; *Options* to the two volumes and the
+  CD's switch, kept in the player's folder. What the engine has nothing behind is greyed out.
+  The rows stand within a pixel and a half of the recording's and are built from its parts, and
+  a page drawn at the recording's size is off it by 4 in 255 a channel.
+- **The screen wipes to black to `i_go.wav`**, from the side or the corner across from the one
+  it opened at, on the game's eight by eight cells and at the recording's pace, and opens again
+  the same way as a mission is left.
+- **The loading screen is the engine's own load**, a line and a share of the bar for each of
+  fourteen steps as it is done (`shell/loading.rs`), under the game's words where it has them.
+- **A mission comes back to where it was started from** (`parkan/src/program.rs`): to its list
+  when that was the menus, out of the program when that was the command line. *The Prologue* and
+  the last mission, which are their briefings alone, come back as those end, won.
+- **The campaigns open one by one** (`shell/missions.rs`), by the game's own rules: a win is kept
+  in the player's `MISSIONS/dispatcher.ini`, and what is not open yet is greyed out. A mission won
+  comes back to the next one's row, and the last of a campaign to the next campaign's, so Enter
+  goes on; under its panel the player's hands are off.
+
+## What the milestones follow
+
+This directory also holds what the rest will follow:
+
+- **`docs/`** is the source of truth. Every behaviour the engine implements is
+  in a doc there, labelled *read* or *measured*, and re-derived by
+  `uv run openparkan verify`.
+- **`design/`** keeps the eight Phase R research notes, R1 to R8. They turn
+  the docs into implementable steps. Where a note and `docs/` disagree,
+  `docs/` wins, and each note says at its top what has been superseded.
+- **[STAND-INS.md](STAND-INS.md)** lists the places where the game's behaviour is not
+  established and the engine has to choose one. It is the only list of
+  guesses.
+
+The plan is Rust + wgpu (winit, glam; kira for sound). It covers one
+workspace of `parkan-formats`, `parkan-sim`, `parkan-world`, `parkan-render`
+and `parkan`, in milestones M0 to M5.

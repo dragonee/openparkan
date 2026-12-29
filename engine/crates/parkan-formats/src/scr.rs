@@ -1,5 +1,5 @@
 //! The behaviour scripts, `MISSIONS/SCRIPTS/*.scr`, the variable table `varset.var`
-//! they index, and the formula files `.fml` beside them. See `docs/15-behaviour.md`
+//! they index, and the formula files `.fml` beside them. See `docs/15-behaviour/`
 //! and `openparkan/behaviour.py`.
 //!
 //! A script is three words, then one record per handler, each carrying its own flat

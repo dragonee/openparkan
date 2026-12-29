@@ -1,8 +1,8 @@
 //! What a unit does with its orders: the task each order starts, the engagement that
 //! pulls a unit into a fight between orders, the fire control that picks what its guns
-//! point at, and when an AI gun fires. See `docs/31-packages.md`, "What each package
+//! point at, and when an AI gun fires. See `docs/31-packages/`, "What each package
 //! does", "Between orders", "The fire control" and "The attack, tick by tick", and
-//! `docs/29-weapons.md`, "How the AI fires".
+//! `docs/29-weapons/`, "How the AI fires".
 
 use glam::{Vec2, Vec3};
 use serde::{Deserialize, Serialize};
@@ -667,7 +667,7 @@ pub struct ClanPasture {
 impl ClanPasture {
     /// The zone, of `count`, the clan grazes when asked at `now_ms`; `random` gives 0..1.
     ///
-    /// STAND-IN: docs/31-packages.md#migrate-an-animals-pasture--read-and-measured -- the areal
+    /// STAND-IN: docs/31-packages/evidence/reactions.md#migrate-an-animals-pasture -- the areal
     /// map's `rand()` is not the play's: the pick and the timer's share take the random handed in.
     pub fn ask(&mut self, count: usize, now_ms: f64, mut random: impl FnMut() -> f32) -> Option<usize> {
         if count == 0 {
@@ -892,7 +892,7 @@ impl Task {
     /// answers 0 unless the unit's life is at most 0.2 or its charge at most 0.3
     /// (`0x10030000`), and that a task that neither moves nor fights answers 0.
     ///
-    /// STAND-IN: docs/31-packages.md#between-orders--read -- every task's answer is read, and an
+    /// STAND-IN: docs/31-packages/evidence/reactions.md#between-orders -- every task's answer is read, and an
     /// upgrade's alone is not followed: it takes the base's in its first two states and answers 0
     /// after (`0x10033200`); here the base's throughout.
     fn refit_priority(&self, condition: Condition) -> f32 {
@@ -1137,7 +1137,7 @@ impl Behaviour {
         }
     }
 
-    /// STAND-IN: docs/31-packages.md#what-each-package-does--read -- the behaviour draws on
+    /// STAND-IN: docs/31-packages/evidence/orders.md#what-each-package-does -- the behaviour draws on
     /// its module's `rand()`, never seeded and stepped from 66 places (`Behavior.dll:0x1004ce3c`);
     /// here a 32-bit xorshift. 0..1.
     pub fn random(&mut self) -> f32 {
@@ -1787,7 +1787,7 @@ impl Behaviour {
 
     /// A 16-bit random, as the patrol's point counts take one (`0x10066bfc`).
     ///
-    /// STAND-IN: docs/31-packages.md#what-each-package-does--read -- the pair of words starts
+    /// STAND-IN: docs/31-packages/evidence/orders.md#what-each-package-does -- the pair of words starts
     /// from the processor's clock (`0x10014524`); here the same xorshift, its high bits.
     fn random16(&mut self) -> u32 {
         (self.random() * 65_536.0) as u32
@@ -1805,7 +1805,7 @@ impl Behaviour {
                 && p.y < hi[1] - ROAM_INSET
         };
         let count = match guarded {
-            // STAND-IN: docs/31-packages.md#the-patrol-tick-by-tick--read -- a building's
+            // STAND-IN: docs/31-packages/evidence/tasks.md#the-patrol-tick-by-tick -- a building's
             // contour (property `0x203`) is not modelled: eight points on its sphere, pushed
             // out by the block's 30, stand in for its vertices.
             Guarded::Building(id) => {
@@ -2244,7 +2244,7 @@ impl Behaviour {
     /// lies in the square off the centre's +x, +y side, at the centre's own height. The first
     /// of [`MIGRATE_TRIES`] the walker takes; none with no pasture.
     ///
-    /// STAND-IN: docs/31-packages.md#migrate-an-animals-pasture--read-and-measured -- the walker
+    /// STAND-IN: docs/31-packages/evidence/reactions.md#migrate-an-animals-pasture -- the walker
     /// takes a point once the path search finds the way to it (`0x1003bfdf`); here the areal under
     /// it, as a flyer's by none.
     fn graze(&mut self, pasture: Option<Pasture>, senses: &Senses) -> Option<Vec3> {
@@ -2704,7 +2704,7 @@ pub fn distance_score(distance: f32, crossing: f32, round_speed: f32, flags: i32
 /// The magazine is read as an **unsigned** number (`0x1001b561`-`0x1001b571`, its high word put
 /// to 0 before the load), so an unlimited one, −1, is 4,294,967,295 and waits nothing: a gun with
 /// no magazine fires as fast as its stroke and its interval let it. *Seen*: C00 M02's medusa spits
-/// every 0.83 s (docs/29-weapons.md, "How the AI fires").
+/// every 0.83 s (docs/29-weapons/, "How the AI fires").
 pub fn fire_wait_ms(magazine: i32, random: f32) -> f64 {
     let magazine = magazine as u32;
     let seconds = if magazine > 2 {

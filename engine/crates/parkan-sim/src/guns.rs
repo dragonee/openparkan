@@ -1,4 +1,4 @@
-//! A gun: a capacitor, a magazine and a clock. `docs/29-weapons.md`, "A gun is a
+//! A gun: a capacitor, a magazine and a clock. `docs/29-weapons/`, "A gun is a
 //! capacitor, a magazine and a clock" and "Firing, from button to round".
 //!
 //! A gun wakes when its next event is due, and either continues a barrel stroke or
@@ -30,7 +30,7 @@ pub const STATE_RESET: i32 = 0x1000;
 /// Barrel stroke steps, counting down (`0x1002a190`).
 const STROKE: u8 = 4;
 /// A round's frame `+116` for which the HUD draws a guided lock (`iron3d.dll:0x1009ce0d`):
-/// every round with a seeker, and no other (docs/35-hud.md, "The guided lock").
+/// every round with a seeker, and no other (docs/35-hud/, "The guided lock").
 pub const LOCK_DRAWN: i32 = 16;
 /// The damage above which the AI fires a round only at a building (`Behavior.dll:0x1005994c`,
 /// docs/29, "How the AI fires"): the winged SSMs' 60,000 and 100,000, where the next gun down
@@ -320,7 +320,7 @@ impl Gun {
     }
 
     /// The word the HUD's lamp and name, the guided lock and the AI's fight module read for
-    /// this gun (interface `0x202` slot 10, `+0x11c`; docs/35-hud.md, "The weapons list"): what
+    /// this gun (interface `0x202` slot 10, `+0x11c`; docs/35-hud/, "The weapons list"): what
     /// its takt last stored ([`Gun::tick`]), held while it sleeps.
     pub fn lamp_report(&self) -> i32 {
         self.report

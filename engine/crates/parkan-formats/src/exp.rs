@@ -1,5 +1,5 @@
 //! `.exp` explosions: a hit kind, its damage and radius, and the effects it plays.
-//! See `docs/26-damage.md` ("A hit, from the round to the node"), `docs/11-effects.md`
+//! See `docs/26-damage/` ("A hit, from the round to the node"), `docs/11-effects/`
 //! and `openparkan/effects.py`.
 
 use serde::{Deserialize, Serialize};

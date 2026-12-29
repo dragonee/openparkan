@@ -1,4 +1,4 @@
-"""Routes as tactical areals, and the objective list (docs/34-progression.md)."""
+"""Routes as tactical areals, and the objective list (docs/34-progression/)."""
 
 from __future__ import annotations
 

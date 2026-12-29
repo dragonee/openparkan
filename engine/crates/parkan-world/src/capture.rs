@@ -1,7 +1,7 @@
 //! A small warbot's capture, the world's side: the places a capture search goes to — a
 //! building's contour and its pod — the ways into a building and out of it along its hall way,
-//! and what the player hears when a building changes owner. See `docs/31-packages.md`, "The
-//! capture, tick by tick", and `docs/27-ownership.md`, "Capture".
+//! and what the player hears when a building changes owner. See `docs/31-packages/`, "The
+//! capture, tick by tick", and `docs/27-ownership/`, "Capture".
 
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -305,7 +305,7 @@ impl Play {
     /// `None` where no search runs: `t` is no robot, the map has no areal map, or it flies and
     /// counts itself at no building's vertex (`Behavior.dll:0x1003bfc4`), and so goes straight.
     ///
-    /// STAND-IN: docs/24-motion.md#the-global-path--read-and-measured -- the game's `rand()` is not followed:
+    /// STAND-IN: docs/24-motion/evidence/routes.md#the-global-path -- the game's `rand()` is not followed:
     /// a 32-bit xorshift of the play's own.
     pub fn walker_search(&mut self, t: usize, from: Vec3, goal: Vec3) -> Option<Result<Vec<Place>, Refusal>> {
         let robot = self.robots.of(t)?;

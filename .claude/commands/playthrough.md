@@ -113,7 +113,7 @@ capture and the screen it opens, a death, a cut.
 ## 7. Replay each event in the engine
 
 Reproduce each event headless and compare. The engine's switches are in
-`engine/README.md` (and `crates/parkan/src/main.rs`); the ones this needs most:
+`engine/RUNNING.md` (and `crates/parkan/src/main.rs`); the ones this needs most:
 `--mission`, `--skip-briefing`, `--headless --ticks N` (prints the hero, its target,
 the objectives' states and every `says:` line), `--god-mode`, `--at X,Y,YAW,Z`,
 `--pod <building>.dat`, `--hq`, `--take <unit>.dat`, `--drive <path>`,
@@ -145,9 +145,10 @@ Two checks before calling anything a difference:
   in as a new line in its area (*"Raised <date> from checking <mission> against a
   recording"*), with what is known and exactly what is not. Do not implement a
   guess.
-- **`COMPLETED-QUESTIONS.md`**: a queue line the recording settles moves there,
-  closed as *seen*, citing the recording by its title and time — and a doc's
-  *seen* note cites it the same way.
+- **The doc's `history.md`** (`docs/24-motion/history.md`; `docs/history.md` for a
+  doc that is a single page): a queue line the recording settles moves there, closed
+  as *seen*, citing the recording by its title and time — and the evidence's *seen*
+  note cites it the same way. `docs/WRITING.md` says what goes where.
 
 Commit `feedback.md` and the queue separately, staging by path. Then tell the user
 what matched, what the engine gets wrong in play, what is only visual, and what is

@@ -1,7 +1,7 @@
 //! A map's ground, ready to draw: level-0 geometry grouped by the pair of
 //! materials a face wears, and the textures those materials name.
 //!
-//! See `docs/03-terrain.md`: a face's two bytes both index `Land1.wea`, whose names are
+//! See `docs/03-terrain/`: a face's two bytes both index `Land1.wea`, whose names are
 //! materials; each material's **microtexture** is track 1 of the material at the same index
 //! of `Land2.wea`, drawn as a second texture stage on stream 18's coordinates and doubled
 //! (render phase 9); the face's second material is drawn over its first on stream 14's alpha;
@@ -51,7 +51,7 @@ pub struct Group {
     /// A liquid's microtexture, which is not a second stage of the liquid's surface but an item
     /// of its own drawn over it (`Terrain.dll:0x1002b49d`): the twin material whole, its
     /// texture lit by its own colours, over every triangle of the batch and doubled into what
-    /// is there, `DESTCOLOR`/`SRCCOLOR` (`CShade+0x1930`, docs/03-terrain.md, "A liquid's
+    /// is there, `DESTCOLOR`/`SRCCOLOR` (`CShade+0x1930`, docs/03-terrain/, "A liquid's
     /// microtexture"). `None` on every face that is not a liquid's or does not carry
     /// [`FACE_MICROTEXTURED`].
     pub liquid_micro: Option<Layer>,
@@ -70,7 +70,7 @@ pub struct Group {
 }
 
 /// The box every water face lies in, at the water level (`Terrain.dll:0x10017e6e`): the
-/// reflection texture covers it (docs/03-terrain.md, "The water box").
+/// reflection texture covers it (docs/03-terrain/, "The water box").
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct WaterBox {
     pub min: [f32; 2],
@@ -108,7 +108,7 @@ pub const LEVEL_ONE_FIELD: f32 = 0.5;
 
 /// The landscape's squares at both levels of detail. Every square names two cells, the same
 /// ground twice, and the game's landscape draw hands the cell draw one of them per square
-/// (docs/03-terrain.md, "The map is stored twice"; docs/11-effects.md, "Bolts, streams and
+/// (docs/03-terrain/, "The map is stored twice"; docs/11-effects/, "Bolts, streams and
 /// fades"). A square's level-0 cell is `cells[x × down + y]` and its level-1 cell that plus the
 /// square count, as all 7488 shipped squares lie.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -199,7 +199,7 @@ impl Levels {
     }
 
     /// A face's corners as the patch hands them to `Ngi32.dll`'s export 203,
-    /// `mrnParaIntersectsPoly`, for square `(x, y)` (docs/03-terrain.md, "Which squares a
+    /// `mrnParaIntersectsPoly`, for square `(x, y)` (docs/03-terrain/, "Which squares a
     /// building's patch lists"): each moved by the square's centre at z 0 and multiplied by the
     /// reciprocals of a square's sides, and by 0.0001 for z (`Terrain.dll:0x1001eb7c`–
     /// `0x1001ed45`, `Ngi32.dll:0x10001cb2`–`0x10001ce9`), so that the square's box is the one
@@ -262,7 +262,7 @@ impl Levels {
 pub const PATCH_HEIGHT_SCALE: f32 = 0.0001;
 
 /// Whether a triangle meets the box from −0.5 to 0.5 on every axis, its faces included, as
-/// `Ngi32.dll`'s `mrnParaIntersectsPoly` answers it in single floats (docs/03-terrain.md, "Which
+/// `Ngi32.dll`'s `mrnParaIntersectsPoly` answers it in single floats (docs/03-terrain/, "Which
 /// squares a building's patch lists"). Each sum, difference and product is a single float rounded
 /// as it is made, and the order they are made in is the export's.
 ///

@@ -1,7 +1,7 @@
 //! The markers command mode draws over units in the world (`0x1007d5e0`, `0x10077d80`): the
 //! selected units and the unit under the cursor, bracketed in the colour the marking rule
 //! gives, with their clan's sign and class icon, the player's named in green, and their bars.
-//! See `docs/25-sensors.md`, "How the game colours what it marks".
+//! See `docs/25-sensors/`, "How the game colours what it marks".
 
 use glam::{Mat4, Vec3, Vec4};
 use parkan_formats::mission::{CLAN_NATURE, CLAN_NEUTRAL};

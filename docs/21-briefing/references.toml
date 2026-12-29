@@ -1,0 +1,859 @@
+# Every address of the game's code that docs/21-briefing/ cites.  Format: analysis/README.md.
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000135b"
+kind = "site"
+name = "interpreter initialiser stores the callback handler 0x1000c266 at +0x78"
+read = true
+doc = "docs/21-briefing/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10003ff3"
+kind = "site"
+name = "game callback (1, CLAN_HERO_KILLED, a word) for a unit of Type 0x1020000; iron3d ignores kind 1"
+read = true
+doc = "docs/21-briefing/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000e4f2"
+kind = "site"
+name = "game callback with kind 2"
+read = true
+doc = "docs/21-briefing/"
+# --- the briefing player and the message callback, ../docs/21-briefing.md --
+
+[[entry]]
+module = "ai.dll"
+at = "0x100555e4"
+kind = "datum"
+name = "the game callback CreateSuperAI keeps"
+read = true
+doc = "docs/21-briefing/"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004f20"
+kind = "site"
+name = "MBehaviour takt returns while +0xa08 (property 0x20a) is set"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000ab0d"
+kind = "site"
+name = "MBehaviour property 0x20a at +0xa08: set stops the unit, clear sends the planner to where it stands"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10003740"
+kind = "function"
+name = "campaign screen's command handler: launch mode from the chosen campaign's index"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1000387c"
+kind = "site"
+name = "campaign screen writes the launch mode: 4 for campaign 0, 1 for any other"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10005470"
+kind = "function"
+name = "reads a key of Iron_3D.ini, with the default 'error'"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10006523"
+kind = "site"
+name = "the shell reads demo_run_interval, the menu's idle time before the demo"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10006d77"
+kind = "site"
+name = "a menu item writes launch mode 3, the attract-mode demo"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10007183"
+kind = "site"
+name = "the idle timer writes launch mode 3, the attract-mode demo"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100071b0"
+kind = "function"
+name = "the shell's multiplayer start, which asks for LOGIN and PASSWORD"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10007334"
+kind = "site"
+name = "the shell writes launch mode 2, multiplayer"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10008e90"
+kind = "function"
+name = "the shell's page transition: launch mode 0 when its argument is 0 or 2"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10008fad"
+kind = "site"
+name = "the shell's page transition writes launch mode 0, no game"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1002cc50"
+kind = "function"
+name = "spline build: p0, p1, a = T V0, b = T V1, c2 = 3(p1-p0) - 2a - b, c3 = a + b - 2(p1-p0)"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1002ce90"
+kind = "function"
+name = "spline point at s: p0 + a u + c2 u^2 + c3 u^3, u = s / T, ends clamped"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1002cfa0"
+kind = "function"
+name = "spline velocity at s: (a + 2 c2 u + 3 c3 u^2) / T; T V0 and T V1 at the ends"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1002d0e0"
+kind = "function"
+name = "vector difference, edx - argument"
+read = true
+doc = "docs/21-briefing/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1002d140"
+kind = "function"
+name = "briefing waypoint loader: 24 keys into a 116-byte record; refuses a flat spline or flyaround"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1002e885"
+kind = "site"
+name = "waypoint loader: +0x6c = 2pi / RotateTime, 0 without one"
+read = true
+doc = "docs/21-briefing/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1002e993"
+kind = "site"
+name = "WaitType flyaround = 1, only with a non-zero RotateTime rate; flyby too, if positive"
+read = true
+doc = "docs/21-briefing/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1002edd0"
+kind = "function"
+name = "briefing player slot 1: loads the waypoints into the vector at +0x38"
+read = true
+doc = "docs/21-briefing/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1002f0d0"
+kind = "function"
+name = "player slot 2: arrive at waypoint n and run its dwell"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1002f1f0"
+kind = "function"
+name = "player slot 3: stop"
+read = true
+doc = "docs/21-briefing/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1002f480"
+kind = "function"
+name = "player slot 4: per frame -- dwell (WaitForTime x WaypointTime), edge, then the next stop"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1002f600"
+kind = "function"
+name = "the edge run on after a dwell ends in the same frame"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1002f6d0"
+kind = "function"
+name = "the edge out of waypoint i by its EdgeType: linear, spline, jump (half and half through black)"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1002fd63"
+kind = "site"
+name = "linear edge: |P1 - P0| / EdgeTime into all three components of +0x174"
+read = true
+doc = "docs/21-briefing/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1002fec0"
+kind = "function"
+name = "flyaround: orbit the target level at 2pi / RotateTime, radius and height from arrival"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10030120"
+kind = "function"
+name = "fade and zoom: this stop's value to the next's over FadeTime / ZoomTime; a jump keeps its own"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10030220"
+kind = "function"
+name = "aim at waypoint 0: columns F = to the target, R = z x F, U = F x R, the eye"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100303d0"
+kind = "function"
+name = "place the camera at an eye looking at a point, z up"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100305c0"
+kind = "function"
+name = "arrival: start eye, FadePercent/ZoomOn now and next, NightVisionOn, orbit radius and bearing, voice"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10030836"
+kind = "site"
+name = "arrival: the voice through the sound server's slot 2, past the message queue"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10030850"
+kind = "function"
+name = "sign of a 2D cross product: 1 or -1"
+read = true
+doc = "docs/21-briefing/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10030880"
+kind = "function"
+name = "length of a vector's x and y"
+read = true
+doc = "docs/21-briefing/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100308a0"
+kind = "function"
+name = "leave waypoint i: destination is LoopIndex if not -1, else i + 1"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10030a10"
+kind = "function"
+name = "spline set-up: end tangent from the destination's WaitType and EdgeType"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10030a48"
+kind = "site"
+name = "spline set-up: works out one stop's index, the destination's"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10030a9e"
+kind = "site"
+name = "spline set-up: a = P1 - P0, the way into the destination"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10030acb"
+kind = "site"
+name = "spline set-up: b = the destination's own camera less P1, which is 0"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10030c6f"
+kind = "site"
+name = "spline set-up, a stop left by a linear edge: its own camera less P1, which is 0"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10030dd0"
+kind = "function"
+name = "briefing object: 0x1ac bytes, title and text strings, the path player at +0x24, kept at 0x1010a148"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10030ed0"
+kind = "function"
+name = "destroy the briefing object and clear 0x1010a148"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10030f00"
+kind = "function"
+name = "the briefing object, from 0x1010a148"
+read = true
+doc = "docs/21-briefing/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10030f10"
+kind = "function"
+name = "briefing destructor: resource manager slot 10, 3D sound slot 11, THEME through the sound server's slot 2"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10031130"
+kind = "function"
+name = "briefing start: mission.cfg briefing filename, title from the game's +0xd4, [CS] SUBTITLES, cd_track, view 1.04 rad near 3 far 700"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100315b0"
+kind = "function"
+name = "briefing screen draw: black overlay alpha = fade x 255, letterbox, current TextResID"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10031763"
+kind = "site"
+name = "briefing screen: the subtitle's line step, round((GAME_FONT height + 1) / sy)"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100317ee"
+kind = "site"
+name = "briefing screen: puts the 3D viewport back to the strip between the bars"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10031840"
+kind = "function"
+name = "subtitle: re-wrap the current TextResID's text in GAME_FONT to 640 when the id changes; an empty id clears it (0x10031909), one with no string leaves the last"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10031909"
+kind = "site"
+name = "subtitle: an empty TextResID clears the lines"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100319e0"
+kind = "function"
+name = "briefing viewport: (0, 75)-(width, height - 75), or the whole display"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10031fa0"
+kind = "function"
+name = "vector cross product, edx x argument"
+read = true
+doc = "docs/21-briefing/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100364a0"
+kind = "function"
+name = "briefing view: World3D object type 5, its interface 8, the angle, near and far into the parameter block"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10036ad0"
+kind = "function"
+name = "path player: the fade level at +0x18"
+read = true
+doc = "docs/21-briefing/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10036c90"
+kind = "function"
+name = "zoom: angle = (1 - z) x 1.04 + 0.2 z through interface 0x12 slot 10"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100391a5"
+kind = "site"
+name = "the callback pushed into CreateSuperAI"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10058015"
+kind = "site"
+name = "plays message 22 when the game mode flag +0xe6 is set, at the end of the building model cursor's start (0x10057f00)"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005c73a"
+kind = "site"
+name = "mission set-up: loads the launch mode, the first word of the shell's parameter block"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005c748"
+kind = "site"
+name = "the settings' mode word compared with 2, 3, 4 into flags +0xe4, +0xe5, +0xe6"
+read = true
+doc = "docs/21-briefing/evidence.md"
+# --- the .ctl controller, ../docs/13-control.md ----------------------------
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005c78a"
+kind = "site"
+name = "mission set-up: the command view's pick mode to 0"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005c790"
+kind = "site"
+name = "mission set-up: the selection's kind to 0, nothing selected"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ddc8"
+kind = "site"
+name = "with the demo byte set, the mission directory becomes missionsautodemo.00"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005dfb1"
+kind = "site"
+name = "mission load: fgets the mission directory's descr into the game's +0xd4"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005e11f"
+kind = "site"
+name = "mission set-up: opens the objectives screen when no save is loaded and +0x154 is 1"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005e128"
+kind = "site"
+name = "mission load: open the objectives screen when not a save and the parameter block's +0x154 is 1"
+read = true
+doc = "docs/21-briefing/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005e194"
+kind = "site"
+name = "mission set-up: loads the level, and the briefing with it, after the objectives screen is opened"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005e3ac"
+kind = "site"
+name = "mission set-up: makes the first of two edit fields that listen for keys"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005e3ff"
+kind = "site"
+name = "mission set-up: makes the second of two edit fields that listen for keys"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005e7a4"
+kind = "site"
+name = "game frame: in state 5 a finished briefing (+0x1a4) ends -- destroy, 0x20a cleared, state 1, only_briefing"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ed75"
+kind = "site"
+name = "game frame: the driven unit's loss test, skipped in state 5"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100638a9"
+kind = "site"
+name = "plays message 100 when the game mode flag +0xe6 is set"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10065cf0"
+kind = "function"
+name = "the game's listener slot 7, the right button coming up: answers 0"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10065d90"
+kind = "function"
+name = "the game's listener slot 9, the wheel: answers 0"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10070e64"
+kind = "site"
+name = "Esc in state 5: sets the briefing player's finished byte (written at 0x10070e75)"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10071094"
+kind = "site"
+name = "Pause in state 5: taken and dropped, the case answers 1"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10071c21"
+kind = "site"
+name = "the bindings' lookup returns at once in state 5"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10071c2e"
+kind = "site"
+name = "the bindings' lookup returns at once in the attract-mode demo"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10073169"
+kind = "site"
+name = "satellite map constructor: leaves the map shut"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d200"
+kind = "function"
+name = "screen layer draw: in state 5 only the briefing screen, else HUD, map, objectives; also: screens draw: briefing in level state 5; by CState mode, HUD, map, message box, +0x30 overlay, objectives; only the objectives while +0x592"
+read = true
+doc = "docs/21-briefing/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d302"
+kind = "site"
+name = "screen layer: state 5 draws the briefing screen and nothing else"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d6e1"
+kind = "site"
+name = "the interface's left press is swallowed while the objectives screen is up (+0x592)"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008e620"
+kind = "function"
+name = "stops the CD music"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10093140"
+kind = "function"
+name = "text wrap: tokens into lines while they fit 0.98 x width x sx pixels; newline breaks"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10094e30"
+kind = "function"
+name = "play a message by id"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10094e90"
+kind = "function"
+name = "messages.cfg loader: a map from message_index to message"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a0e42"
+kind = "site"
+name = "window message to the hero's table, only in view states 1, 3 and 6 and not under the pause byte"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a1ca0"
+kind = "function"
+name = "set property 0x20a to the flag on every world object whose Type is not 0x1020000"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a1cb8"
+kind = "site"
+name = "pausing for a briefing: pushes 4, the units' list of the object queue"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a1cbb"
+kind = "site"
+name = "pausing for a briefing: asks the queue's slot 13 for class 4's list, the units"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a1d60"
+kind = "function"
+name = "loads the level: a save instead of the briefing when the parameter block's +0x154 is clear"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a29f3"
+kind = "site"
+name = "mission set-up: unless the demo runs, make the briefing object and start it (to 0x100a2aa5)"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a2a91"
+kind = "site"
+name = "mission set-up: state word 5 once the briefing has started and 0x20a is set"
+read = true
+doc = "docs/21-briefing/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a2aaa"
+kind = "site"
+name = "mission set-up: hides a shown cursor as the briefing starts"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a4f90"
+kind = "function"
+name = "set the level's state word +0x710, the old one to +0x714"
+read = true
+doc = "docs/21-briefing/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a55c0"
+kind = "function"
+name = "per-state camera update; state 5 updates the briefing path with ITimer slot 2"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e5c24"
+kind = "datum"
+name = "the briefing player's vtable: 1 load, 2 go to waypoint, 3 stop, 4 update"
+read = true
+doc = "docs/21-briefing/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e5ec0"
+kind = "datum"
+name = "vtable of the two edit fields the mission set-up makes, which listen for keys"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10102a70"
+kind = "datum"
+name = "the string 'error', the ini reader's default, which reads as the number 0"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1010a148"
+kind = "datum"
+name = "the briefing object, one global"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x10008e70"
+kind = "function"
+name = "resource manager slot 10: free its cached resource list"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "services.dll"
+at = "0x1000a730"
+kind = "function"
+name = "the resource manager's string of an id: the empty string at 0x100462f4 for one it does not know"
+read = true
+doc = "docs/21-briefing/evidence.md"
+
+[[entry]]
+module = "services.dll"
+at = "0x1000a7aa"
+kind = "site"
+name = "resource manager's string of an id: the empty string for an id it does not know"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x100462f4"
+kind = "datum"
+name = "the empty string handed out for a string id that is not known"
+doc = "docs/21-briefing/evidence.md"
+read = true

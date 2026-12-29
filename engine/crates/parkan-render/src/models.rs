@@ -1,7 +1,7 @@
 //! Drawing the placed objects built by `parkan_world::models`.
 //!
 //! One pipeline per blend mode the materials name, as `Ngi32.dll`'s mode table
-//! gives them (`docs/07-objects.md`): 0 draws opaque; 1 `SRCALPHA/ZERO`; 2
+//! gives them (`docs/07-objects/`): 0 draws opaque; 1 `SRCALPHA/ZERO`; 2
 //! `SRCALPHA/ONE`, additive; 3 `ZERO/SRCCOLOR`; 4 `SRCALPHA/INVSRCALPHA`; 5
 //! `DESTCOLOR/SRCCOLOR`. Every mode but 0 also alpha-tests against 1, so it drops the
 //! fragments whose alpha is 0. Each mode has two pipelines, one for the queue's first list,
@@ -227,7 +227,7 @@ struct GpuModel {
     indices: wgpu::Buffer,
     groups: Vec<DrawGroup>,
     /// Where this model's played materials stand, 0..1, in place of the world clock: what a
-    /// `CHANNEL_MATERIAL` channel hands a unit's node (docs/28-chassis.md, "The belt is a
+    /// `CHANNEL_MATERIAL` channel hands a unit's node (docs/28-chassis/, "The belt is a
     /// material a channel plays"). `None` on everything else, which plays on the clock.
     phase: Cell<Option<f32>>,
 }
@@ -543,7 +543,7 @@ impl ModelRenderer {
     }
 
     /// Whether the mirror drawn into the frame draws instance `index`, which the scene draws or
-    /// does not: a unit's own view is not the mirror camera's (docs/07-objects.md, "The fifth
+    /// does not: a unit's own view is not the mirror camera's (docs/07-objects/, "The fifth
     /// slot is what the unit's own view draws").
     pub fn set_mirrored(&mut self, index: usize, mirrored: bool) {
         if let Some(i) = self.instances.get_mut(index) {
@@ -699,7 +699,7 @@ impl ModelRenderer {
     ///
     /// The two lists apart, `see_through` the second: the mirror files a liquid's own face
     /// between them, after the solid batches and before the see-through ones, and its depth
-    /// hides those (docs/03-terrain.md, "What the mirror draws").
+    /// hides those (docs/03-terrain/, "What the mirror draws").
     pub fn draw_through(
         &self,
         pass: &mut wgpu::RenderPass<'_>,
@@ -718,7 +718,7 @@ impl ModelRenderer {
     }
 
     /// Only `indices`, shown or hidden, through a view's uniforms; a painted view draws every
-    /// group opaque, as the game's panel view sets blend mode 0 (docs/35-hud.md).
+    /// group opaque, as the game's panel view sets blend mode 0 (docs/35-hud/).
     pub fn draw_view(
         &self,
         pass: &mut wgpu::RenderPass<'_>,

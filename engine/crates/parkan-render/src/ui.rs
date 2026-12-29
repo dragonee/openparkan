@@ -10,7 +10,7 @@
 //! of the two (`iron3d.dll:0x1008f970`, `Ngi32.dll:0x10008750`), and both are recorded with the
 //! first filter triple the device can do from anisotropic down, linear on any card that filters
 //! (`0x10006940`, the triples at `0x10036da0`); only the font's set 8 starts from point
-//! (docs/35-hud.md, "The stage sets, and how a page is sampled"). The game keeps each sample
+//! (docs/35-hud/, "The stage sets, and how a page is sampled"). The game keeps each sample
 //! inside the sprite's own cell of the page by starting its coordinates half a texel in
 //! (`iron3d.dll:0x1008f830`); here a sample is held to the cell's outer texel centres, which is
 //! the same wherever the game's last sample stays inside the cell, up to a magnification of 2.

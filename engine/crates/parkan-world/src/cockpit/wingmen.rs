@@ -1,6 +1,6 @@
 //! The wingman panel at the top left (`iron3d.dll:0x100431a0`): a line for each wingman
 //! whenever the driven unit has one, and while the selector orders, the order menu under it.
-//! See `docs/31-packages.md`, "The wingman menu from first person".
+//! See `docs/31-packages/`, "The wingman menu from first person".
 
 use super::commander::{ICON_PIECE, icon, life_bar, put, unit_icons};
 use super::weapons::LAMPS;

@@ -1,0 +1,1201 @@
+# Every address of the game's code that docs/41-commander/ cites.  Format: analysis/README.md.
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10032d95"
+kind = "site"
+name = "building record setup: a player's research centre is filed in the research centres list (0x1010c36c)"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10033e40"
+kind = "function"
+name = "a building's turret reads dead: owner word 0xfffe, or its first class-1 component's value 0x52 not above 0"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10033ea0"
+kind = "function"
+name = "a builder of the player's clan heads off to build a Type: head order 7 with that Type as its parameter"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10034010"
+kind = "function"
+name = "build row test: refused with no research tree, a clan building of the Type, a builder already sent, or parts of the scheme's first .dat unresearched"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10034230"
+kind = "function"
+name = "upgrade row test for one building: Type, no dome, a next level, every part of it researched"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10034282"
+kind = "site"
+name = "upgrade test: refuses the generator, hangar, main teleport, bridge and ruin"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100342e2"
+kind = "site"
+name = "upgrade test: the level, property 0x209, below the count of the Type's scheme less one"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100343b3"
+kind = "site"
+name = "upgrade test: every part of the next level's .dat must be researched, else refusal 6"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100344c0"
+kind = "function"
+name = "a building is building itself: property 0x20c non-zero"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100344e0"
+kind = "function"
+name = "a building row's icon: 15x15 ui_menu cell by Type, tinted by record +0x30 (1 white, 2 red, 3 green, 4 blue)"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100344fc"
+kind = "site"
+name = "a building row's icon: tinted by the record's size class +0x30"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100347c7"
+kind = "site"
+name = "a building row's icon: any other Type, a bridge or a ruin, leaves the sprite uncut"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100347dc"
+kind = "table"
+name = "jump table: a building row's icon tint by size class, 1 white, 2 red, 3 green, 4 and 5 blue"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100571a0"
+kind = "function"
+name = "set the cursor kind 0x10104148 (0..10) and its cursor sprite; also: set the cursor kind 0x10104148 (8 = the placement model); also: set the cursor state 0x10104148 (0-10): leave switch, then show the state's cursor object"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10057619"
+kind = "site"
+name = "cursor kinds 0 and 8: no cursor sprite"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ea7a"
+kind = "site"
+name = "game loop: the research completion check (0x10089a50)"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005eb3f"
+kind = "site"
+name = "game loop: the screens takt 0x1008d5f0 once an iteration"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100714d0"
+kind = "function"
+name = "mouse press: stamps the press, then the interface's handler 0x1008d690; also: input listener slot 8, a mouse button going down; also: left button down: held flag, stamp; the interface handler, else the band's anchor"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100729a0"
+kind = "function"
+name = "the first building of a clan whose Type lies within a mask, on the level's building list +0x71c, one going up included"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10072a80"
+kind = "function"
+name = "the clan's buildings of a Type on the level's list +0x71c, each compared on +0x24 and +0x2c, in its order"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100756c9"
+kind = "site"
+name = "unit record takt: the seconds since Explode!'s stamp at +0x12c, against 0.6"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100756dc"
+kind = "site"
+name = "unit record takt: 0.6 s after Explode! clear +0x135 and call the object's slot 7"
+read = true
+doc = "docs/41-commander/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100756e9"
+kind = "site"
+name = "unit record takt: Explode! due, +0x135 cleared and the ILifeSystem's slot 7, its kill, called"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075e17"
+kind = "site"
+name = "naming a unit: the device manager's query 2 not above 0 makes it a Tiny Tower"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075fa0"
+kind = "function"
+name = "Explode!: set the unit record's +0x135 and stamp +0x12c"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10076e70"
+kind = "function"
+name = "the selected units of the player's clan, only while the game's +0x08 is 4; also: the selected records of the player's clan with a type mask; nothing unless the game's +8 is 4; also: the selection: selected (+0x80), own clan, alive unit records passing a Type mask"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10077120"
+kind = "function"
+name = "a unit's two row icons: by Type (49/65/81, 110) and by property 0x207 (97/49/65/81, 94), tinted by +0x30"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10077147"
+kind = "site"
+name = "a unit row's second icon: property 0x207, the ChassisType, asked of the behaviour's slot 26"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10077241"
+kind = "site"
+name = "a unit row's first icon: the Type compared whole, builder, transport, warrior, HQ or hero"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10077342"
+kind = "site"
+name = "a unit row's icons: a walking warrior whose battery capacity is not above 0 gets the towers' cell alone"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100773ec"
+kind = "table"
+name = "jump table: a unit row's icon tint by size class, 1 tiny to 4 large"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100773fc"
+kind = "table"
+name = "jump table: a unit row's second icon by ChassisType, 1 flying, 2 walking, 3 wheeled, 4 tracked"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10079078"
+kind = "site"
+name = "Upgrade package: the accepted building nearest the unit across the ground"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007914a"
+kind = "site"
+name = "Upgrade package: a unit with no accepted building gets no order"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007a902"
+kind = "site"
+name = "order menu open: the seven build Types whose ownership it marks in its +0x34 map"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007a9a6"
+kind = "site"
+name = "order menu open: a Type already marked owned stays marked"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007aef9"
+kind = "site"
+name = "commander rows: the offered command ids sorted"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007af92"
+kind = "site"
+name = "commander rows: duplicate command ids dropped"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007b0bf"
+kind = "site"
+name = "commander row rect: 269 (0x10d) wide, 20 tall, 20 apart below the strip"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007b1a0"
+kind = "function"
+name = "order menu place: x, y, and visible rows min(count, (454 - y) / 21)"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007b1e0"
+kind = "function"
+name = "order menu draw: the Orders strip (158 box, scroll_up/down buttons) for the commander, then the visible rows"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007b276"
+kind = "site"
+name = "order menu strip: its left ending_stub, variant 0"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007b2ce"
+kind = "site"
+name = "order menu strip: the scroll up button, variant 0, off and grey"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007b302"
+kind = "site"
+name = "order menu strip: the scroll down button, variant 0, off and grey"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007b32d"
+kind = "site"
+name = "order menu strip: its right ending_stub, mirrored"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007b4a0"
+kind = "function"
+name = "order menu takt: rebuild every 2 s unless a row is pressed"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007b510"
+kind = "function"
+name = "order menu click: press the row, BUTTON_CLICK, execute its command id; also: order row click: BUTTON_CLICK, the row's command id to the executor"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007bb14"
+kind = "site"
+name = "order menu executor: an Upgrade row to the dispatcher, command 32 with the Type"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007bd4d"
+kind = "site"
+name = "upgrade row test: the walk over the clan's buildings of the row's Type"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007bdec"
+kind = "table"
+name = "order row test's case table, commands 0-23"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007d7f0"
+kind = "function"
+name = "the units of a clan whose Type lies within a mask, into a list"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007da50"
+kind = "function"
+name = "building record removal: a player's research centre leaves the research centres list"
+read = true
+doc = "docs/41-commander/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007da7c"
+kind = "site"
+name = "building record removal: the research centre taken out of the research centres list"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007df50"
+kind = "function"
+name = "the buildings of a clan within a mask, less removed ones, into a list"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10081b50"
+kind = "function"
+name = "lode i of the areal map is found: its +0x0c reads 1"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10082550"
+kind = "function"
+name = "commander panel constructor: the column's twelve buttons, head, separator and lock, the unit box's sprites and tooltips, research, factory and resource panels"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10083733"
+kind = "site"
+name = "column draw: the hero button from slide step 1"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10083741"
+kind = "site"
+name = "column draw: the separator moved to y 41"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10083826"
+kind = "site"
+name = "column draw: the separator moved to y 345"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10083879"
+kind = "site"
+name = "column draw: the page only above slide step 15"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100838bc"
+kind = "site"
+name = "commander page draw, page 4: the header, then the research panel with nothing between"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100839f8"
+kind = "table"
+name = "commander page draw's jump table, pages 1-8"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10083afa"
+kind = "site"
+name = "commander page header: the title's colour, 0xffffffff"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10083c00"
+kind = "table"
+name = "commander page header's title table, pages 1-8"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10083c20"
+kind = "site"
+name = "column init: open, 16 steps, the lock at y 457; also: commander panel call before a page is opened by clicking the selected unit or building"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10083c60"
+kind = "function"
+name = "column update: the lock's slide, buttons enabled and lit, the page kept current"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10083d29"
+kind = "site"
+name = "column update: no lock handling while the CState front is mode 5"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10083d41"
+kind = "site"
+name = "column update: the mouse over the shut lock starts the slide out, BAR_OPEN"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10083e1d"
+kind = "site"
+name = "column update: one slide step every 0.05 s"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10084045"
+kind = "site"
+name = "column update: the page's upkeep by page"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100840a3"
+kind = "site"
+name = "column update: the order menu at (100, 118 + 20N)"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10084154"
+kind = "site"
+name = "column update: a page whose button is disabled turns to page 0"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008427a"
+kind = "site"
+name = "commander click: no lock handling while the CState front is mode 5"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10084297"
+kind = "site"
+name = "commander click: the open lock starts the slide in, BAR_OPEN"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100843c6"
+kind = "site"
+name = "commander click: the hero button rolls the CState back to mode 0"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10084674"
+kind = "site"
+name = "commander click: the game menu button pushes CState mode 7"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008470d"
+kind = "site"
+name = "commander click, pages 1-3: the unit box's buttons, the rows, the order menu"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10084735"
+kind = "site"
+name = "commander click, the unit box: the first selected unit's record is taken"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10084857"
+kind = "site"
+name = "commander click, Explode!: nothing while the record's +0x135 is already set"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10084a90"
+kind = "site"
+name = "commander click, page 4: handed to the research panel's click"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10084b5c"
+kind = "table"
+name = "commander click's page controls jump table, pages 1-8"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10084d45"
+kind = "site"
+name = "commander panel hit test, page 4: the research panel's area asked"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10084dda"
+kind = "site"
+name = "turning to page 4 refreshes the research panel"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10084e60"
+kind = "function"
+name = "select for a page: keep one selected of the mask, else the clan's first; rebuild the list and open the order menu"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10085100"
+kind = "function"
+name = "unit page list: the clan's units within a mask, page 0 when none, select the first when none selected"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100852b4"
+kind = "site"
+name = "unit page list: no units turns to page 0"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10085340"
+kind = "function"
+name = "building page rows: the clan's buildings within a mask, less those building themselves"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10085530"
+kind = "function"
+name = "unit page draw: box (51,20)-(369,117), 5076/one unit/5077, rows at 118 + 20i"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100857fc"
+kind = "site"
+name = "unit page draw: rows from y 118, 20 apart"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10085890"
+kind = "function"
+name = "one unit's box: icons, yellow name [status], unit lines at (122, 27), Manual/Gunner/Automatic/Strategic control/Explode! buttons"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100860a0"
+kind = "function"
+name = "commander row click: a unit alone selected and its order menu; a building selected, Strategic control -> mode 4, Manual -> mode 6"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10086256"
+kind = "site"
+name = "building row click: Manual enters CState mode 6 with the building"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10087af0"
+kind = "function"
+name = "research centres list: made on first use"
+read = true
+doc = "docs/41-commander/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10087b70"
+kind = "function"
+name = "research centres list: append a building"
+read = true
+doc = "docs/41-commander/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10087ba0"
+kind = "function"
+name = "research centres list: remove a building"
+read = true
+doc = "docs/41-commander/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10087c00"
+kind = "function"
+name = "research centres list: the first queued order 14 for a technology (centre, index), or 0"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10087d50"
+kind = "function"
+name = "research centres list: every order 14 for a technology (or any, -1) as (centre, index)"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10087e40"
+kind = "function"
+name = "research centres list: every queued order 14 as (centre, technology)"
+read = true
+doc = "docs/41-commander/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10087f10"
+kind = "function"
+name = "research panel: abort every queued order 14 at every centre (IAgent slot 40)"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10088210"
+kind = "function"
+name = "research row constructor: label '---', technology -1, resbutton_start/stop, tooltips 6251 and 6252"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100885f0"
+kind = "function"
+name = "research row draw: stub, short button (stop icon #ff8080 when queued), emitter, 262 bar of the progress, ending"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10088794"
+kind = "site"
+name = "research row draw: the button's tooltip while the cursor is on x 56-91 of the row's 19 down"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100887f0"
+kind = "function"
+name = "research row set: technology, label '%s (%s)' of name and short code, or the name"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10088980"
+kind = "function"
+name = "research panel box constructor: long_button_frame_off/on, batch_research_icon, tooltip 6243"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10088c80"
+kind = "function"
+name = "research box draw: frame (51,20)-(369,158), name at (76,35) or 5078, preview at (231,23), batch button at (175,132)"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10088d74"
+kind = "site"
+name = "research box draw: the box's rectangle taken in by 5 on every side, the corner its contents are placed from"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10088ddc"
+kind = "site"
+name = "research box draw: the item's name in GAME_FONT at (76, 35)"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10088df0"
+kind = "site"
+name = "research box draw: the name passed colour 0, which leaves the font's as it is"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10088e62"
+kind = "site"
+name = "research box draw, no item: the box's rectangle taken in by 5 on every side"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10088ee8"
+kind = "site"
+name = "research box draw: No item selected passed colour 0, which leaves the font's as it is"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10089050"
+kind = "function"
+name = "research box select: the 127 x 127 preview of a technology, or none"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100890e0"
+kind = "function"
+name = "research box descendants: 5079 at (x+20, y+8) in #c0c0ff, four unlocks at x+35, '...' past four"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10089134"
+kind = "site"
+name = "research box descendants: the font's colour set to 0xffc0c0ff"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10089560"
+kind = "function"
+name = "research panel constructor: the box, 50 rows of 0x170, scroll_up/down_icon"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100898a0"
+kind = "function"
+name = "research panel draw: the box, the scroll row at (51,159), 12 rows at (51,179+20k)"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10089a09"
+kind = "site"
+name = "research panel draw: row k at (51, 179 + 20k)"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10089a50"
+kind = "function"
+name = "research completion check, every game loop pass: a queued technology now researched -- abort, '%s (%s)' of 2010 and its name, VOICE_RSRCH_COMPLETE, refresh"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10089ce0"
+kind = "function"
+name = "research panel click: batch (cancel all, order every row), scroll up and down, a row's button orders or cancels, a row selects"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10089d48"
+kind = "site"
+name = "research panel click: the batch button's rectangle, its icon's, the box's +0x1ac"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10089f72"
+kind = "site"
+name = "research panel click: the preview made again for the row's technology"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10089f90"
+kind = "function"
+name = "research panel area: x 51-369, y below 177 + 20 x rows"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10089fd0"
+kind = "function"
+name = "research panel refresh: rows of the tree's items in the tree, available, unresearched and priced, 50 at most"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008a0f4"
+kind = "site"
+name = "research panel refresh: the preview made again for the selected technology"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008b130"
+kind = "function"
+name = "the parts of a .dat not yet researched by the clan, into a list"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d5f0"
+kind = "function"
+name = "screens takt: the designer, the column update in CState modes 3-5, the open map"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d665"
+kind = "site"
+name = "screens takt: the column update in modes 3-5"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008fe80"
+kind = "function"
+name = "mouse press on the world, past the interface (not followed); also: left click in the world: a placeable model sets +0x131 and the matrix on the selection; also: the world click: ghost commit in cursor state 8, else by the pick's kind"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10095b30"
+kind = "function"
+name = "unit row widget constructor"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10095b80"
+kind = "function"
+name = "unit row draw: lamp, two icons, separator, emitter, 248 bar with name [status] over life, ending"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100961f0"
+kind = "function"
+name = "building row draw: lamp, icon, Strategic control (bunkers), Manual (bunkers, towers), bar to x 354"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10096339"
+kind = "site"
+name = "building row draw: the icon's piece, 19 wide"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100965d0"
+kind = "function"
+name = "building row hit: 1 on Manual, 0 on Strategic control"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009a7a0"
+kind = "function"
+name = "compound-control pen: small icon piece with a sprite and colour"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009ab00"
+kind = "function"
+name = "compound-control pen: short icon button, 35 wide, icon 15x15 at (+10,+2) in a given colour"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009b0e0"
+kind = "function"
+name = "compound-control pen: body_stub stretched to a width"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009b730"
+kind = "function"
+name = "compound-control widget: set its rect"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009bad0"
+kind = "function"
+name = "three-state button widget base: sprites +0x24/+0xb0/+0x13c, on +0x1c8"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009bec0"
+kind = "function"
+name = "three-state button draw: disabled 0 grey 0xff646464, enabled 1 0xff80ff80, on 2 white, hovered 1/2 by turns"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009bf61"
+kind = "site"
+name = "button draw: the hover blink every 0.1 s"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009c030"
+kind = "function"
+name = "column button constructor: objpanel_button1-3, icon at (+16,+3), tooltip by string id"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009c3a0"
+kind = "function"
+name = "column button draw and its tooltip"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009c420"
+kind = "function"
+name = "column lock constructor: objpanel_lock1-3, objpanel_lock_icon at (+18,+7)"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009c830"
+kind = "function"
+name = "order row draw: with a number ending_text, a 12 number box, emitter, a 150 bar; without, ending_stub, emitter, a 247 bar full for 1 s after a press; white or grey"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009c89a"
+kind = "site"
+name = "order row draw: a press shows 1 s"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009c8b2"
+kind = "site"
+name = "order row draw without a number: ending_stub, variant 0"
+read = true
+doc = "docs/41-commander/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009c8e6"
+kind = "site"
+name = "order row draw with a number, the wingman menu's (not followed)"
+read = true
+doc = "docs/41-commander/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e64ec"
+kind = "datum"
+name = "0.6: seconds between the click on Explode! and the kill"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1010c36c"
+kind = "datum"
+name = "the player's research centres, the list the research panel orders through"
+read = true
+doc = "docs/41-commander/evidence.md"
+
+[[entry]]
+module = "services.dll"
+at = "0x10001d07"
+kind = "site"
+name = "GUI server text: colour 0 leaves the font's colour as it is"
+doc = "docs/41-commander/evidence.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x10001d51"
+kind = "site"
+name = "GUI server text: any other colour set on the font, where it stays"
+doc = "docs/41-commander/evidence.md"
+read = true

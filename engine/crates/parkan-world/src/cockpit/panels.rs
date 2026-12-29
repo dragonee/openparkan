@@ -1,7 +1,7 @@
 //! The target panel at the bottom left and the player's own unit at the bottom right
 //! (`iron3d.dll:0x10040f30`): the unit seen through a camera, coloured by its parts' life,
 //! its shield sectors, its life and battery arcs, its name and, for the target, its distance
-//! and a frame about it in the world. See `docs/35-hud.md`, "The target panel and the player's
+//! and a frame about it in the world. See `docs/35-hud/`, "The target panel and the player's
 //! own unit".
 
 use std::collections::BTreeMap;
@@ -45,7 +45,7 @@ pub const STRING_WARRIOR: u32 = 6202;
 pub const STRING_HQ: u32 = 6203;
 pub const STRING_HERO: u32 = 6204;
 pub const STRING_UNKNOWN_CLASS: u32 = 6205;
-/// The `Type` words the name's class letter is read from (docs/30-turrets.md).
+/// The `Type` words the name's class letter is read from (docs/30-turrets/).
 pub const TYPE_TRANSPORT: u32 = 0x0100_2000;
 pub const TYPE_BUILDER: u32 = 0x0100_4000;
 pub const TYPE_WARRIOR: u32 = 0x0100_8000;
@@ -224,7 +224,7 @@ pub fn target_name(play: &Play, t: usize, strings: &BTreeMap<u32, String>) -> St
     }
 }
 
-/// The status string of an order (docs/31-packages.md, "The orders"), by its number.
+/// The status string of an order (docs/31-packages/, "The orders"), by its number.
 pub fn order_status(order: i32) -> u32 {
     match order {
         0 => STRING_NO_ORDER,
@@ -576,7 +576,7 @@ pub fn dangerous(play: &Play, t: usize) -> bool {
 
 /// A unit of the player's clan's status: its head order's string, or "no order".
 ///
-/// STAND-IN: docs/31-packages.md#the-orders--measured -- the engine keeps the task an order
+/// STAND-IN: docs/31-packages/evidence/orders.md#the-orders -- the engine keeps the task an order
 /// built rather than the order queue: the running task names the order.
 fn status(play: &Play, t: usize) -> u32 {
     order_status(status_order(play, t))

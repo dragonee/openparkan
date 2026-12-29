@@ -1,0 +1,2761 @@
+# Every address of the game's code that docs/34-progression/ cites.  Format: analysis/README.md.
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000160b"
+kind = "site"
+name = "SuperAI constructor: the Mission, Problems0, Mech_GeneratorFound and Fort_Task_Complete handler indices"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x100016ae"
+kind = "site"
+name = "SuperAI constructor: this SuperAI into the per-clan table 0x10055398"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x100017f0"
+kind = "site"
+name = "SuperAI takt: next = now + 7000 + rand % 1000 ms, the seconds clock +0x854 += 7, then the Problems handler"
+read = true
+doc = "docs/34-progression/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000182d"
+kind = "site"
+name = "the clan's takt: calls the walk of its list, 0x10005910, before any handler"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10001880"
+kind = "function"
+name = "SuperAI slot 4: an object joins the list +0x8c unless listed; event 1 a unit, event 2 a building counted by type"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x100018ba"
+kind = "site"
+name = "SuperAI slot 4 event 2: a building goes on the list at +0x8c beside the units"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100018d5"
+kind = "site"
+name = "SuperAI slot 4: files nothing where an entry of the clan's still names the id"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10001913"
+kind = "site"
+name = "SuperAI slot 4: refuses to insert a record whose id is -1"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10001934"
+kind = "site"
+name = "SuperAI slot 4 event 2: inserts the building's record, if absent"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10001974"
+kind = "site"
+name = "SuperAI slot 4 event 2: a mine (0x80000004) counted at +0x3e0"
+read = true
+doc = "docs/34-progression/evidence/missions.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10001a1b"
+kind = "site"
+name = "SuperAI slot 4: the other event's refusal of a record whose id is -1"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10001ae0"
+kind = "function"
+name = "SuperAI slot 5: the Init handler, once"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10001b80"
+kind = "function"
+name = "SuperAI slot 9: the Mission handler, when timeGetTime reaches a module-wide next (then +2000 ms)"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10002970"
+kind = "function"
+name = "MArray: the count of entries"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10002da0"
+kind = "function"
+name = "MArray: inserts a unit record if absent; called by slot 4's events 1 and 2 alone"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10002e20"
+kind = "function"
+name = "MArray operator[] over the SuperAI's 32-byte unit records"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10003db9"
+kind = "site"
+name = "unit record constructor: object not found, so its id is -1"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10003dcb"
+kind = "site"
+name = "unit record constructor: hands an object it found to 0x100040a0"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10003e55"
+kind = "site"
+name = "entry check: the clan areal map's slot 7, the object by the entry's id"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10003e61"
+kind = "site"
+name = "entry check: the object's slot 17, its owner word"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10003e64"
+kind = "site"
+name = "entry check: an object whose owner is the brain's own clan number is kept"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10003ebc"
+kind = "site"
+name = "a problem's let-go: an object no id answers makes the entry lost"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10003f20"
+kind = "function"
+name = "a second caller of the lost routine, itself with no direct caller"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10003f54"
+kind = "site"
+name = "calls the lost routine 0x10003fc0 for an object no id answers"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10003fe0"
+kind = "site"
+name = "the lost routine: for the hero's type 0x1020000, mission callback channel 1, kind 2, the clan's number"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10004073"
+kind = "site"
+name = "a unit leaves its problem: its record's own task slot +0x14 set to -1"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100040a0"
+kind = "function"
+name = "handed an object found alive by the entry check and by the record's constructor; not followed"
+doc = "docs/34-progression/evidence/objectives.md"
+read = false
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000511a"
+kind = "site"
+name = "a problem lets its units go: a record's task slot +0x14 set to -1"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000593f"
+kind = "site"
+name = "walk of the clan's list: an entry whose id is not -1 is checked by 0x10003e40"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10005da6"
+kind = "site"
+name = "event dispatcher: a building's id runs a handler for events 3 and 7 alone"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10005e2c"
+kind = "site"
+name = "event dispatcher: the return a unit's event 6 comes to, no handler run"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10008049"
+kind = "site"
+name = "script function 0: result 1"
+read = true
+doc = "docs/34-progression/evidence/missions.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000808f"
+kind = "site"
+name = "fn15: clears the result to 0 before the player gate"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000835e"
+kind = "site"
+name = "fn15: the unit by logical id through the clan areal map's slot 7, any clan's"
+read = true
+doc = "docs/34-progression/evidence/missions.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10008376"
+kind = "site"
+name = "fn15: no object answers the id -- result 5"
+read = true
+doc = "docs/34-progression/evidence/missions.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x100083ea"
+kind = "site"
+name = "fn15: TARGET_BY_PLACE -- the two words as floats at packet +0x10, +0x14"
+read = true
+doc = "docs/34-progression/evidence/missions.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x100086d4"
+kind = "site"
+name = "fn15: the unit's slot 3 with the packet and the insert mode; 1 taken, 0 refused"
+read = true
+doc = "docs/34-progression/evidence/missions.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x100086d7"
+kind = "site"
+name = "fn15: tests what the unit's AddOrder returned"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100086e1"
+kind = "site"
+name = "fn15: answers 0, AddOrder refused the order"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100086f0"
+kind = "site"
+name = "fn15: answers 1, AddOrder took the order"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10009cbb"
+kind = "site"
+name = "fn34: the entry's type (+8) equal to the argument"
+read = true
+doc = "docs/34-progression/evidence/missions.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10009cd2"
+kind = "site"
+name = "fn34: the entry's logical id (+4) not -1"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000c408"
+kind = "site"
+name = "function 31: passes over an entry whose logical id is -1"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000c427"
+kind = "site"
+name = "function 31: the entry's type word, against the mask"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000c446"
+kind = "function"
+name = "script function 32: 1 when logical id b is on tactical areal a's unit list (SystemArealMap slot 33) -- a unit in a route"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000c4e3"
+kind = "site"
+name = "function 32: slot 33's list, scanned for the id; no object is asked for"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000db7e"
+kind = "site"
+name = "fn49: counts the clan's free mind entries each time it is asked"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000e153"
+kind = "site"
+name = "script function 52: no object answers the logical id, so the result is ERROR"
+read = true
+doc = "docs/34-progression/evidence/missions.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000e165"
+kind = "site"
+name = "script function 52: the object's slot 17, its owner word, is the result"
+read = true
+doc = "docs/34-progression/evidence/missions.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10038cd0"
+kind = "datum"
+name = "string: MArray<T>(%d)::operator[%d], the list class's bounds assert"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10054c68"
+kind = "datum"
+name = "the Mission handler's next run time, one for the module"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10055398"
+kind = "datum"
+name = "SuperAI per clan number; function 31 walks the named clan's unit list (+0x8c)"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100011de"
+kind = "site"
+name = "agent destructor: releases the behaviour, its slot 1"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100013cf"
+kind = "site"
+name = "agent message dispatch: message 1, whose parameter goes on to the behaviour unchanged"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10017500"
+kind = "function"
+name = "agent's slot 22: delete this"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10001a40"
+kind = "function"
+name = "clan ArealMap slot 7: the object by logical id, handed on to the SystemArealMap's slot 21"
+read = true
+doc = "docs/34-progression/evidence/missions.md"
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10017b90"
+kind = "function"
+name = "crossing test: a point in a closed xy outline, odd crossings of a ray to +x"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1001d07a"
+kind = "site"
+name = "SystemArealMap constructor: the tactical areals' array at +0x98"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1001d7a3"
+kind = "site"
+name = "SystemArealMap destructor: the tactical areals' array at +0x98"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1001fb40"
+kind = "function"
+name = "SystemArealMap slot 18: a unit's report -- out of every tactical areal's list, into each whose outline holds its x, y"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1001fbaa"
+kind = "site"
+name = "SystemArealMap slot 18: the report's removal of the id from the tactical areals' lists"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1001fc15"
+kind = "site"
+name = "SystemArealMap slot 18: with no position the id is put on no tactical areal's list"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1001fd28"
+kind = "site"
+name = "SystemArealMap slot 18: with no position, clears where the map keeps the id"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10020e30"
+kind = "function"
+name = "SystemArealMap slot 16: an id reported with no position, then dropped from the logical-id map"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10020e3c"
+kind = "site"
+name = "SystemArealMap slot 16: slot 18 called with no position"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10020e60"
+kind = "function"
+name = "SystemArealMap slot 17: register a logical id; the flag picks the building counter"
+read = true
+doc = "docs/34-progression/"
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10021020"
+kind = "function"
+name = "SystemArealMap slot 21: the object by logical id"
+read = true
+doc = "docs/34-progression/evidence/missions.md"
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10021eb0"
+kind = "function"
+name = "SystemArealMap slot 28: tactical areal count"
+read = true
+doc = "docs/34-progression/"
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10021ec0"
+kind = "function"
+name = "SystemArealMap slot 29: SetTacticArealNum"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10021f40"
+kind = "function"
+name = "SystemArealMap slot 30: a tactical areal's vertex count"
+read = true
+doc = "docs/34-progression/"
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10021f60"
+kind = "function"
+name = "SystemArealMap slot 31: SetTacticArealVertexNum(i, n, 12-byte points)"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10022000"
+kind = "function"
+name = "SystemArealMap slot 32: a tactical areal's vertices"
+read = true
+doc = "docs/34-progression/"
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10022040"
+kind = "function"
+name = "SystemArealMap slot 33: a tactical areal's unit list (count, ids); 'Incorrect TacticalAtrealID'"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x100220e0"
+kind = "function"
+name = "SystemArealMap slot 35: 'Create migration areals for clan'"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x100238b3"
+kind = "site"
+name = "an areal node's own +0x98, its 16-byte links, not the tactical areals"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1002b2f0"
+kind = "function"
+name = "MLogicIDMap add: next serial & 0xffffff, top bit for a building"
+read = true
+doc = "docs/34-progression/"
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1002b660"
+kind = "function"
+name = "the logical-id map: drops an id"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100039bc"
+kind = "site"
+name = "MBehaviour constructor: the report timer's next-run dword set to 0, so the first takt runs at once"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100039c2"
+kind = "site"
+name = "MBehaviour constructor: the tactical report timer words 31 and 46"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004312"
+kind = "site"
+name = "MakeNewOrder: start of its refusals: for a network mirror, and before the unit's init"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100044ef"
+kind = "site"
+name = "MakeNewOrder: a builder that has begun an upgrade refuses every order until it is done"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004aa7"
+kind = "site"
+name = "AddOrder: a building, Type bit 0x80000000, skips the float test"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004ac3"
+kind = "site"
+name = "AddOrder: asks the item manager, +0x68, for the device manager, interface 0x204"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004ae8"
+kind = "site"
+name = "AddOrder: an animal, Type exactly 0x20000000, skips the float test"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004aef"
+kind = "site"
+name = "AddOrder: asks the device manager for id 2, the batteries' capacity"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004b06"
+kind = "site"
+name = "AddOrder: refuses the order where the batteries' capacity is 0 or less, as a Tiny Tower's is"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004b1f"
+kind = "site"
+name = "AddOrder: start of the test of the unit's leave to be ordered, flag 0x800"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004b5a"
+kind = "site"
+name = "AddOrder: hands the order to MakeNewOrder, slot 28, and returns its answer"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100057d0"
+kind = "function"
+name = "behaviour's release: one with a logical id gives it back to the system areal map"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100057fd"
+kind = "site"
+name = "behaviour's release: the logical id to the system areal map's slot 16"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100059f5"
+kind = "site"
+name = "MBehaviour message 1 calls slot 65"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10005f91"
+kind = "site"
+name = "logical id attached: the first tactical report at once"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10005fc5"
+kind = "site"
+name = "logical id attached: MBehaviour flag 2 (+0xa04), which the object takt's tactical report needs"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10006350"
+kind = "function"
+name = "MBehaviour slot 65, message 1: with flag 2 (id attached) the tactical report on its timer"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100086ba"
+kind = "site"
+name = "MBehaviour slot 11: calls the system areal map's slot 18 with a position"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000af70"
+kind = "function"
+name = "tactical report: with a logical id, when |dx|+|dy| > 5 or the areal changed, slot 18, then message 6 per tactical areal it is in"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000b02a"
+kind = "site"
+name = "tactical report: the call of the system areal map's slot 18"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000b0cf"
+kind = "site"
+name = "tactical report: after the report, the notice of message 6 for each areal that holds the unit"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000d59a"
+kind = "site"
+name = "behaviour's notice: the clan's SuperAI's slot 18 with the unit's logical id, 'SuperAI notified'"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001fc00"
+kind = "function"
+name = "a network mirror's motion: four calls of IControl slot 4, reached only with bMirror, bit 0x10 of +0xa04"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10027091"
+kind = "site"
+name = "attack start: an animal picks its point again every 5 to 10 s fighting and 4 to 8 s nearing, not doubled"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100281c8"
+kind = "site"
+name = "attack goal point: an animal, Type bit 0x20000000, takes the target's own place under 0.3 of rand() / 32767"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1004c574"
+kind = "site"
+name = "randomised timer: the draw of rand() masked to its low byte, rand8"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000903c"
+kind = "site"
+name = "part load: runs the channel init over every part's controller, an animal's chassis included"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10027013"
+kind = "site"
+name = "the angle a trace asks: the sign from the cross product, positive where it is nothing"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10027545"
+kind = "site"
+name = "turret takt, CIS_POINTTRACE: fetches the first of the yaw channel's two points, and no pitch point"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002755a"
+kind = "site"
+name = "turret takt, CIS_POINTTRACE: fetches the second of the yaw channel's two points"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10027826"
+kind = "site"
+name = "turret takt, CIS_POINTTRACE: start of the pitch's angle, from TurretCenter and the traced point"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a316"
+kind = "site"
+name = "a barrel's shot: converges only where the turret's two sight points, +0x110 and +0x114, are not -1"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002a59a"
+kind = "site"
+name = "a barrel's shot: a call at +0x10 on the round it spawns, no unit's body"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002b519"
+kind = "site"
+name = "device figure 2, the batteries' capacity: answers one below 0 the moment the walk meets it"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002b541"
+kind = "site"
+name = "device figure 2, the batteries' capacity: answers the sum only when it is above 0"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1000364e"
+kind = "site"
+name = "campaign screen: asks the list to grey unavailable rows"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1000386e"
+kind = "site"
+name = "campaign screen: parameter mode 4 for the campaign at position 0, 1 for any other"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100038ba"
+kind = "site"
+name = "campaign screen: asks the list to grey unavailable rows, the second place"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10007960"
+kind = "function"
+name = "IShell slot 0, Init(hInstance, ?, game result, params): result 2 with the won flag writes dispatcher COMPLETE; start switch at 0x10008b74"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1000798f"
+kind = "site"
+name = "srand(timeGetTime()): the seed the CD player's rand() picks tracks from"
+read = true
+doc = "docs/34-progression/evidence/sound.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10007a48"
+kind = "site"
+name = "shell init: reads ui/menu_resources.cfg"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10007c2f"
+kind = "site"
+name = "shell init: the won flag, params +0x157, read after a game"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10008b74"
+kind = "site"
+name = "shell start switch on the game result: 0 first start, 1, 2 after a game (0x10009980), 3"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100091e0"
+kind = "function"
+name = "IShell slot 2, the teardown: empties every resource list"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1000926d"
+kind = "site"
+name = "shell teardown: the resource manager's slot 1, every list emptied"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10009980"
+kind = "function"
+name = "shell start after a game: main menu; exit code 1 in mode 1 or 4 by mission path to the campaign (0x10009c10) or single (0x10009f40) branch; code 3 in mode 1 or +0x154 clear to the load-game screen 21"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10009a76"
+kind = "site"
+name = "shell start after a game: the shell's current screen +0x54 set to 10, the main menu"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10009c10"
+kind = "function"
+name = "shell's campaign branch: the mission's digits less one and the campaign's, posted to the main menu"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10009c68"
+kind = "site"
+name = "campaign branch: the mission's two digits less one, its row in the list"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10009c86"
+kind = "site"
+name = "campaign branch: the campaign's two digits as they stand"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10009f40"
+kind = "function"
+name = "shell's single-mission branch: the mission's digits less one, posted to the main menu"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10009f92"
+kind = "site"
+name = "single-mission branch: the mission's two digits less one"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1000aa10"
+kind = "function"
+name = "builds a shell event: a type, an integer code and a string"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10012ce0"
+kind = "function"
+name = "shell screen 21 constructor: load_game, save/"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1001dd39"
+kind = "site"
+name = "list control: greys an unavailable row when its caller asks it to"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10022195"
+kind = "site"
+name = "dispatcher constructor: reads [COMMON] ALL_AVAILABLE"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100221fe"
+kind = "site"
+name = "dispatcher constructor: a non-zero ALL_AVAILABLE sets +0x24"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10022220"
+kind = "function"
+name = "mission list: %02d from 1 until a descr will not open"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1002225f"
+kind = "site"
+name = "mission list: the first entry starts available"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100223ca"
+kind = "site"
+name = "mission list: complete is looked up only while every earlier entry was complete"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1002242d"
+kind = "site"
+name = "mission list: with +0x24 set every entry is taken as complete"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1002245b"
+kind = "site"
+name = "mission list: the entry's own path as its key in [COMPLETE]"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10022598"
+kind = "site"
+name = "mission list: the available byte for the record, +0x19"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10022640"
+kind = "function"
+name = "dispatcher: a [COMPLETE] value's text made a number"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100227a0"
+kind = "function"
+name = "campaign list: missions/campaign/campaign.%02d from 0 until a descr will not open"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100227d5"
+kind = "site"
+name = "campaign list: the first entry starts available"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10022998"
+kind = "site"
+name = "campaign list: complete when every one of its missions is, or at once with ALL_AVAILABLE"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100229b0"
+kind = "site"
+name = "campaign list: '/mission.' added to a campaign's path for its missions"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10022b3a"
+kind = "site"
+name = "campaign list: the available byte stored in the record, +0x19"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10022be0"
+kind = "function"
+name = "dispatcher: WritePrivateProfileStringA [COMPLETE] mission key = 1 or 0, missions/dispatcher.ini"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10022ce0"
+kind = "function"
+name = "dispatcher key: the mission path, each character the CRT class test (0x100b4a86) refuses made '_'"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10028f42"
+kind = "site"
+name = "single-mission screen: parameter mode 1"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10028f95"
+kind = "site"
+name = "single-mission screen: the list on missions/single."
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10028fab"
+kind = "site"
+name = "single-mission screen: does not ask for unavailable rows to be greyed"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10030fca"
+kind = "site"
+name = "briefing destructor: the mission's THEME through the sound server's slot 2"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10031431"
+kind = "site"
+name = "briefing start: the CD stops"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10031500"
+kind = "site"
+name = "briefing start: mission.cfg's cd_track, looping"
+read = true
+doc = "docs/34-progression/evidence/sound.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10032ffa"
+kind = "site"
+name = "capture: SuperAI slot 4 event 2 on the new clan's SuperAI with the building"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10033020"
+kind = "function"
+name = "building record: its step in the game frame; the first pass, behind byte +0xa4, files the building"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100334f5"
+kind = "site"
+name = "building record's message-2 handler: files a unit with its clan's SuperAI, slot 4's event 1"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10033d01"
+kind = "site"
+name = "the loader's building creation: files the building with its clan's SuperAI, slot 4's event 2"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004dd70"
+kind = "function"
+name = "prebuild: mission.cfg's prebuild model keys, from units/units/prebld, into the designer's recent projects (+0xb674, five)"
+read = true
+doc = "docs/34-progression/evidence/missions.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10055a29"
+kind = "site"
+name = "designer holder: loads the prebuilt designs when the parameter block's +0x154 is 1"
+read = true
+doc = "docs/34-progression/evidence/missions.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10058013"
+kind = "site"
+name = "placing a building's model: asks for message 22 while the game's byte +0xe6 is set"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ba69"
+kind = "site"
+name = "createSubsystems: SFX_VOLUME x 0.01"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005bb41"
+kind = "site"
+name = "createSubsystems: CD_VOLUME x 0.01"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005bb8b"
+kind = "site"
+name = "createSubsystems: FORCE_CD_SOUND, for the opening of the CD"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005c330"
+kind = "function"
+name = "game object constructor: vtable 0x100e616c, state word +8 = 5"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005c3b8"
+kind = "site"
+name = "game object constructor: the first random picker's words from the processor's clock"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005c3fb"
+kind = "site"
+name = "game object constructor: the second random picker's words from the processor's clock"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005c680"
+kind = "function"
+name = "IGame slot 0, Run(hInstance, params): params +0x14c = 1, block kept at +4, init, the loop, returns its result"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005c6c0"
+kind = "function"
+name = "the game's set-up: game_resources.cfg, then the mission's set-up"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005c887"
+kind = "site"
+name = "game set-up: reads ui/game_resources.cfg"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005dde3"
+kind = "site"
+name = "auto-demo: the mission path overwritten with missionsautodemo.00"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005e091"
+kind = "site"
+name = "game set-up: calls the mission's set-up, 0x1005f650"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005e1ca"
+kind = "site"
+name = "mission load: a random CD track unless a briefing runs (state 5)"
+read = true
+doc = "docs/34-progression/evidence/sound.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005e2e1"
+kind = "site"
+name = "mission load: THEME straight to ISoundServer slot 2"
+read = true
+doc = "docs/34-progression/evidence/sound.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005e680"
+kind = "function"
+name = "game loop: state word 4 at start, runs until it is 3 (0x1005ef9a), returns 2 (0x1005efae)"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ea08"
+kind = "site"
+name = "briefing over (level +0x710 5, player +0x1a4) and mission.cfg only_briefing: won flag 1, exit code 1, state word 3"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ea34"
+kind = "site"
+name = "game frame outside a briefing: is the CD's track finished"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ea4e"
+kind = "site"
+name = "game frame outside a briefing: a random track once the CD's track is finished"
+read = true
+doc = "docs/34-progression/evidence/sound.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ea7f"
+kind = "site"
+name = "game loop: the pause byte +0xe8, tested before the ambient variations"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ea8d"
+kind = "site"
+name = "game loop: the state word at 3, tested before the ambient variations"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005eaa0"
+kind = "site"
+name = "game frame: runs the step of every record on the level's building list"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005eb57"
+kind = "site"
+name = "game frame: the seconds since the last variation against the wait at +0x94"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005eb7a"
+kind = "site"
+name = "game frame: rand() for the next wait, 10 + rand() % 10 seconds"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ec03"
+kind = "site"
+name = "game frame: the variation picked, played through ISoundServer slot 2"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ed85"
+kind = "site"
+name = "game frame: the local player's clan (+0xad0) runs SuperAI slot 9, then every clan slot 3"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ef9a"
+kind = "site"
+name = "game loop's only exit test: state word 3"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005efae"
+kind = "site"
+name = "game loop's end: Run returns 2"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005f620"
+kind = "function"
+name = "game pause(on): +0xe8, World3D PauseGameTime / ResumeGameTime; nothing in a network game"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005f650"
+kind = "function"
+name = "the mission's set-up: reads mission.cfg and gathers the ambient variations"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005f7fd"
+kind = "site"
+name = "mission set-up: reads the mission's mission.cfg"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005f8f1"
+kind = "site"
+name = "ambient_music_variation: DEFAULT_/DAY_/NIGHT_ VARIATION1.. gathered while the key exists"
+read = true
+doc = "docs/34-progression/evidence/sound.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005f9a0"
+kind = "site"
+name = "game +0x10 = GAME_FONT (+0x14 MENU_FONT at 0x1005f9df, +0x18 TOOL_FONT)"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005f9df"
+kind = "site"
+name = "game +0x14 = MENU_FONT"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005fafc"
+kind = "site"
+name = "game message callback case 3: state word 2 unless 2 or 3"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005fb1f"
+kind = "site"
+name = "game-message callback: a call at +0x48 on the net manager, in a network case (4, 6, 7, 10 and 12); first of five"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005fb82"
+kind = "site"
+name = "game-message callback: a call at +0x48 on the net manager, in a network case; second of five"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005fde0"
+kind = "site"
+name = "game-message callback: a call at +0x48 on the net manager, in a network case; third of five"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ff99"
+kind = "site"
+name = "game-message callback: a call at +0x48 on the net manager, in a network case; fourth of five"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100600d5"
+kind = "site"
+name = "game-message callback: a call at +0x48 on the net manager, in a network case; last of five"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060418"
+kind = "site"
+name = "game-message callback, case 1: files a new building with its owner's SuperAI, slot 4's event 2"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100604c4"
+kind = "site"
+name = "game-message callback, case 1: a parentless unit's interface 0xa, its one query for it; turns no body"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060538"
+kind = "site"
+name = "game-message callback, case 1: files no unit with the parameter block's +0x154 set outside a network game"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006058d"
+kind = "site"
+name = "game-message callback, case 1: files a new unit with its owner's SuperAI, slot 4's event 1"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060804"
+kind = "table"
+name = "table: the game-message callback's cases by its second argument, 0 to 14"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100608f0"
+kind = "site"
+name = "interface pass (a pushed callback, render states 0x1c 7 0xe 0x17 8): the HUD while the game's state word is 4, else the outcome panel"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060bae"
+kind = "site"
+name = "interface pass: the outcome panel once the state word is not 4 (the HUD while it is)"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060d6f"
+kind = "site"
+name = "mission callback: the switch on channel 0's kinds"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060d8c"
+kind = "site"
+name = "MISSION_COMPLETE: skipped when the state word is 0 already"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060d9f"
+kind = "site"
+name = "MISSION_COMPLETE: VOICE_MISSION_COMPLETE, the outcome word 0, +0x157 = 1"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060dd3"
+kind = "site"
+name = "MISSION_COMPLETE: state word 0 (a repeat skipped at 0x10060d8c), won flag +0x157 = 1"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060de9"
+kind = "site"
+name = "MISSION_FAILED: skipped only when the state word is 1 already"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060e31"
+kind = "site"
+name = "MISSION_FAILED: state word 1 (skipped only when already 1, 0x10060de9), won flag 0"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060e44"
+kind = "site"
+name = "mission callback: kind 5, OBJECTIVE_PROGRESS, a state not 0 set back to 0"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060e66"
+kind = "site"
+name = "mission callback: kind 3, OBJECTIVE_COMPLETE"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060e74"
+kind = "site"
+name = "OBJECTIVE_COMPLETE: an objective whose state is not 0 goes straight to the completion test"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060e89"
+kind = "site"
+name = "OBJECTIVE_COMPLETE on an open objective: string 5040, VOICE_OBJ_COMPLETE, state 1"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060f5e"
+kind = "site"
+name = "OBJECTIVE_COMPLETE: after the state, the completion test; true sends SYSTEM_MESSAGE MISSION_COMPLETE"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060f80"
+kind = "site"
+name = "mission callback: kind 4, OBJECTIVE_FAILED"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060f8c"
+kind = "site"
+name = "OBJECTIVE_FAILED: nothing for an objective already at -1"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060ffd"
+kind = "site"
+name = "OBJECTIVE_FAILED: the objective's state set to -1"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100618a0"
+kind = "function"
+name = "game fail: unless state word is 1, VOICE_MISSION_FAIL, state word 1, won flag 0"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10061970"
+kind = "function"
+name = "game complete: unless state word is 0, VOICE_MISSION_COMPLETE, state word 0, won flag 1"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10061a30"
+kind = "function"
+name = "game exit(code): params +0x14c = code, state word 3"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10061ac0"
+kind = "function"
+name = "a voice by name (with _S or _B by the speaker's kind when one is given) to ISoundServer slot 4"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10061ea0"
+kind = "function"
+name = "ngiGetClocks into the two 16-bit words a random picker steps"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100638a7"
+kind = "site"
+name = "message 100 pushed, in game mode 4 (+0xe6), when the unit the player takes over is a flyer (0x10075f70)"
+read = true
+doc = "docs/34-progression/evidence/missions.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10064604"
+kind = "site"
+name = "the game menu opens: slot 9 of the unit's manual controller, not a SuperAI"
+read = false
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10064629"
+kind = "site"
+name = "the game menu opens: slot 9 of the unit's manual controller, the second site"
+read = false
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10067887"
+kind = "site"
+name = "the help screen opens: slot 9 of the unit's manual controller"
+read = false
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006a79b"
+kind = "site"
+name = "objective list: primary_objectives first, exempt 0"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006a832"
+kind = "site"
+name = "objectives loader: the object's property records walked by index, 40 bytes each, no key lookup"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006a96a"
+kind = "site"
+name = "objective list: a bonus objective, exempt 1"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10070e11"
+kind = "site"
+name = "Esc in parameter mode 3 (game +0xe5): exit with code 1"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10070e2c"
+kind = "site"
+name = "game view key-down handler, Esc: once the state word is not 4, exit with code 1"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10070e75"
+kind = "site"
+name = "Esc during the briefing (level +0x710 5): the briefing player's +0x1a4 = 1, over"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100711f0"
+kind = "function"
+name = "after a failure or lost session, not in a network game: R r К к exit code 2, L l Д д exit code 3"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007204d"
+kind = "site"
+name = "hero's Enter on a neutral unit: files it with the player's clan's SuperAI, slot 4's event 1"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100751a0"
+kind = "function"
+name = "a unit record goes: VOICE_UNIT_LOST / VOICE_ENEMY_DESTROY; the player's clan's hero (Type 0x1020000) fails the mission"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075381"
+kind = "site"
+name = "network game: another clan's hero lost with at most one hero left (0x10072cb0) completes the mission"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007545d"
+kind = "site"
+name = "a unit record goes: VOICE_UNIT_LOST for the player's clan, VOICE_ENEMY_DESTROY for one whose kind word is not 0"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075619"
+kind = "site"
+name = "the player's hero lost: view put on it (0x100a4e50), game fail"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10077511"
+kind = "site"
+name = "a unit placed: its clan's SuperAI slot 4 with event 1 and its logical id"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10079eda"
+kind = "site"
+name = "command execution: starts the building model cursor (0x10057f00)"
+read = true
+doc = "docs/34-progression/evidence/missions.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007d4e0"
+kind = "function"
+name = "a unit record dropped from its list, from game message 2 (class nibble 3): calls 0x100751a0"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007db30"
+kind = "function"
+name = "building record list: runs each record's step, from the game frame"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007e776"
+kind = "site"
+name = "callback 5: acts on a notice of 2, mine found, or 0x104, low resources, alone"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007f314"
+kind = "site"
+name = "message history: the help page's line added only with the first-time flag set"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007fb24"
+kind = "site"
+name = "message box layout: the record's second text copied into the footer"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007ff74"
+kind = "site"
+name = "message box draw: a box with a footer is a line taller"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d850"
+kind = "function"
+name = "Esc with the interface's pause byte set: clear it, game pause off (0x1005f620)"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008e260"
+kind = "function"
+name = "CD player constructor: PLAY_CD_MUSIC 0 disables every play"
+read = true
+doc = "docs/34-progression/evidence/sound.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008e2dd"
+kind = "site"
+name = "CD player constructor: reads PLAY_CD_MUSIC, and 0 makes every play do nothing"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008e390"
+kind = "function"
+name = "CD player: opens the CD through Ngi32.dll's 3D sound, keeps the track count and track 1's kind"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008e4d0"
+kind = "function"
+name = "CD player: a random track, not the one playing, not track 1 unless it is audio"
+read = true
+doc = "docs/34-progression/evidence/sound.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008e5d0"
+kind = "function"
+name = "CD player: play a given track, argument 1 looping"
+read = true
+doc = "docs/34-progression/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008e760"
+kind = "function"
+name = "ambient variations: the list for the part of the day, DEFAULT_, DAY_ or NIGHT_"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008e82e"
+kind = "site"
+name = "ambient variations: no atmosphere or no interface, so the DEFAULT_ list"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100950dc"
+kind = "site"
+name = "messages.cfg: a message's optional info_system flag"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100952d0"
+kind = "function"
+name = "message play: the first time its voice through 0x10061ac0 and the history; again, strings 6170 and 6223 only"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009536f"
+kind = "site"
+name = "message heard before: string 6170 as it stands, the first text"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10095374"
+kind = "site"
+name = "message heard before: CMD_HELP, 749, whose key goes into string 6223"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009541e"
+kind = "site"
+name = "message heard before: string 6223 with the help key's name for its %s"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10095510"
+kind = "site"
+name = "message play: the record's kind, 3 or 4 with info_system, on both ways through"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10095519"
+kind = "site"
+name = "message play: the history entry is kind 3, or 4 with info_system"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009553c"
+kind = "site"
+name = "message play: the history record's first text, +0x10"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10095554"
+kind = "site"
+name = "message play: the history record's second text, +0x1c"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10095559"
+kind = "site"
+name = "message play: the first-time flag handed on in dl"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009f8b0"
+kind = "function"
+name = "outcome panel: by state word, title 1012/1013/6225/5083 green or red, lines 5082 3075 3076 (3077) grey, box 0x99000000, centred on x 320, title y 50, lines from y 75"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a2a6a"
+kind = "site"
+name = "a briefing starts: slot 9 of the unit's manual controller"
+read = false
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a40ee"
+kind = "site"
+name = "mission placement: tests for single play before the loader's building creation"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a4f70"
+kind = "function"
+name = "restore the level's state word +0x710 from +0x714"
+read = true
+doc = "docs/34-progression/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a52d4"
+kind = "site"
+name = "in-game load: a file under /save/ found, exit with code 4"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100b47d0"
+kind = "function"
+name = "the C library's rand()"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100b4a86"
+kind = "function"
+name = "the CRT's class test that keeps or refuses a character of dispatcher.ini's key"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100c25b0"
+kind = "function"
+name = "the game's sprintf, into a 256-byte buffer"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100cd036"
+kind = "function"
+name = "import stub: services.dll's getNetManager"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100cd048"
+kind = "function"
+name = "thunk to services.dll's getDisplay"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e5d6c"
+kind = "datum"
+name = "the float 10.0, the least wait between two ambient variations"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1010401c"
+kind = "datum"
+name = "string: the prebuilt designs' folder, units/units/prebld"
+read = true
+doc = "docs/34-progression/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10104030"
+kind = "datum"
+name = "string: prebuild"
+read = true
+doc = "docs/34-progression/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1010a08c"
+kind = "datum"
+name = "the empty string, a message's second text the first time it plays"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1010b5f8"
+kind = "datum"
+name = "pointer to the game object, which getIGame returns"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1010b608"
+kind = "datum"
+name = "the CD player object"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1010b618"
+kind = "datum"
+name = "byte flipped at each call of the interface pass, which draws on every second one"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "iron_3d.exe"
+at = "0x401000"
+kind = "function"
+name = "parameter block defaults: mode 0, +0x148 -1, +0x14c 1, +0x150 2, +0x154 +0x155 1, +0x157 0"
+read = true
+doc = "docs/34-progression/"
+
+[[entry]]
+module = "iron_3d.exe"
+at = "0x401190"
+kind = "function"
+name = "WinMain: shell, then game; exit code 2 reruns the game, 4 resets the block to mode 1 and reruns, any other back to the shell with 2"
+read = true
+doc = "docs/34-progression/"
+
+[[entry]]
+module = "iron_3d.exe"
+at = "0x4012f0"
+kind = "site"
+name = "WinMain: the game's result kept for the next shell; +0x14c 2 or 4 runs the game again"
+read = true
+doc = "docs/34-progression/"
+
+[[entry]]
+module = "iron_3d.exe"
+at = "0x406550"
+kind = "datum"
+name = "the parameter block handed to the shell and the game: +0 mode, +4 mission path, +0x14c exit code, +0x157 won flag"
+read = true
+doc = "docs/34-progression/"
+
+[[entry]]
+module = "MisLoad.dll"
+at = "0x10001380"
+kind = "function"
+name = "IMission slot 8: SetTacticArealNum(routes), areal i the route whose id is i; each clan's zones as its migration areals (slot 35)"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "MisLoad.dll"
+at = "0x10001a30"
+kind = "function"
+name = "data.tma routes: count, then 12-byte records (id, point count, points)"
+read = true
+doc = "docs/34-progression/"
+
+[[entry]]
+module = "MisLoad.dll"
+at = "0x10003fc0"
+kind = "function"
+name = "one route: id, point count, 12-byte points"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000ca42"
+kind = "site"
+name = "3D sound tick: 2 s past a CD track's end, a looping one played again and any other marked finished"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000cc30"
+kind = "function"
+name = "3D sound slot 9: opens the CD"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000cf5c"
+kind = "site"
+name = "a volume set as its share of a mixer control's range"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000ec50"
+kind = "function"
+name = "CD object: opens MCI's cdaudio in tracks, minutes, seconds and frames"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000ed60"
+kind = "function"
+name = "CD object slot 3: MCI_PLAY a track to the next, flag 2 looping, its end time at +0x38"
+read = true
+doc = "docs/34-progression/evidence/sound.md"
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000ee25"
+kind = "site"
+name = "CD object play: when the track will have run, now plus its length, at +0x38"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000ef30"
+kind = "function"
+name = "CD object slot 6: MCI_STATUS_NUMBER_OF_TRACKS"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000f050"
+kind = "function"
+name = "CD object slot 8: whether a track is MCI_CDA_TRACK_AUDIO"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1001bd10"
+kind = "site"
+name = "g_FastProc normalise, the 3DNow! build: puts 1 for a square of 0, so nothing stays nothing"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1001fdd0"
+kind = "function"
+name = "g_FastProc normalise, the P6 build: puts 1 for a square of 0, so nothing stays nothing"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1003178c"
+kind = "datum"
+name = "vtable of the CD object"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x100096e1"
+kind = "site"
+name = "descriptor loader: the first switch on the type"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x100097ff"
+kind = "site"
+name = "descriptor loader: types 4, 5 and 7 share one case, a 0x20-byte resource of kind 3"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x10009909"
+kind = "site"
+name = "descriptor loader: the second switch on the type, for each binding"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x10009ab2"
+kind = "site"
+name = "descriptor loader: a type 4 binding's sound is built with flags 0"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x10009ae3"
+kind = "site"
+name = "descriptor loader: a type 5 binding's sound is built with flag 2, looping"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x10009b14"
+kind = "site"
+name = "descriptor loader: a type 7 binding's sound is built with 0x200, whose use is not read"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x10009b32"
+kind = "site"
+name = "descriptor loader: looks the bound name up in the resource's name map"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x10009b37"
+kind = "site"
+name = "descriptor loader: the sound stored under its name, a repeated name replacing the first"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x10009c1a"
+kind = "site"
+name = "descriptor loader: types 4, 5 and 7 appended to the sound list at +0x1c"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x1000a17c"
+kind = "table"
+name = "jump table: the descriptor loader's first switch, the object made for a type"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x1000a198"
+kind = "table"
+name = "jump table: the descriptor loader's second switch, how each binding of a type is built"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x1000a1b4"
+kind = "table"
+name = "jump table: the descriptor loader's third switch, the list a type is filed on"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x1000a520"
+kind = "function"
+name = "resource manager slot 6: the first descriptor on the sound list that binds the name answers"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x1000b6b0"
+kind = "function"
+name = "a resource's name map: operator[]"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x100119e0"
+kind = "function"
+name = "ISoundServer slot 6: when the front sound has stopped, pop it and start the next"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "services.dll"
+at = "0x10011ab0"
+kind = "function"
+name = "ISoundServer slot 4: queue a named sound; it starts at once when the queue is empty"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "services.dll"
+at = "0x10011bb0"
+kind = "function"
+name = "ISoundServer slot 2: play a named sound at once"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "services.dll"
+at = "0x10011bdd"
+kind = "site"
+name = "ISoundServer slot 2: tail-jumps to the resource's slot 3, its play"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x1003a498"
+kind = "datum"
+name = "vtable of the sound resource, kind 3"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x1003a4a4"
+kind = "datum"
+name = "ISoundServer vtable: 2 play now, 4 queue, 5 clear, 6 advance, 7/8 enable, 9 enabled"
+read = true
+doc = "docs/34-progression/evidence/objectives.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006f870"
+kind = "function"
+name = "the atmosphere's interfaces' QueryInterface, which all come to this one"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006f9c8"
+kind = "site"
+name = "atmosphere QueryInterface: id 3 is the sub-object at +0x130"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006fa71"
+kind = "table"
+name = "byte table: the atmosphere's QueryInterface, by interface id"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10070058"
+kind = "site"
+name = "CAtmosphere::SendMsg: tests the message id against 1, NEW_GAME_TAKT"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10070134"
+kind = "site"
+name = "CAtmosphere::SendMsg: GetTimeDiffInSec x 1000, so message 1's parameter is in milliseconds"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100701d2"
+kind = "site"
+name = "CAtmosphere::SendMsg: a second GetTimeDiffInSec x 1000 for message 1's parameter"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10070710"
+kind = "function"
+name = "atmosphere, interface 3 slot 6: night, while the main light's colour is no longer than 1.1"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100709b0"
+kind = "function"
+name = "atmosphere: the colour +0x84 of the first SUN body on its list"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100709f3"
+kind = "site"
+name = "atmosphere: no SUN body is up, so three zeros"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "Wizard.dll"
+at = "0x10002b20"
+kind = "function"
+name = "Wizard: a slot that does nothing"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "Wizard.dll"
+at = "0x10003883"
+kind = "site"
+name = "Wizard: writes the spin (0, 0, s) through IControl slot 4, the interface kept at +0x5c"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "Wizard.dll"
+at = "0x1000c190"
+kind = "datum"
+name = "Wizard: its vtable, 21 slots, none of which takes a heading or a point to look at"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100077c2"
+kind = "site"
+name = "network send fails: the once-only flag 0x10795164, then the game callback with 3"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100082ed"
+kind = "site"
+name = "AddObjectToGame: calls the game's callback with message 1, an object come into the world"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100087c4"
+kind = "site"
+name = "AddNewObjectToGame: calls the game's callback with message 1, an object come into the world"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000888e"
+kind = "site"
+name = "DeleteGameObject: ends in the object's slot 1"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100094c3"
+kind = "site"
+name = "calls the game's callback with message 1, an object come into the world; third of five sites"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000974a"
+kind = "site"
+name = "calls the game's callback with message 1, an object come into the world; fourth of five sites"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000986e"
+kind = "site"
+name = "network receive: DPSYS_SESSIONLOST, 0x31, from DirectPlay's system queue"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000a139"
+kind = "site"
+name = "calls the game's callback with message 1, an object come into the world; last of five sites"
+doc = "docs/34-progression/evidence/missions.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10013901"
+kind = "site"
+name = "network failure: the once-only flag 0x10795164 tested before the game callback with 3"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10013975"
+kind = "site"
+name = "network failure: the game callback with (0, 3), the flag 0x10795164 set"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10013a56"
+kind = "site"
+name = "the world's frame: from here steps its objects, then does the deletions queued meanwhile"
+doc = "docs/34-progression/evidence/objectives.md"
+read = true

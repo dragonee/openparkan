@@ -2,7 +2,7 @@
 //! building's console screens, signs and lamps on its control points, its chimney smoke, dock
 //! glows and its doors' sounds on their nodes, a deflector's sparks; a plant's fire; a unit's
 //! lamps, dust, jets and engine sounds — run as the hero's turret's load group is. See
-//! `docs/13-control.md`, "A building's load group" and "A unit's load groups".
+//! `docs/13-control/`, "A building's load group" and "A unit's load groups".
 
 use glam::Vec3;
 use parkan_formats::control::{

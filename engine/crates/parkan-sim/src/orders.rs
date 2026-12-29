@@ -1,5 +1,5 @@
 //! Orders a commander gives, and the wingman menu that gives them from first person.
-//! See `docs/31-packages.md`, "The commander's menus" and "The wingman menu from first
+//! See `docs/31-packages/`, "The commander's menus" and "The wingman menu from first
 //! person".
 
 use serde::{Deserialize, Serialize};
@@ -251,7 +251,7 @@ impl Default for VoicePick {
 }
 
 impl VoicePick {
-    /// STAND-IN: docs/31-packages.md#the-wingman-menu-from-first-person--read-and-measured
+    /// STAND-IN: docs/31-packages/evidence/orders.md#the-wingman-menu-from-first-person
     /// -- the game picks through the ambient variations' routine, a pair of 16-bit words started
     /// from the processor's clock (`iron3d.dll:0x1008e690`); here a 16-bit xorshift, 7, 9, 8 from
     /// 0xACE1.

@@ -1,5 +1,5 @@
-//! Rounds in flight and what they strike: `docs/29-weapons.md`, "The round's start"
-//! and "How a round ends", and `docs/26-damage.md`.
+//! Rounds in flight and what they strike: `docs/29-weapons/`, "The round's start"
+//! and "How a round ends", and `docs/26-damage/`.
 //!
 //! A frame moves every round and spends its range, then runs the collision pass
 //! once, then fires the range groups, then delivers the contacts
@@ -29,7 +29,7 @@ pub const SIGHT_FROM: f32 = 5.0;
 pub const SIGHT_TO: f32 = 1_000_000.0;
 pub const NEAREST_AIM: f32 = 100.0;
 
-/// A guided round's class-17 seeker (docs/29-weapons.md, "Guided rounds differ in how
+/// A guided round's class-17 seeker (docs/29-weapons/, "Guided rounds differ in how
 /// hard they steer").
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Seeker {
@@ -588,7 +588,7 @@ pub enum Event {
     Gone { round: Round },
     /// A round's flight is over, `round.position` where it stopped: `end` names the block
     /// entry whose group runs. None of the three deletes it at once: it stays its controller's
-    /// `+92` ms (docs/29-weapons.md, "A beam outlives its round").
+    /// `+92` ms (docs/29-weapons/, "A beam outlives its round").
     Ended { round: Round, end: RoundEnd },
     /// A round a blast took in the air has flown its `+92` ms since and is deleted where it is,
     /// with every effect on it (`Control.dll:0x1000d080`–`0x1000d0af`), no block entry having run.
@@ -608,7 +608,7 @@ pub enum Event {
     Burnt { target: usize },
 }
 
-/// How a round's flight ended: the block entry whose group runs (`docs/29-weapons.md`, "How
+/// How a round's flight ended: the block entry whose group runs (`docs/29-weapons/`, "How
 /// a round ends").
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum RoundEnd {
@@ -666,7 +666,7 @@ pub struct Combat {
 /// part), the part's node 0 is destroyed, so its own walk takes every node below it. A turret
 /// shot off takes its guns and its radar with it.
 ///
-/// STAND-IN: docs/26-damage.md#what-a-damaged-node-a-destroyed-part-and-a-dead-unit-draw--read-and-measured
+/// STAND-IN: docs/26-damage/evidence/wrecks.md#what-a-damaged-node-a-destroyed-part-and-a-dead-unit-draw
 /// -- in the game the socket stands for the part's node 0 and its knocked-off flight carries
 /// the part's nodes; the engine keeps a life per part, so the part's node 0 is destroyed where
 /// it stands and its nodes explode and go there, not in the air.
@@ -688,7 +688,7 @@ fn follow_socket(target: &mut Target, p: usize, rose: &[Vec<usize>]) {
 /// the two monster chassis die when a leg segment goes, and node 0 is then taken with it
 /// (docs/26, "What the loader takes from the mesh").
 ///
-/// STAND-IN: docs/26-damage.md#what-a-damaged-node-a-destroyed-part-and-a-dead-unit-draw--read-and-measured
+/// STAND-IN: docs/26-damage/evidence/wrecks.md#what-a-damaged-node-a-destroyed-part-and-a-dead-unit-draw
 /// -- a unit's life system holds the nodes of all its models under one root; the engine
 /// keeps a life per part, so a dead unit's other parts' roots are destroyed with it, and a
 /// part's root has no parent to be knocked off from.

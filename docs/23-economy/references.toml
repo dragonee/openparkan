@@ -1,0 +1,2097 @@
+# Every address of the game's code that docs/23-economy/ cites.  Format: analysis/README.md.
+
+[[entry]]
+module = "ai.dll"
+at = "0x10001000"
+kind = "function"
+name = "SuperAI constructor: vtable 0x100341b8, clan brain embedded at +0x7c"
+doc = "docs/23-economy/"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000178f"
+kind = "site"
+name = "SuperAI takt: calls the distributor's tick first"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100017d0"
+kind = "site"
+name = "SuperAI takt: runs on only while its started word is non-zero"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10001af9"
+kind = "site"
+name = "SuperAI slot 5: calls the distributor's tick before the clan's Init"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10001fc0"
+kind = "function"
+name = "SuperAI slot 11: return [self + 0x438], the distributor"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10003e40"
+kind = "function"
+name = "the clan's takt: check of one of its units; one destroyed, deleted or captured gives its mind back"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10003ea3"
+kind = "site"
+name = "letting a problem's unit go: a building's negative id is passed over, no order given"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10005010"
+kind = "function"
+name = "retires a problem's record: its code and both parameters zeroed"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10005230"
+kind = "site"
+name = "clan's takt, ACTION_NOTHING_DOING: true when the unit's order list is empty or headed by order 1, 18 or 19"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10005910"
+kind = "function"
+name = "head of the clan's takt: checks the SuperAI's units, then sweeps the mind list"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100059e3"
+kind = "site"
+name = "the drain at the takt's head ends in the sweep of the mind list, 0x10006580"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10006340"
+kind = "function"
+name = "clan brain setup: CreateDistributor, result kept at +0x3bc"
+doc = "docs/23-economy/"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000637d"
+kind = "site"
+name = "clan brain setup: the call of CreateDistributor, its result kept at +0x3bc"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10006530"
+kind = "function"
+name = "frees the mind entry that holds a given id"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10006580"
+kind = "function"
+name = "sweep of the mind list: an entry that names no object, a reservation's 0 among them, is written -1"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10006e40"
+kind = "function"
+name = "element accessor of the SuperAI's mind list"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10008692"
+kind = "site"
+name = "script function 15, a build by name with no candidate design: no order given, result 0"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000f710"
+kind = "function"
+name = "CreateSuperAI: 0x8b0 bytes, constructed at 0x10001000"
+doc = "docs/23-economy/"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100341b8"
+kind = "datum"
+name = "SuperAI vtable"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10001468"
+kind = "site"
+name = "agent message 6 with 0x80000020: the attach of a part"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10014b90"
+kind = "function"
+name = "part loop, ArealMap's copy: \"Trying to add Sub Item\", message 6 with 0x80000020 (0x10014cab), recurse with the id read back"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10014fd0"
+kind = "function"
+name = "CreateObjectFromScheme, the export"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1001523c"
+kind = "site"
+name = "CreateObjectFromScheme: calls its worker"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x100152a9"
+kind = "site"
+name = "CreateObjectFromScheme worker: a non-building with flag 8 takes the clan's first free mind entry"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x100152f6"
+kind = "site"
+name = "CreateObjectFromScheme worker with no mind free: 'No free Mind...', on to the return of 0"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1001552a"
+kind = "site"
+name = "CreateObjectFromScheme worker: class 3 or 4 by the Type's top bit"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10015590"
+kind = "site"
+name = "CreateObjectFromScheme worker: the return of 0, no object made"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x100155b7"
+kind = "site"
+name = "CreateObjectFromScheme worker: a building's sphere against the buildings already standing"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1001573b"
+kind = "site"
+name = "CreateObjectFromScheme worker: 'Chassis created', then the loop over the root's children"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x100158d6"
+kind = "site"
+name = "CreateObjectFromScheme worker: each child of the root through the part loop; a building only passes the sphere test first"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10015f0e"
+kind = "site"
+name = "CreateObjectFromScheme worker: the new object's id written into its mind entry, 'Attached to Brain'"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1002b19f"
+kind = "site"
+name = "MLogicIDMap constructor: the first of the two id counters (+0x34) zeroed"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1002b1a2"
+kind = "site"
+name = "MLogicIDMap constructor: the second id counter (+0x38) zeroed"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1002b305"
+kind = "site"
+name = "MLogicIDMap add: the counter at +0x34 bumped before its value is used, so ids start at 1"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1002b3e9"
+kind = "site"
+name = "MLogicIDMap add: the counter at +0x38 bumped before its value is used, so ids start at 1"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10003995"
+kind = "site"
+name = "MBehaviour ctor: timer words (64 ms units) +0x934 1,1; +0x93c 7,7; +0x944 0x1f,0x2e; +0x94c 7,7; +0x954 15,31; +0x95c 15,15"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10003a3c"
+kind = "site"
+name = "MBehaviour defaults: FreeConstructionTime 5, FreeResearchTime 2"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10003c60"
+kind = "site"
+name = "MBehaviour constructor: property 0x208, bMirror (+0xa64), cleared"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004280"
+kind = "function"
+name = "MBehaviour::MakeNewOrder (slot 28): first by the running task: 18 lets only 18 in, 24 begun nothing, 20 has the order appended; then per insert mode, the task stack insert; a failed insert or start returns 0 ('Incorrect Order parameter')"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004343"
+kind = "site"
+name = "MakeNewOrder: the init bit not set yet only logs 'Order before init'"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100044ab"
+kind = "site"
+name = "MakeNewOrder: while order 18 heads the list, every other order is refused"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004637"
+kind = "site"
+name = "MakeNewOrder, to the start: the task inserted at the front and started"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100046ec"
+kind = "site"
+name = "MakeNewOrder, replace: the stack cleared, the task inserted and started"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004a90"
+kind = "function"
+name = "MBehaviour slot 3 AddOrder: returns MakeNewOrder's result (slot 28)"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004db5"
+kind = "site"
+name = "behaviour tick: the task stack's takt for a head task of type 24"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10005024"
+kind = "site"
+name = "behaviour takt: tests its own randomised timer"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10005089"
+kind = "site"
+name = "behaviour takt: any Type with the top bit goes to a building's takt"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10005148"
+kind = "site"
+name = "unit takt: the timer +0x938 tested; the task stack's takt runs only when it has run out"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000526d"
+kind = "site"
+name = "unit takt: a call of the task stack's takt"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10005300"
+kind = "site"
+name = "unit takt: a call of the walker's takt"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100054d4"
+kind = "site"
+name = "building takt: timer +0x930 runs out every 64-127 ms, each time drawing rand()"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100054fd"
+kind = "site"
+name = "building takt: the call of the task stack's takt"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10005516"
+kind = "site"
+name = "building takt: a mine whose stack is headed by a 0 or a stop is given its default order 10, replacing"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10005560"
+kind = "function"
+name = "MBehaviour slot 0xb4: pops the order and reports 'Order Done'; an order whose +8 is 2 is filed at +0xa24 to be given again"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10005a83"
+kind = "site"
+name = "MBehaviour::SendMsg: message 7 goes to slot 64"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100060ad"
+kind = "site"
+name = "distributor registration only when Type bit 31 is set: buildings only"
+doc = "docs/23-economy/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100060dc"
+kind = "site"
+name = "a building behaviour adds itself to its clan's distributor"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10006250"
+kind = "function"
+name = "MBehaviour slot 64, the mode message: argument 2 sets bMirror; 0 and 1 clear it and reload the SuperAI"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10008f71"
+kind = "site"
+name = "a building behaviour removes itself from its clan's distributor"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10009e70"
+kind = "site"
+name = "SetState of the network synchroniser: bMirror set"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000a490"
+kind = "function"
+name = "MBehaviour variable by id: 0x1001 OnBoard, 0x1002 KPD x OffBoard, 0x1004/5 power in/out"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000aa2c"
+kind = "table"
+name = "table entry of the MBehaviour variable getter for property 0x208, bMirror (+0xa64)"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000b470"
+kind = "function"
+name = "MBehaviour property set by kind, self = +4: 7 FreeBotNum +0x9ec, 8 FreeTechnoNum +0x9f4, 9 FreeConstructionTime +0x9f0, 10 FreeResearchTime +0x9f8"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000b5b0"
+kind = "function"
+name = "MBehaviour property get by kind, self = +4; mirrors the setter"
+doc = "docs/23-economy/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000ce6b"
+kind = "site"
+name = "one of the calls by which a building's behaviour removes itself from its clan's distributor, slot 8"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000cee0"
+kind = "function"
+name = "MBehaviour size class from a name letter: building l2 m3 b4 e5"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10015540"
+kind = "function"
+name = "take ore: min(amount, held) out of an ore property, returned"
+read = true
+doc = "docs/23-economy/evidence/mission-03.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100155f0"
+kind = "function"
+name = "move ore between two holders: min(amount, the giver's held, the taker's room)"
+read = true
+doc = "docs/23-economy/evidence/mission-03.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10016250"
+kind = "function"
+name = "behaviour constants' constructor: Mine_OrePerSecond 50, Storage_MaxOre 4000, ..."
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10016480"
+kind = "function"
+name = "binds the 70 behaviour constants by name through LinkVar"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100178c0"
+kind = "function"
+name = "task stack insert: to the end starts the task only if it is alone; start or replace start it at once; returns StartTask's result"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10017926"
+kind = "site"
+name = "task stack insert: insert modes 2 to 4 start the task at once"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100186b0"
+kind = "function"
+name = "binds a building's components into lists by class; class 26 is the KPD list"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001874c"
+kind = "site"
+name = "a building's behaviour binds its class-26 components into the list KPD totals"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10018b0e"
+kind = "site"
+name = "building place tick: dt, the time since the last tick, in seconds"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10019372"
+kind = "site"
+name = "docked unit reload: battery fill += 0.1 x dt"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10019482"
+kind = "site"
+name = "building place tick: a mine's loading place (0x8) and its transports and builders, 'Mined ['"
+read = true
+doc = "docs/23-economy/"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10019493"
+kind = "site"
+name = "place tick: n, every object standing in the place, counted as an occupant or not"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100194d5"
+kind = "site"
+name = "place tick, a mine's loading place: is the occupant a transport or builder of the clan, property 0x208 at 0"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10019580"
+kind = "site"
+name = "place tick, 'Mined': the mine gives ore to the unit in its loading place"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10019588"
+kind = "site"
+name = "place tick, mine: the share dt / n, n the objects standing in the place"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100195b8"
+kind = "site"
+name = "building place tick: a storage's unloading place (0x10), 'Stored ['"
+read = true
+doc = "docs/23-economy/"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10019611"
+kind = "site"
+name = "place tick, a storage's unloading place: is the occupant a transport or builder of the clan, 0x208 at 0"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100196cd"
+kind = "site"
+name = "place tick, 'Stored': a transport gives ore to the storage"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100196d4"
+kind = "site"
+name = "place tick, storage and transport: the share dt / n"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001973e"
+kind = "site"
+name = "place tick, 'Stored ???': the storage gives ore to a builder"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10019746"
+kind = "site"
+name = "place tick, storage and builder: the share dt / n"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10019880"
+kind = "function"
+name = "SetPowerUsage: writes property 0x500 on every control component"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100198e0"
+kind = "function"
+name = "KPD: sums property 0xe00, efficiency, over the class-26 component list"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10019da0"
+kind = "function"
+name = "CreateDistributor: the clan's ore and power distributor, created by ai.dll"
+doc = "docs/23-economy/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10019e1b"
+kind = "site"
+name = "distributor: its timer set to 3 x 64 ms and a random 0 to 63"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10019e80"
+kind = "function"
+name = "the clan's ore and power distribution step, two-tier fill"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001a1af"
+kind = "site"
+name = "distribution step: a consumer's ore want is its property maximum less what it holds"
+read = true
+doc = "docs/23-economy/evidence/mission-03.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001a26b"
+kind = "site"
+name = "distribution step: a consumer wanting under 0.01 ore is set to its maximum, from no holder"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001a7cb"
+kind = "site"
+name = "distribution step: a consumer's power top-up, want x (p x A + (1 - p) x B)"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001a881"
+kind = "site"
+name = "distribution step: a consumer's ore top-up, want x (p x A + (1 - p) x B)"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001a8c6"
+kind = "site"
+name = "distribution step: a mine or storage offers min(held, dt x id 0x1002)"
+read = true
+doc = "docs/23-economy/evidence/ore.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001a918"
+kind = "site"
+name = "distribution step: a holder's held ore lowered by what it gave"
+read = true
+doc = "docs/23-economy/evidence/mission-03.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001a9a0"
+kind = "function"
+name = "distributor slot 3: set priority and lock, clamped; never called"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001aac0"
+kind = "function"
+name = "distributor slot 4: add a building at 1/(n+1)"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001abf0"
+kind = "function"
+name = "distributor slot 8: remove a building"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001ac40"
+kind = "function"
+name = "distributor slot 9: return self + 0x30, the totals block"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001ac50"
+kind = "function"
+name = "distributor slot 10: every priority to 1/n, unlocked; never called"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001ac90"
+kind = "function"
+name = "distributor: rescale unlocked priorities so all sum to 1"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001adb0"
+kind = "function"
+name = "distributor slot 11: the tick, dt from a millisecond clock; runs every 3 x 64 ms + rand 0..63"
+doc = "docs/23-economy/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001add4"
+kind = "site"
+name = "distributor tick, clock 0: stamps the clock, starts the timer, zeroes the totals"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001add7"
+kind = "site"
+name = "distributor tick: restarts its randomised timer"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001adf4"
+kind = "site"
+name = "distributor tick: tests its randomised timer"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001adfd"
+kind = "site"
+name = "distributor tick: the step is now less the stamp, held to nothing"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001ae70"
+kind = "function"
+name = "distributor QueryInterface: 0 and 0x304"
+doc = "docs/23-economy/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001d459"
+kind = "site"
+name = "CreateObjectFromScheme: a scheme whose Type has the top bit, a building, claims no mind"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001d46a"
+kind = "site"
+name = "CreateObjectFromScheme: a mind is claimed only with create flag 8"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001d4a6"
+kind = "site"
+name = "CreateObjectFromScheme with no mind free: 'No free Mind... CreateObjectFromScheme failed', no bot made"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001d6da"
+kind = "site"
+name = "CreateObjectFromScheme, Behavior's copy: class 3 or 4 by the Type's top bit"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001d767"
+kind = "site"
+name = "CreateObjectFromScheme, Behavior's copy: a building's sphere against those standing"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001da86"
+kind = "site"
+name = "CreateObjectFromScheme: each child of the root (0x78 bytes) through the part loop, a building's as a robot's"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001dab1"
+kind = "site"
+name = "CreateObjectFromScheme: the behaviour's parameters set"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001df80"
+kind = "site"
+name = "CreateObjectFromScheme: the new object handed to World3D.dll's AddObjectToGame"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001e02c"
+kind = "site"
+name = "CreateObjectFromScheme: order 18 given to the start of the queue (push 2)"
+read = true
+doc = "docs/23-economy/evidence/mission-03.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001e05b"
+kind = "site"
+name = "CreateObjectFromScheme: a building made in build mode is given order 18, to the start"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001e0e0"
+kind = "site"
+name = "CreateObjectFromScheme: the new bot's id written into its mind entry, 'Attached to Brain'"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10022e20"
+kind = "function"
+name = "binds a behaviour profile's variables: Type, CanMove, ... Use_Ore"
+doc = "docs/23-economy/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10029286"
+kind = "site"
+name = "M_Task_Build::CreateBuilding: a built building is made through CreateObjectFromScheme"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10029910"
+kind = "function"
+name = "M_Task_Construct abort: the build's mind reservation dropped"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10029966"
+kind = "site"
+name = "construction abort: the search for the clan's first reserved mind entry"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10029983"
+kind = "site"
+name = "construction abort: that entry written -1, free"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10029ba0"
+kind = "function"
+name = "construction start: time budget 5 s; free bot 0 ore, 1 power, time by factory x chassis size"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10029c30"
+kind = "site"
+name = "Task_Construct start: no free mind -> log and return 0"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10029e0f"
+kind = "site"
+name = "construction start: the size taken from a chassis's third letter, a building's fourth"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10029eef"
+kind = "site"
+name = "construction start: a size letter that is none of the known ones refuses the build"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10029f03"
+kind = "site"
+name = "construction start: free bot while FreeBotNum (+0x9ec) > 0"
+doc = "docs/23-economy/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10029f13"
+kind = "site"
+name = "construction start, the free bot's branch: 'Begin to constructing free bot', no ore and 1 power"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002a000"
+kind = "site"
+name = "free bot's time budget by factory size and chassis size, 20 s for anything else"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002a0bb"
+kind = "site"
+name = "construction start, free bot: a free mind entry taken and marked reserved, 0"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002a2a7"
+kind = "site"
+name = "construction start: NewfOreCost = fOreCost / KPD"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002a308"
+kind = "site"
+name = "construction start: SetPowerUsage(Use_Power)"
+read = true
+doc = "docs/23-economy/evidence/mission-03.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002a348"
+kind = "site"
+name = "construction start, paid bot: a free mind entry taken and marked reserved, 0"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002a385"
+kind = "site"
+name = "construction start: a paid bot refused 'due to technology'"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002a4f0"
+kind = "function"
+name = "M_Task_Construct::OnBehaviourTakt"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002a604"
+kind = "site"
+name = "construction takt: the factory's ore property set to 0 held, the request as its maximum"
+read = true
+doc = "docs/23-economy/evidence/mission-03.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002a722"
+kind = "site"
+name = "construction takt: SetPowerUsage(0) once the power is collected"
+read = true
+doc = "docs/23-economy/evidence/mission-03.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002a7c7"
+kind = "site"
+name = "construction complete: the search for the clan's first reserved mind entry, whichever build made it"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002a7f9"
+kind = "site"
+name = "construction complete: the factory's FreeBotNum (+0x9ec) decremented if above zero"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002a9f4"
+kind = "site"
+name = "factory: the built bot's create flag 8, which has it claim a mind"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002cd10"
+kind = "function"
+name = "M_Task_Mine::SetTarget: ToMine = the amounts of every lode within 250 across the ground, each marked found; refused at 0"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002cef0"
+kind = "function"
+name = "M_Task_Mine slot 6, start: progress 0, clock stamped, SetPowerUsage(Use_Power)"
+read = true
+doc = "docs/23-economy/evidence/mission-03.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002cf49"
+kind = "site"
+name = "mine start: SetPowerUsage(Use_Power)"
+read = true
+doc = "docs/23-economy/evidence/mission-03.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002cf60"
+kind = "function"
+name = "mine task tick: fMinedOre += dt x Mine_OrePerSecond x KPD; BAD KPD below 0.1"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002cf68"
+kind = "site"
+name = "mine takt: ToMine at or below zero ends the task at once, nothing written"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002cff6"
+kind = "site"
+name = "mine takt, BAD KPD: running total (+0x5c) and progress (+0x4c) zeroed"
+read = true
+doc = "docs/23-economy/evidence/mission-03.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002d010"
+kind = "site"
+name = "mine takt, BAD KPD: the held ore (0x2000100) set to the zeroed total"
+read = true
+doc = "docs/23-economy/evidence/mission-03.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002d06c"
+kind = "site"
+name = "mine takt: dt x 0.001 x Mine_OrePerSecond (+0x74) x KPD"
+read = true
+doc = "docs/23-economy/evidence/power.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002d09e"
+kind = "site"
+name = "mine takt: the dig capped so that the running total does not pass the ore property's maximum"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002d0bd"
+kind = "site"
+name = "mine takt: ToMine less the total, as they stood before the dig, set against the dig"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002d0df"
+kind = "site"
+name = "mine takt: the same dig taken off ToMine"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002d0f9"
+kind = "site"
+name = "mine takt: the running total written over the mine's held ore (slot 18)"
+read = true
+doc = "docs/23-economy/evidence/mission-03.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002d142"
+kind = "site"
+name = "mine takt, 'All Ore mined...': total, held ore and ToMine written, progress 1, power off, task over"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002d17e"
+kind = "site"
+name = "mine takt, all ore mined: SetPowerUsage(0)"
+read = true
+doc = "docs/23-economy/evidence/mission-03.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002f942"
+kind = "site"
+name = "research start: fTimeCost = FreeResearchTime (+0x9f8)"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1003200e"
+kind = "site"
+name = "transport takt: the time since its last takt (+0x50), at 100 ore a second"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10032144"
+kind = "site"
+name = "transport loading: the mine's held ore lowered by the load"
+read = true
+doc = "docs/23-economy/evidence/mission-03.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100324e9"
+kind = "site"
+name = "transport takt, bound for the mine: is the walker idle and the unit on the loading vertex"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1003252c"
+kind = "site"
+name = "transport takt: arrived at the mine, state 2 set and nothing more done"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10032613"
+kind = "site"
+name = "transport takt, bound for the storage: is the walker idle and the unit on the unloading vertex"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1003264e"
+kind = "site"
+name = "transport takt: arrived at the storage, state 4 set and nothing more done"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10034930"
+kind = "function"
+name = "MTaskStack::StartTask: a start that fails logs 'Cannot StartTask', reports, and removes the order"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10034a30"
+kind = "function"
+name = "MTaskStack takt: a finished task is removed and the next started; failing starts fall through to the next"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10034a56"
+kind = "site"
+name = "MTaskStack takt: only the head task's takt, slot 7, is run"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10034a6d"
+kind = "site"
+name = "MTaskStack takt: the takt's time kept in the task's +0x50"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10034ae4"
+kind = "site"
+name = "MTaskStack takt: a task whose takt answered 0 is dropped"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10034b0f"
+kind = "site"
+name = "MTaskStack takt: the next task started after one is dropped"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1003a60f"
+kind = "site"
+name = "trajectory builder: a walker's leg cut only every 7,777 m"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1003b12b"
+kind = "site"
+name = "trajectory builder: a walker's point is due no less than 0.2 s after the one before"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1004c569"
+kind = "site"
+name = "randomised timer: draws rand() as it restarts itself"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1004ce3c"
+kind = "function"
+name = "rand(): state x 214013 + 2531011, bits 16 to 30"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10059220"
+kind = "datum"
+name = "MBehaviour +4 interface vtable; slot 2 set property, slot 3 get"
+doc = "docs/23-economy/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10059250"
+kind = "datum"
+name = "MBehaviour vtable; slot 26 gets a variable by id"
+doc = "docs/23-economy/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10059794"
+kind = "datum"
+name = "resource distributor vtable, 13 slots; the 0x304 interface at +4"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10059b24"
+kind = "datum"
+name = "M_Task_Construct vtable: slot 0 type 12, 2 abort, 3 order, 6 start, 7 takt"
+doc = "docs/23-economy/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1005e0d8"
+kind = "datum"
+name = "string: 'SuperAI have no free brains of clan %d (Switch from Mirror to Behaviour)'"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10063c1c"
+kind = "datum"
+name = "rand()'s state, 1 at the start, written by rand() alone"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000bcf0"
+kind = "function"
+name = "controller tick (slot 22); power tick every 250 +/- 31 ms"
+doc = "docs/23-economy/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000dc20"
+kind = "function"
+name = "static initialiser: the controller tick's jitter words 0x10043228 seeded from ngiGetClocks (one of 39 such stubs)"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000dc34"
+kind = "site"
+name = "jitter's static initialiser: asks Ngi32.dll's ordinal 52, ngiGetClocks, for the seed"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000dc40"
+kind = "function"
+name = "control system node query: 1 life fraction, 2 .ndp flags & 0x70, 3 max life"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10021860"
+kind = "function"
+name = "default component draw: power x dt while on and intact"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10021890"
+kind = "function"
+name = "component slot 6: set level (+0x4c) while on and not destroyed"
+doc = "docs/23-economy/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100218ee"
+kind = "site"
+name = "component constructor: the level or charge +0x4c starts at 1"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10022077"
+kind = "site"
+name = "a saved game's stream loads a component's +0x4c"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100229a0"
+kind = "function"
+name = "battery flow: min(output x charge x condition x dt, capacity x charge x condition)"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100229f4"
+kind = "site"
+name = "battery slot 5: a capacity of 0 or less skips the store's cap"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10022a4f"
+kind = "site"
+name = "battery slot 5: gives output x charge x condition x dt, with no cap"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10022a60"
+kind = "function"
+name = "battery slot 6: drain charge by the share of output used"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10022a80"
+kind = "site"
+name = "battery slot 6: a capacity below 0 skips the drain"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10022ab0"
+kind = "site"
+name = "battery slot 6: level x given / (capacity x condition) comes off the charge"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10022b20"
+kind = "function"
+name = "repair draw: power x dt + value1 x min(value0 x cond x dt, needed)"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10025700"
+kind = "function"
+name = "fight shield draw: power x dt + value2 x min(value1 x cond x dt, value0 x 6 - sectors)"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100264b0"
+kind = "function"
+name = "detect shield draw: power x dt, + value4 x dt in mode 0x1000"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100265c0"
+kind = "function"
+name = "engine draw: power x speed / top speed (triple 3) x [+0x154] x dt"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029a40"
+kind = "function"
+name = "gun draw: power x dt plus capacitor deficit to value 1"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002b410"
+kind = "function"
+name = "IControl object get: 1 battery fill (1 if any capacity < 0), 2 battery capacity, ..."
+doc = "docs/23-economy/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002b42b"
+kind = "site"
+name = "IControl object get, id 1: the battery fill, capacity x charge summed over capacity summed"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002b46f"
+kind = "site"
+name = "IControl object get, id 1: the fill answers 1 at the first capacity below 0"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002b4e9"
+kind = "site"
+name = "IControl object get, id 2: the battery capacity, summed"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002ba30"
+kind = "function"
+name = "IControl object set: 1 every battery's charge, 7 mean shield fill, 0x11 level ratio to the fight shield and class-2 guns"
+doc = "docs/23-economy/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002bae6"
+kind = "site"
+name = "IControl object set, id 1: writes the new fill into every battery's charge"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002bb0e"
+kind = "site"
+name = "IControl object set, id 1: a battery whose capacity is 0 or less is passed over"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002bb40"
+kind = "function"
+name = "IControl component property get: 0xe00 by class (26: 0x300; 10: mean of 3; 21: mean of 6)"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002c2b0"
+kind = "function"
+name = "IControl component property set: 0x500 writes a class-26 component's +0xa4"
+doc = "docs/23-economy/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002d340"
+kind = "function"
+name = "controller power tick: flows by slot 5, supply cascaded over channels 3, 0, 2|5, 4, 1"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002d3a0"
+kind = "site"
+name = "controller power tick: a component's flow is summed into its channel"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002d3c1"
+kind = "site"
+name = "controller power tick: the channel groups served in turn, by mask"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002dca0"
+kind = "function"
+name = "serve one channel group: level = min(1, left / demand) via slot 6; returns what is left"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002dcd7"
+kind = "site"
+name = "serve one channel group: one that wants nothing is passed over, its levels not written"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002e540"
+kind = "function"
+name = "class-26 flow: -(power + usage) x dt"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10032280"
+kind = "function"
+name = "LoadControlSystem: kind 9 (BULL) small class, else the 0x670 class with the power tick"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10032d7a"
+kind = "function"
+name = "import thunk of Ngi32.dll's ordinal 52, ngiGetClocks"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003ccc8"
+kind = "datum"
+name = "power channel by component class"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003cdbc"
+kind = "datum"
+name = "the channel masks the power tick serves in turn: 8, 1, 4 and 32, 16, 2"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003ce38"
+kind = "datum"
+name = "class-26 component vtable (object 0xa8 bytes)"
+doc = "docs/23-economy/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003e324"
+kind = "datum"
+name = "_initterm table: the entry of the jitter's seeder"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1004322a"
+kind = "datum"
+name = "second word of the machine tick's jitter generator"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10032d30"
+kind = "function"
+name = "building record setup (vtable 0x100e5c4c slot 3): a mine gets ORDER_BUILDING_MINE, the player's plant a factory record, its institute a research record"
+read = true
+doc = "docs/23-economy/evidence/mission-03.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10032de3"
+kind = "site"
+name = "building record setup: insert mode 3 (replace) for a mine's order"
+read = true
+doc = "docs/23-economy/evidence/mission-03.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10032e42"
+kind = "site"
+name = "building record setup: order 10 with 0x2000100 in the packet"
+read = true
+doc = "docs/23-economy/evidence/mission-03.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100391d9"
+kind = "site"
+name = "clan record +0x50 <- CreateSuperAI's result"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100392d0"
+kind = "function"
+name = "clan record: starts its SuperAI, slot 5, with the word it is handed"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10039330"
+kind = "function"
+name = "clan mind list: count of free entries (-1)"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004ddc9"
+kind = "site"
+name = "the mission's prebuild object read"
+read = true
+doc = "docs/23-economy/evidence/mission-03.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004ded7"
+kind = "site"
+name = "prebuild: the five recent-project slots shift down (four moves)"
+read = true
+doc = "docs/23-economy/evidence/mission-03.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004df52"
+kind = "site"
+name = "prebuild: the units/units/prebld/ path joined to the value"
+read = true
+doc = "docs/23-economy/evidence/mission-03.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004df74"
+kind = "site"
+name = "prebuild: the design loaded into recent-project slot 0"
+read = true
+doc = "docs/23-economy/evidence/mission-03.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10056c10"
+kind = "function"
+name = "load a design file into a recent-project slot"
+read = true
+doc = "docs/23-economy/evidence/mission-03.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ed78"
+kind = "site"
+name = "game frame: the SuperAIs are not called in state 5, the briefing"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005edc9"
+kind = "site"
+name = "game frame: calls each clan's SuperAI takt"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ee43"
+kind = "site"
+name = "the player clan's free minds counted; with none, VOICE_NO_CPU is played"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100603de"
+kind = "site"
+name = "game message 1: a new building's record made, through 0x1007d960"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006d290"
+kind = "function"
+name = "the Ore/Energy panel's constructor: labels are string ids 5092, 5093"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006d510"
+kind = "function"
+name = "the Ore/Energy panel's draw: itoa + '%', flashes a zero value"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006d8f0"
+kind = "function"
+name = "the Ore/Energy panel's update: ore/4500, net power over every clan's power"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006da2f"
+kind = "site"
+name = "resource rows: a step only once more than 0.05 s has passed"
+read = true
+doc = "docs/23-economy/evidence/ore.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100774c7"
+kind = "site"
+name = "unit creation: create flag 8 set unless the game is the auto-demo (+0xe5)"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007d960"
+kind = "function"
+name = "makes the record of a building added to the game, and runs its setup"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10087181"
+kind = "site"
+name = "factory panel: the build order given, replacing the factory's queue"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a2750"
+kind = "site"
+name = "mission load: runs every clan's SuperAI slot 5 once the objects are placed"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a3156"
+kind = "site"
+name = "save loader: each mind entry restored as saved"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a3f9a"
+kind = "site"
+name = "mission placement: a kind-1 object goes into the units' list"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a3fbe"
+kind = "site"
+name = "mission placement, kind 0: a building is filed in the building list"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a411d"
+kind = "site"
+name = "mission placement: makes each building of its list"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a458c"
+kind = "site"
+name = "mission placement: each unit of the list made through 0x10077480"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a47e4"
+kind = "table"
+name = "jump table of the mission placer by a record's kind"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e50a4"
+kind = "datum"
+name = "float 0.05, the resource rows' step; also: 0.05, the placement model's turn step"
+read = true
+doc = "docs/23-economy/evidence/ore.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e5c4c"
+kind = "datum"
+name = "vtable of iron3d.dll's building record"
+read = true
+doc = "docs/23-economy/evidence/mission-03.md"
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100045b0"
+kind = "function"
+name = "ngiGetClocks (ordinal 52): rdtsc when the feature word has 0x20000, else QueryPerformanceCounter"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10015ac8"
+kind = "site"
+name = "CPU features: is the processor type 586, for feature bit 0x20000"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10015acf"
+kind = "site"
+name = "CPU features: 0x20000 when GetSystemInfo reports processor type 586"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10055ea0"
+kind = "site"
+name = "CBuilding constructor: asks the agent for its IGameObject, 'Could not obtain IGameObject'"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10057b55"
+kind = "site"
+name = "CBuilding slot 13: every interface-6 message goes on to its agent, +0x30"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10057c4e"
+kind = "site"
+name = "CBuilding inner QueryInterface: interface 6 is the building itself"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009b59c"
+kind = "datum"
+name = "CBuilding vtable at +0, the interface 6 its inner QI answers (0x10057c4e): slot 0 QI 0x10057d50, slot 13 0x10057b30"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10007bf2"
+kind = "site"
+name = "object load: answers with the new object's interface 6"
+doc = "docs/23-economy/evidence/power.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100082ea"
+kind = "site"
+name = "AddObjectToGame's last act: the game message 1 with the new object's id"
+doc = "docs/23-economy/evidence/mission-03.md"
+read = true

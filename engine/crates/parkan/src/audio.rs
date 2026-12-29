@@ -82,7 +82,7 @@ const ROLLOFF: f32 = 1.0;
 /// listener's own place, is in the middle, and one behind pans as its mirror image in front
 /// does and is no quieter for it.
 ///
-/// STAND-IN: docs/11-effects.md#how-a-sound-is-heard--read-and-measured -- the curve between
+/// STAND-IN: docs/11-effects/evidence/sounds.md#how-a-sound-is-heard -- the curve between
 /// the middle and either side is Microsoft's own mixer's, which is not one of the game's
 /// files: the sine of the bearing is taken, the one curve that meets both documented ends.
 /// And the Doppler shift is not played: the game hands both the listener's and each sound's
@@ -144,7 +144,7 @@ impl Audio {
 
     /// The sounds and the music at the volumes set in the menus.
     ///
-    /// STAND-IN: docs/34-progression.md#music-the-cds-tracks--read-and-measured -- how the
+    /// STAND-IN: docs/34-progression/evidence/sound.md#music-the-cds-tracks -- how the
     /// system's mixer turns the share the game hands it into loudness is not read: a volume is
     /// taken as the share of the wave's height that is heard, half of it 6 dB down.
     pub fn set_volumes(&mut self, settings: &parkan_world::shell::Settings) {

@@ -10,7 +10,7 @@ use winit::event::{MouseButton, MouseScrollDelta};
 use winit::keyboard::KeyCode;
 
 /// Every key of the table that a keyboard has, but Esc and F11, which are the engine's own
-/// (docs/14-controls.md, "The keys the engine has").
+/// (docs/14-controls/, "The keys the engine has").
 const KEYS: &[(KeyCode, &str)] = {
     use KeyCode as K;
     &[

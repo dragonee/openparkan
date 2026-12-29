@@ -81,7 +81,7 @@ fn vs_main(v: VertexIn) -> VertexOut {
 }
 
 // Drawn into the frame read without sRGB decoding, so a sprite blends in display space, as
-// the game's device blends the values its surface holds (docs/11-effects.md, "Bolts, streams
+// the game's device blends the values its surface holds (docs/11-effects/, "Bolts, streams
 // and fades"): the texture and the fog colour are encoded back, and the files' colours used as
 // they are.
 @fragment

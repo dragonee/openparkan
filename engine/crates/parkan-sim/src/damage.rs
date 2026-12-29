@@ -1,4 +1,4 @@
-//! Hit points and what a hit does to them: `docs/26-damage.md`.
+//! Hit points and what a hit does to them: `docs/26-damage/`.
 
 use parkan_formats::ndp::NodeDamage;
 use serde::{Deserialize, Serialize};
@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 /// `AniMesh.dll:0x10005242` takes the mesh behind the runtime node record's `+0x12c`,
 /// indexes it by the record's `+8` at a stride of 38 bytes and reads the `uint16` at
 /// offset 0 -- stream 1's node record, and its first field
-/// (docs/26-damage.md#what-a-damaged-node-a-destroyed-part-and-a-dead-unit-draw--read-and-measured).
+/// (docs/26-damage/evidence/wrecks.md#what-a-damaged-node-a-destroyed-part-and-a-dead-unit-draw).
 pub const VITAL_NODE_FLAG: u16 = 0x200;
 
 /// `min(damage, linear × damage + square × damage²)` (`0x10010030`).
@@ -45,7 +45,7 @@ pub const NEVER_HIDDEN_NODE_FLAG: u16 = 0x100;
 /// (status 4, `Control.dll:0x1000f9d0`), and `0x1` without `0x80` its stage (status 8,
 /// `0x1000f9e3`). *Measured*: 221 nodes of the install's 1,912 carry either, every one of them a
 /// `fortif.rlb` node of 0 hit points, and all 221 of those do -- 213 both, 4 the first alone and 4
-/// the second (docs/26-damage.md, "Hit points").
+/// the second (docs/26-damage/, "Hit points").
 pub const COPIES_FRACTION_NODE_FLAG: u16 = 0x400;
 pub const COPIES_STAGE_NODE_FLAG: u16 = 0x1;
 pub const COPIES_STAGE_UNLESS_NODE_FLAG: u16 = 0x80;
@@ -348,7 +348,7 @@ impl Life {
     /// does nothing** (`0x10010fbf`–`0x10010fca`): it returns before the destroyed bit, the
     /// fraction and the stage. So a node of 0 hit points -- 221 of `fortif.rlb`'s 516, and no
     /// other archive's -- is never destroyed, by a hit, a blast, the burn or its parent's walk
-    /// (docs/26-damage.md, "Hit points").
+    /// (docs/26-damage/, "Hit points").
     pub fn lose(&mut self, node: usize, damage: f32) -> bool {
         let Some(n) = self.nodes.get_mut(node) else { return false };
         if n.destroyed || damage <= 0.0 {
@@ -607,7 +607,7 @@ pub fn share_loss(lives: &mut [&mut Life], loss: f32) -> Vec<Vec<usize>> {
         .collect()
 }
 
-/// What a dock does to a unit's life (docs/26-damage.md, "Nobody repairs anybody else"): it
+/// What a dock does to a unit's life (docs/26-damage/, "Nobody repairs anybody else"): it
 /// reads property `0x31`, the life fraction over the whole control system, and writes it back
 /// raised (`Control.dll:0x1000e980` → `0x1000e9c2`, from `Behavior.dll:0x1001816a`). So the
 /// life of every one of `lives` over their full life rises by `rise`, held to 1, and each node
@@ -625,7 +625,7 @@ pub fn raise_life_share(lives: &mut [&mut Life], rise: f32) -> f32 {
     share
 }
 
-/// What the ground under a machine deals it (docs/24-motion.md, "Water and lava beds
+/// What the ground under a machine deals it (docs/24-motion/, "Water and lava beds
 /// kill"): the rate its ground contact last read, which its control system's life update spends
 /// first, before its gate (`0x10012a53`–`0x10012a7e`), at the update's own pace
 /// ([`crate::critical::LifeUpdate`]).

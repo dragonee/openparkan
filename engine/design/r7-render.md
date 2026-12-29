@@ -1,11 +1,11 @@
-<!-- Phase R research note R7: Texture alpha, sky, fog and scene colour. Where this note and docs/ disagree, docs/ wins: docs/10-sky.md#the-dome-the-fog-and-the-scene-colour--read-and-measured -->
+<!-- Phase R research note R7: Texture alpha, sky, fog and scene colour. Where this note and docs/ disagree, docs/ wins: docs/10-sky/ -->
 # R7 engine description: textures, sky, fog, scene colour (Phase One, Mission 01 / Tut_1)
 
 Labels:
 
 - **faithful**: read or measured; the source is in doc.md and known.toml.
 - **stand-in**: the behaviour is unknown and we choose it. Mark it in the code
-  with `// STAND-IN (R7)` and list it in the README GUESS table.
+  with `// STAND-IN (R7)` and list it in [STAND-INS.md](../STAND-INS.md).
 
 Mission 01 is `MISSIONS/CAMPAIGN/CAMPAIGN.00/Mission.01` on map `Tut_1`. Its
 `sky.ske` has 21 keyframes and a 900-second day.

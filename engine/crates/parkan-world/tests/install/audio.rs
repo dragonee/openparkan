@@ -232,7 +232,7 @@ fn mission_01s_heros_breath_stands_3_m_under_its_mouth_past_its_near_distance() 
         .find(|c| c.kind == CueKind::Move && c.key == cue.key)
         .expect("it plays")
         .position;
-    // Down the torso, which leans 10° as he stands (docs/30, "Aiming and the camera").
+    // Down the torso, which leans 10° as he stands (docs/30, "The first-person eye").
     let down = mouth - b;
     let lean = down.truncate().length().atan2(down.z).to_degrees();
     assert!((down.length() - 3.0).abs() < 0.01 && (lean - 10.0).abs() < 0.5, "{b} under {mouth}, {lean}");

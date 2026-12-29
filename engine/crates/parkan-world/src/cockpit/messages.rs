@@ -1,5 +1,5 @@
 //! The message box at the top (`iron3d.dll:0x1007f580`, `0x1007fad0`, `0x1007fe80`): the
-//! newest message, framed, headed by whom it is from, for 20 seconds. See `docs/35-hud.md`,
+//! newest message, framed, headed by whom it is from, for 20 seconds. See `docs/35-hud/`,
 //! "The message box".
 
 use super::{Cockpit, Ink, WHITE, argb};
@@ -143,7 +143,7 @@ pub fn draw_at(cockpit: &mut Cockpit, ink: &mut Ink, now_ms: f64, left: f32, top
 
 /// The frame (`0x1009afa0`, `0x1009abf0`): four corners, and the edges stretched between them,
 /// each as thick as its piece is tall, the bottom edge flipped and the left mirrored
-/// (docs/35-hud.md, "The panel in the cockpit").
+/// (docs/35-hud/, "The panel in the cockpit").
 pub fn frame(cockpit: &Cockpit, ink: &mut Ink, [x0, y0, x1, y1]: [f32; 4]) {
     let get = |name: &str| cockpit.skin.get(name);
     let white = [1.0; 4];

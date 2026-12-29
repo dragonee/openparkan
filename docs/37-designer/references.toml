@@ -1,0 +1,2233 @@
+# Every address of the game's code that docs/37-designer/ cites.  Format: analysis/README.md.
+
+[[entry]]
+module = "Control.dll"
+at = "0x100234e9"
+kind = "site"
+name = "first-person eye: the view's slot 20 asked, and nothing done unless bit 1 is set"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100326a0"
+kind = "function"
+name = "a 3 x 4 matrix's column set from three floats; column 3 is the translation"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10035700"
+kind = "function"
+name = "control toggle: +0xb8 flips, +0xb9 = 1 (changed), BUTTON_CLICK through the sound server when turned on"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10035920"
+kind = "function"
+name = "control click: enabled and the cursor in the icon rectangle -> toggle, answer 1"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10035a60"
+kind = "function"
+name = "control icon draw: tooltip and flickering specular under the cursor; disabled at half colour, selected white; optional blue outline"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10035c2d"
+kind = "site"
+name = "infrared getter: tests 0x20 of the camera's flags, shifted down to bit 0"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10035c8d"
+kind = "site"
+name = "wireframe getter: tests 0x10 of the camera's flags, shifted down to bit 0"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10036a3e"
+kind = "site"
+name = "camera creation: the field of view from the creation block's +0x14"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10038772"
+kind = "site"
+name = "outer camera frame: clears bit 1 of the view's flags"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100388ed"
+kind = "site"
+name = "outer camera frame: clears bit 1 of the view's flags, a second place"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10038973"
+kind = "site"
+name = "outer camera next place: tests 0x20 of the camera's flags"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10038b05"
+kind = "site"
+name = "outer camera off: clears bit 1 of the view's flags"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100454e0"
+kind = "function"
+name = "edit box draw: the text centred, coloured by typing, idle or under the cursor, with the caret"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10045721"
+kind = "site"
+name = "edit box draw: the caret, a 0xff9600ff bar 5 wide, for the first half of every second"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10045820"
+kind = "function"
+name = "edit box mouse: a click strictly inside turns the typing over and plays BUTTON_CLICK"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100458f0"
+kind = "function"
+name = "edit box key: backspace drops the last character, Enter clears +0x14 (done), others appended"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100459a4"
+kind = "site"
+name = "edit box key: a character added only while the text is narrower than the field less 30"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100459af"
+kind = "site"
+name = "edit box key: a character dropped when the text is too wide for the field"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10045aa0"
+kind = "function"
+name = "button draw: frame sprite 0 disabled, 1 selected, 1/2 blinking 0.1 s under the cursor, then the icon"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10045bd0"
+kind = "function"
+name = "designer load list row build: 0x300 bytes, 242 x 21, bar page1 (14,57), three lamps"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10045e60"
+kind = "function"
+name = "designer load list row draw: bar, lamp by state, label centred on x 320 in a gradient"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10046080"
+kind = "function"
+name = "designer load list scroll control build: lamp (230,410), bar 235-377, up and down buttons"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100464c0"
+kind = "function"
+name = "designer load list scroll control draw: lamp, bar and the two buttons"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100468a0"
+kind = "function"
+name = "designer row init: page4 bar and page1 lamps (178,141), (195,141), (117,80) 17x21"
+read = true
+doc = "docs/37-designer/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10046b10"
+kind = "function"
+name = "designer row draw: bar page4 (0,22,180,21), lamp (x,y)-(x+17,y+21) 0xffc8ffc8 (0 off, 1 selected, 1/2 blinking), text (x+10,y+7) with a colour set to the font's slot 2"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10046c5e"
+kind = "site"
+name = "designer row draw: six diffuse colours and six speculars handed to the font's slot 2"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10047210"
+kind = "function"
+name = "designer scroll bar build: bar page4 (0,0,130,21), up (X0+147..162) and down (X0+162..180) on y 203-224, arrows icons (154,0|11,11,11)"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10047660"
+kind = "function"
+name = "designer scroll bar draw: bar (X0+5,203)-(X0+147,224), lamp, the two buttons in 0xff9b9bff"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10047af0"
+kind = "function"
+name = "designer tab frame draw: sprite 0 disabled, 1 selected, 1/2 blinking every 0.1 s under the cursor"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10047c10"
+kind = "function"
+name = "designer tab icon draw: off/selected/normal colour, specular 20-100 under the cursor, tooltip"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10047d20"
+kind = "function"
+name = "designer tab list draw: frame and icon; title (x+10,6) yellow or 1115 at (10,6) 0xff009600; rows (x,65+23k)-(x+180,86+23k), six from +0xce90"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10047f10"
+kind = "function"
+name = "designer tab mouse: selected tab -> rows: select, or a second click within 0.2 s (or a preview click) sets the picked record 0x1010a1b0 +0xb8"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100481a0"
+kind = "function"
+name = "designer tab: the row just turned on, for the takt: the selected one if the tab's +0xb9 is set, else the first"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10048a1f"
+kind = "site"
+name = "designer page builder: the kept row, or the first if the new page is shorter, turned on"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10049410"
+kind = "function"
+name = "designer tab: a row appended, eight fields copied from a prototype record on the stack"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10049820"
+kind = "function"
+name = "designer panel base constructor, 0x4e4fc bytes: six tabs of 0xcea4 at +0x34, +0xced8, +0x19d7c, +0x26c20, +0x33ac4, +0x40968"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10049964"
+kind = "site"
+name = "designer panel base constructor: the preview +0x4dffc starts at none"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10049afe"
+kind = "site"
+name = "designer panel base destructor: the preview +0x4dffc zeroed"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10049b80"
+kind = "function"
+name = "designer panel mouse: a click in the preview sets +0x4e4f8 and plays BUTTON_CLICK; tabs 0x10047f10; scroll buttons; the header swallows"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10049cd6"
+kind = "site"
+name = "designer panel mouse: +0x4e4f8 = 1, the click fell in the preview (X0+8,244)-(X1-8,396)"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10049e50"
+kind = "function"
+name = "designer panel select tab: every selected tab off, this one on, if enabled"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10049ef0"
+kind = "function"
+name = "designer panel frame: list ground (X0+11,61)-(X1-11,228) 0x3c329632, header page4 (0,44,183,61), separator, preview ground and grid 0xff006400, part box pieces, part rows 0x1006f890 or 5081 red, circuit 2x2"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004a480"
+kind = "function"
+name = "designer: drops one of a panel's previews; the exit button calls it for both panels"
+read = false
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004ac40"
+kind = "function"
+name = "designer source panel build: six tabs (icons, frames page4 (0|27|54,106,26,37), tooltips 6216-6221, colours), title 3049, rows, rectangles x 0-183, preview 236-396, box 396-480, pieces"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004b022"
+kind = "site"
+name = "designer source panel build: Armour tab disabled (+0x20 = 0); the other optional tabs follow"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004b615"
+kind = "site"
+name = "designer source panel build: a tab's 64 rows of 0x330 bytes reset, -1 and empty strings"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004b95d"
+kind = "site"
+name = "designer source panel build: the page's first row turned on, the first chassis offered"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004bb00"
+kind = "function"
+name = "designer source panel draw: each tab's list 0x10047d20; the scroll bar past 6 rows; drops the preview with no rows"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004bb63"
+kind = "site"
+name = "designer source panel draw: the preview dropped each frame the selected tab lists no row"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004bb90"
+kind = "function"
+name = "designer source panel takt: scroll up/down move the first shown row; a newly selected row gets a model view (X0+12,244) 160x151 keeping the old angle"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004bc19"
+kind = "site"
+name = "designer source panel takt: the scroll buttons +0x4d980 and +0x4dbf8 step +0xce90"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004bcca"
+kind = "site"
+name = "designer source panel takt: the old model view's angle (+8) kept for the new one"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004bce1"
+kind = "site"
+name = "designer source panel takt: the old model view deleted before the new one is made"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004be31"
+kind = "site"
+name = "designer source panel takt: a model view made of the row just turned on, stored at +0x4dffc"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004bf70"
+kind = "function"
+name = "designer destination panel build: as the source, 457 to the right, title 3050, one empty chassis row"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004cae6"
+kind = "site"
+name = "designer destination panel build: the Chassis tab turned on at its empty row"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004ccb0"
+kind = "function"
+name = "designer: the destination panel's draw"
+read = false
+doc = "docs/37-designer/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004cd00"
+kind = "function"
+name = "designer: the destination panel's takt, with the page builder 0x10048220"
+read = false
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004cd97"
+kind = "site"
+name = "designer destination panel takt: scroll up and down move the tab's first shown row"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004ce12"
+kind = "site"
+name = "designer destination panel takt: a tab just turned on whose selected row is empty drops the preview"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004ce5a"
+kind = "site"
+name = "designer destination panel takt: the preview dropped, the first of six stores, one a tab"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004cf9d"
+kind = "site"
+name = "designer destination panel takt: the Armour tab's test reads the Ammo tab's selected row +0x4d7fc, a slip"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004cfcc"
+kind = "site"
+name = "designer destination panel takt: the preview's pointer +0x4dffc zeroed, the last of the six tabs' stores"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004d0dd"
+kind = "site"
+name = "designer destination panel takt: a picked row that holds no part leaves the model that was up"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004d0e9"
+kind = "site"
+name = "designer destination panel takt: the preview made again of the picked row's part, its angle carried on"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004d112"
+kind = "site"
+name = "designer destination panel takt: the old model view deleted before the new one is made"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004d249"
+kind = "site"
+name = "designer destination panel takt: a model view made of the row just turned on, stored at +0x4dffc"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004d300"
+kind = "function"
+name = "designer constructor, 0xbca4 bytes: five buttons at +0x08/+0x280/+0x4f8/+0x770/+0x9e8, name field +0x1444, panels +0xbc9c source (vtable 0x100e5f4c) and +0xbca0 destination (0x100e5f60)"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004da4e"
+kind = "site"
+name = "designer destination panel destructor: the preview +0x4dffc zeroed"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004db1e"
+kind = "site"
+name = "designer source panel destructor: the preview +0x4dffc zeroed"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004df79"
+kind = "site"
+name = "prebuild: the recent projects' count +0xb8e0 worked out again over the five slots"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004dff0"
+kind = "function"
+name = "designer layout: project view (185,0)-(455,300), box (185,300)-(455,480), every piece, the five buttons and tooltips 6222 1554-1557, recent projects at (200+30k, 270); builds both panels with the string"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004e39f"
+kind = "site"
+name = "designer layout: the view's and box's right edge 455 into +0xad8c and +0xad9c"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004e3e0"
+kind = "site"
+name = "designer layout: the box's bottom 480 into +0xada0"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004eaad"
+kind = "site"
+name = "designer layout: the name field on (270,410)-(370,430)"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004ec50"
+kind = "function"
+name = "designer project column draw: view and box frames, prompt 1107/1114/3054/3055/6242, hint 3044/3045/3048, numbers 0x1006fc00 at (220,330), callout, circuit, name field 3056, load list, buttons"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004f1db"
+kind = "site"
+name = "designer draw: the box's black inner panel left out while the name field or load list is up"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004f2ea"
+kind = "site"
+name = "designer draw: the project's numbers left out while the name field or load list is up"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004f2f0"
+kind = "site"
+name = "designer draw: the numbers' routine not run while a field is up, so accept and save stay bright"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004f3ed"
+kind = "site"
+name = "designer draw: the callout for the destination's selected turret, weapon or ammo row, lines to (427, row+10) in 0xff00ff00 and a 30x30 square"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004f8b0"
+kind = "site"
+name = "designer draw: end of the callout"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004faba"
+kind = "site"
+name = "designer draw: the hint left out while the load list is up"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10050185"
+kind = "site"
+name = "designer draw: the circuit page3 (172,140,64,64) tiled 4x3 over the view in 0xff00gg00, gg = 150 + 200 t"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10050202"
+kind = "site"
+name = "designer draw: the name field's prompt 3056, its empty load row and its text"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10050436"
+kind = "site"
+name = "designer draw: the recent projects' icons in 0xff80ff80 when opened with 'r' and +0xb8e0 > 0"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100504d0"
+kind = "function"
+name = "designer mouse: name field, load list rows and scroll, recent projects, then the five buttons (a click toggles one on)"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100506d0"
+kind = "function"
+name = "designer takt: mirror selected tabs, the double-clicked picked part (add from source, remove from destination), save/load/clear/exit/accept buttons"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100506ef"
+kind = "site"
+name = "designer takt: a source tab turned on selects the destination's same tab, and back"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005093e"
+kind = "site"
+name = "designer takt: the picked record 0x1010a1b0 with +0xb8 set, from the source (+0xc0 0) by destination tab"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100509ba"
+kind = "site"
+name = "designer takt: a part from the source needs an empty row on tab 1, Turrets"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10050a0e"
+kind = "site"
+name = "designer takt: a part from the source needs an empty row on tab 4, Weapons"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10050b93"
+kind = "site"
+name = "designer takt: a name field that is up and no longer typing saves units/<name>.dat"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10050c86"
+kind = "site"
+name = "designer takt: the load list's rows (+0x176c, four shown from +0xad6c), outline"
+read = true
+doc = "docs/37-designer/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10050cd0"
+kind = "site"
+name = "designer takt: a load row clicked: list and previews dropped, panels laid out again, the design loaded"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10050d15"
+kind = "site"
+name = "designer takt, a load row taken: one panel's preview dropped"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10050d3b"
+kind = "site"
+name = "designer takt, a load row taken: the other panel's preview dropped"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10050ecb"
+kind = "site"
+name = "designer takt, a design loaded: both panels to Chassis and the recent projects' buttons off"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10050f53"
+kind = "site"
+name = "designer takt: the load list's up and down move its first shown row while more than four are left"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005107c"
+kind = "site"
+name = "designer takt: the save button: opens the name field (270,410)-(370,430), 16 characters"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100510b4"
+kind = "site"
+name = "designer takt, save: the name field at +0x1444 emptied and set typing"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10051153"
+kind = "site"
+name = "designer takt, load: the list emptied and stdGetValidRobots asked for the designs in units/"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100511f5"
+kind = "site"
+name = "designer takt: ... view_unit_ and temp_unit"
+read = true
+doc = "docs/37-designer/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100513c5"
+kind = "site"
+name = "designer takt: the clear button: delete the project, lay out again with the kind's prefix"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10051410"
+kind = "site"
+name = "designer takt: the kind +0x28 picks the prefix r_ (1), fr_ (2), a_ (3)"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10051436"
+kind = "site"
+name = "designer takt: the exit button: clear both panels, delete the project, close"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005144c"
+kind = "site"
+name = "designer takt: the accept button: Type into +0x04; kind 1 writes \\units\\temp_unit.dat (flag 1) and tells the factory 0x100982a0, else 2111; close"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100514b2"
+kind = "site"
+name = "designer takt, closing: the helper 0x1004a480 called to drop one panel's preview"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100514bd"
+kind = "site"
+name = "designer takt, closing: the helper 0x1004a480 called to drop the other panel's preview"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10051866"
+kind = "site"
+name = "designer takt, closing: one panel's preview dropped"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10051883"
+kind = "site"
+name = "designer takt, closing: the other panel's preview dropped"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100518ae"
+kind = "site"
+name = "designer takt: a recent project clicked: select it, rebuild panels, load it with 0x10055190"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10051901"
+kind = "site"
+name = "designer takt, a recent project picked: one panel's preview dropped"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10051927"
+kind = "site"
+name = "designer takt, a recent project picked: the other panel's preview dropped"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10051b88"
+kind = "table"
+name = "designer add-part jump table, part kinds 1-7"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10051c85"
+kind = "site"
+name = "designer add chassis: the project's model view on (195,10) sized 250x290"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10051e07"
+kind = "site"
+name = "designer add chassis: one panel's preview dropped"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10051e2d"
+kind = "site"
+name = "designer add chassis: the other panel's preview dropped"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10051f3a"
+kind = "site"
+name = "designer add chassis: the test that gates enabling Turrets, a row given"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10051f4f"
+kind = "site"
+name = "designer add chassis: enables Turrets (+0xced8 +0x20) in both panels"
+read = true
+doc = "docs/37-designer/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10051f6d"
+kind = "site"
+name = "designer add chassis: the Turrets tab opened at row 0"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10051fc2"
+kind = "site"
+name = "designer add chassis: a panel turned to Turrets, when that tab opened"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10051fd4"
+kind = "site"
+name = "designer add chassis: the other panel turned to Turrets, when that tab opened"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10052094"
+kind = "site"
+name = "designer add chassis: the i_arm_ slots become rows of tab 2, Armour"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10052194"
+kind = "site"
+name = "designer add chassis: a default armour part fitted with its row selected first"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10052265"
+kind = "site"
+name = "designer add chassis: the other slots become rows of tab 3, Internal systems"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10052381"
+kind = "site"
+name = "designer add chassis: a default internal system fitted with its row selected first"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005241a"
+kind = "site"
+name = "designer add chassis: the test that gates enabling Internal systems, a row given"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005242b"
+kind = "site"
+name = "designer add chassis: the Internal systems tab opened at row 0"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10052478"
+kind = "site"
+name = "designer add chassis: enables Internal systems (+0x26c20 +0x20) in both panels"
+read = true
+doc = "docs/37-designer/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10052491"
+kind = "site"
+name = "designer add chassis: the test ([esp+0x10]) that gates enabling Armour"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100524ae"
+kind = "site"
+name = "designer add chassis: enables Armour (+0x19d7c +0x20) in the destination"
+read = true
+doc = "docs/37-designer/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100526c3"
+kind = "site"
+name = "designer add turret: the three-dword request (row's +0x00, +0x04, -1) handed to the project, slot 13 query 6"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10052736"
+kind = "site"
+name = "designer add turret: the project's handle written into the filled row's +0x24"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10052754"
+kind = "site"
+name = "designer add turret: the Turrets tab steps to its next row"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100527cc"
+kind = "site"
+name = "designer add turret: one panel's preview dropped"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100527f2"
+kind = "site"
+name = "designer add turret: the other panel's preview dropped"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100527f8"
+kind = "site"
+name = "designer add turret: the handle passed to the catalogue as the part whose nodes to count"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10052809"
+kind = "site"
+name = "designer add turret: the catalogue's slot 15 asked how many nodes the part has"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005281a"
+kind = "site"
+name = "designer add turret: the loop over the part's nodes begins at 1"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10052832"
+kind = "site"
+name = "designer add turret: the catalogue's slot 6 asked for the node's socket label"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10052839"
+kind = "site"
+name = "designer add turret: a node with no socket label is passed over"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005284b"
+kind = "site"
+name = "designer add turret: the handle written into +0x00 of every socket row opened"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10052878"
+kind = "site"
+name = "designer add turret: the node's own index written into the new row, its +0x04"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10052897"
+kind = "site"
+name = "designer add turret: the gun sockets become rows of tab 4, Weapons"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10052906"
+kind = "site"
+name = "designer add turret: the loop over the part's nodes ends at their count"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10052912"
+kind = "site"
+name = "designer add turret: the test that gates enabling Weapons, a gun socket"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10052929"
+kind = "site"
+name = "designer add turret: enables Weapons (+0x33ac4 +0x20)"
+read = true
+doc = "docs/37-designer/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10052947"
+kind = "site"
+name = "designer add turret: the Weapons tab opened at row 0, with a gun socket"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005299a"
+kind = "site"
+name = "designer add turret: a panel turned to Weapons, when that tab opened"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100529ac"
+kind = "site"
+name = "designer add turret: the other panel turned to Weapons, when that tab opened"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10052c24"
+kind = "site"
+name = "designer add turret: enables Internal systems"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10052c42"
+kind = "site"
+name = "designer add turret: the Internal systems tab opened at row 0"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10052ea8"
+kind = "site"
+name = "designer add system: the project's handle written into the filled row's +0x24"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10052ec6"
+kind = "site"
+name = "designer add system: the Internal systems tab steps to its next row"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10052f3e"
+kind = "site"
+name = "designer add system: the destination's preview dropped, after the tab's next row is turned on"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100530cb"
+kind = "site"
+name = "designer add gun: the project's handle written into the filled row's +0x24"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100530e9"
+kind = "site"
+name = "designer add gun: the Weapons tab steps to its next row"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005315e"
+kind = "site"
+name = "designer add gun: the destination's preview dropped, after the tab's next row is turned on"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100532bd"
+kind = "site"
+name = "designer add gun: its clip becomes a row of tab 5, Ammo"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10053407"
+kind = "site"
+name = "designer add weapon: enables Ammo (+0x40968 +0x20)"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10053425"
+kind = "site"
+name = "designer add gun: the Ammo tab opened at row 0"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100536c6"
+kind = "site"
+name = "designer add clip: the Ammo tab steps to its next row"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005373e"
+kind = "site"
+name = "designer add clip: the destination's preview dropped, after the tab's next row is turned on"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10053966"
+kind = "site"
+name = "designer add armour: the Armour tab steps to its next row"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100539de"
+kind = "site"
+name = "designer add armour: the destination's preview dropped, after the tab's next row is turned on"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10053a50"
+kind = "function"
+name = "designer remove a part (called with the picked item for chassis, turret, weapon)"
+read = false
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10053c5a"
+kind = "site"
+name = "designer remove a part: the destination's preview dropped"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10053caf"
+kind = "site"
+name = "designer remove a part: the helper 0x1004a480 called to drop the destination's preview"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10054170"
+kind = "site"
+name = "designer turret off: the Turrets tab steps to its next row"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100541e6"
+kind = "site"
+name = "designer turret off: the destination's preview dropped"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10054414"
+kind = "site"
+name = "designer gun off: the Weapons tab steps to its next row"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005448b"
+kind = "site"
+name = "designer gun off: the destination's preview dropped"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100546e2"
+kind = "site"
+name = "unit writer: a row skipped when its +0x20 is -1 or its +0x00 is not 0"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005476e"
+kind = "site"
+name = "unit writer: the row's +0x04 written as the component's attach node"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10054785"
+kind = "site"
+name = "unit writer: the row's +0x08 written as the component's label"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005510e"
+kind = "site"
+name = "unit writer: an accepted design pushed to the recent projects"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10055190"
+kind = "function"
+name = "designer: loads units/<label>.dat and fits its parts again, for a load row or a recent project"
+read = false
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100552c8"
+kind = "site"
+name = "designer load: a part that is not in the research tree is passed over"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100555a5"
+kind = "site"
+name = "designer load: the loaded design is priced from here"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100557f0"
+kind = "function"
+name = "designer: a project pushed to the front of the five recent ones and the filled slots counted again"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10055910"
+kind = "function"
+name = "designer holder constructor: 0x30 bytes, vtable 0x100e5f98, the designer (0x1004d300) at +0x08, three scan bands at +0x0c-+0x14"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100559a6"
+kind = "site"
+name = "designer holder constructor: the kind +0x28 = 0"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10055c8a"
+kind = "site"
+name = "designer open: the kind stored at +0x28, always 1 (robots)"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10055d00"
+kind = "function"
+name = "designer close from outside: camera flag 8 cleared, previews and project deleted, +0x2c and +0x28 zeroed"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10055d1d"
+kind = "site"
+name = "designer close: the camera's flags read at slot 20, 8 cleared, written at slot 13"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10055dad"
+kind = "site"
+name = "designer close (0x10055d00): the kind +0x28 back to 0"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10055dc0"
+kind = "function"
+name = "designer draw: black 640x480, both panels' frames and part boxes, both panels' lists, the project column 0x1004ec50, the three scan bands"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10055e40"
+kind = "function"
+name = "designer holder takt: the designer's, then the source panel's, then the destination's"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10055e80"
+kind = "function"
+name = "designer key: Esc closes the load list, else the name field, else the designer; only while the game's +0x08 is 4"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10055ea6"
+kind = "site"
+name = "designer key: Esc acts only while the game's +0x08 is 4, playing"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10055f88"
+kind = "site"
+name = "designer key, closing on Esc: the kind +0x28 back to 0"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10055fa0"
+kind = "function"
+name = "designer char: in the name field, isprint characters, backspace and Enter to the edit box 0x100458f0"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10055ff0"
+kind = "function"
+name = "designer mouse button: the designer's buttons 0x100504d0, then the source panel, then the destination panel"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10056004"
+kind = "site"
+name = "designer mouse: acts only while the game's +0x08 is 4, playing"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005f9f2"
+kind = "site"
+name = "mission set-up: TOOL_FONT into the game's +0x18"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060aac"
+kind = "site"
+name = "interface pass: the tooltip manager's text cleared before anything is drawn"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100628bf"
+kind = "site"
+name = "mode stack's removal of a lost unit: tests the designer holder's +0x2c, open"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100628c6"
+kind = "site"
+name = "mode stack's removal of a lost unit: closes an open designer through 0x10055d00"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006ea50"
+kind = "function"
+name = "part box row draw: label at x, value '%6.1f' right-aligned to x + 125, unit at x + 128"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006ebd7"
+kind = "site"
+name = "part box row: the value starts at x + 90 + round(35 - width / horizontal scale)"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006ec01"
+kind = "site"
+name = "part box row: the unit in green at x + 128"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006f890"
+kind = "function"
+name = "a part's stat rows from the research templates, at (X0+15,415), 135 wide (outline)"
+read = false
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006fa0e"
+kind = "site"
+name = "part box: the rows a font height plus 2 apart"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075174"
+kind = "site"
+name = "hand-over to a boarded bot: clears bit 1 of the hero's view flags (0x10075180 sets the bot's)"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075605"
+kind = "site"
+name = "a unit record goes: clears bit 1 of its view's flags"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007595e"
+kind = "site"
+name = "unit record takt: clears bit 1 of the view's flags"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007e707"
+kind = "site"
+name = "unit camera getter: sets bit 1 of the view's flags, 'the eye places me'"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008cf33"
+kind = "site"
+name = "the one call of the designer holder's constructor 0x10055910"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d51c"
+kind = "site"
+name = "screens draw, CState modes 3 and 4: cursor shown, the designer while open"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10096c5e"
+kind = "site"
+name = "factory panel constructor: its buttons' tooltip texts"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009b970"
+kind = "function"
+name = "tooltip draw: box 0xfff5f596 outlined black, 16 under the cursor, turned left or up at the edges"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009bbc0"
+kind = "function"
+name = "tooltip manager, a singleton: the slot a hovered control's tooltip goes to"
+read = false
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009c401"
+kind = "site"
+name = "column button draw: its tooltip handed to the manager, enabled or not"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009dc10"
+kind = "function"
+name = "static initialiser: 1/sin(pi/6) into 0x1010c488"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009df90"
+kind = "function"
+name = "model view constructor, 0xc8 bytes: rectangle, loads the part from objects.rlb as agent kind 3 ('f'/'F') or 4, sets up the camera 0x1009e7e0"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009e058"
+kind = "site"
+name = "model view: a name beginning 'f' or 'F' loads as kind 3"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009e7e0"
+kind = "function"
+name = "model view camera: K r from the sphere's centre, field 2 pi/6, or s4 + r / 50000 - r with 2 asin(r/d); created with 300, 0.5; pitch -0.5; turn rate 0.00075 rad/ms"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009e888"
+kind = "site"
+name = "model view camera: its two lights made, type 3, coloured (2, 2, 2)"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009e983"
+kind = "site"
+name = "model view camera: the second light's colour (2, 2, 2), through slot 3"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009eae4"
+kind = "site"
+name = "model view camera: interface 0x20 slot 3 asked for the model's node sphere"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009ec03"
+kind = "site"
+name = "model view camera: created at (-d, 0, 0) with three zero angles"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009ec61"
+kind = "site"
+name = "model view camera: created through 0x100367b0 with 300 and 0.5"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009ec66"
+kind = "site"
+name = "model view camera: the frame's translation is the sphere's centre negated"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009ec9d"
+kind = "site"
+name = "model view camera: the frame that pitches the model by -0.5 rad about y, kept at +0x28"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009ed7b"
+kind = "site"
+name = "model view camera: the angle starts at 0 and the clock at now"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009ee30"
+kind = "function"
+name = "model view draw: viewport, angle += rate x ms, quaternion from ngiGetSinCos(angle/2) about z, two lights (-1,0,-1) and (1,0,-1), z LESSEQUAL, flags 0x5f0"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009ef1c"
+kind = "site"
+name = "model view draw: (now - last) x rate added to the angle"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009efea"
+kind = "site"
+name = "model view draw: the turn built from a quaternion about the view's axis"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009f060"
+kind = "site"
+name = "model view draw: P T(c) R T(-c) set as the model's placement"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009f087"
+kind = "site"
+name = "model view draw: the two lights' directions set again in space 2, through slot 9"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009f168"
+kind = "site"
+name = "model view draw: the view camera's ICamera2 slot 3, before the mesh"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009f190"
+kind = "site"
+name = "model view draw: the view camera's ICamera2 slot 4, after the mesh"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009f220"
+kind = "function"
+name = "static initialiser: the node-sphere request at 0x1010c474"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009f300"
+kind = "function"
+name = "static initialiser: the model view's turn axis (0,0,1) at 0x1010c468"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009f560"
+kind = "function"
+name = "scan band constructor: page5 strips (0,202|219|236,163,16), rectangle, band h x 5/57, delay"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009f6f0"
+kind = "site"
+name = "scan band: the band's height, the rectangle's height x 0.0877193 (5/57)"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009f710"
+kind = "function"
+name = "scan band takt: the cycle restarts every 4 s"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009f750"
+kind = "function"
+name = "scan band draw: during [delay, delay+1] s a strip sweeps down, 0xff009b00, specular (2g/3, g, 2g/3)"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009f81f"
+kind = "site"
+name = "scan band draw: the sprite draw 0x1008f970 called with flags 1 and 0"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a33c8"
+kind = "site"
+name = "save loader: a project pushed to the designer's recent ones"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100b47f0"
+kind = "function"
+name = "strstr, the C library's"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e5f4c"
+kind = "datum"
+name = "designer source panel vtable: 0x1004d9e0, build 0x1004ac40, draw 0x1004bb00, takt 0x1004bb90, 0x1004bea0"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e5f60"
+kind = "datum"
+name = "designer destination panel vtable: 0x1004d9c0, build 0x1004bf70, draw 0x1004ccb0, takt 0x1004cd00, 0x1004d280"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e5f98"
+kind = "datum"
+name = "designer holder vtable: key 0x10055e80, key up, char 0x10055fa0, -, button 0x10055ff0, ..."
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e6980"
+kind = "datum"
+name = "double -0.5: the pitch of a model view's frame"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1010a1b0"
+kind = "datum"
+name = "the designer's picked record (0x330, 0x10046610): name, side +0xc0, item +0xf0, time +0xbc, double click +0xb8"
+read = true
+doc = "docs/37-designer/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1010c3e4"
+kind = "datum"
+name = "the tooltip manager, a singleton"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1010c474"
+kind = "datum"
+name = "the node-sphere request {0xfff, 0, 1, 2} a model view's camera asks with"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10002cd1"
+kind = "site"
+name = "start-up: the registry's ForceCpu sets the processor flags instead"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10002e57"
+kind = "site"
+name = "start-up: the four processor flags stored, g_FastProc filled again after each"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10002f90"
+kind = "function"
+name = "fills g_FastProc in blocks, each behind a processor flag, a later block over an earlier one's slots"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10003477"
+kind = "site"
+name = "g_FastProc fill: slot +0x1c = the plain build 0x100240a0"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10003804"
+kind = "site"
+name = "g_FastProc fill: slot +0x1c = the 3DNow! build 0x1001b870"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10003bb2"
+kind = "site"
+name = "g_FastProc fill: slot +0x8c = the second x87 build 0x1001f910"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10003ce8"
+kind = "site"
+name = "g_FastProc fill: slot +0x1c = the second x87 build 0x1001f790"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100111bd"
+kind = "site"
+name = "font text draw: colour i put on vertex i of a glyph's two stacked quads"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10014540"
+kind = "function"
+name = "g_FastProc +0x38, plain x87: a quaternion to a matrix, transposed from the column-vector one"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10015a90"
+kind = "function"
+name = "the processor's cpuid read for the g_FastProc flags"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1001b6e0"
+kind = "function"
+name = "ngiGetSinCos: sine first, then cosine"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1001b870"
+kind = "site"
+name = "g_FastProc +0x1c, 3DNow! build: a matrix's rows on a vector"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1001c540"
+kind = "function"
+name = "g_FastProc +0x10: A x B for 3 x 4 matrices whose fourth column is the translation"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100240a0"
+kind = "site"
+name = "g_FastProc +0x1c, plain build: a matrix's rows on a vector, M v"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1003a15c"
+kind = "datum"
+name = "processor flag: MMX"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1003a160"
+kind = "datum"
+name = "processor flag: a highest standard cpuid leaf with bit 1 set"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1003a164"
+kind = "datum"
+name = "processor flag: 3DNow! on an AuthenticAMD part"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1003a168"
+kind = "datum"
+name = "processor flag: SSE"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10018d65"
+kind = "site"
+name = "landscape constructor: a use of +0x164 that is not the camera's flag word"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006eff9"
+kind = "site"
+name = "atmosphere: the first of its eight uses of +0x164, none the camera's flag word"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100805d3"
+kind = "site"
+name = "light manager slot 9: for space 2 the owner's world placement is asked for"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10084527"
+kind = "site"
+name = "camera frame render: tests 0x20 of the flags, infrared"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100845e5"
+kind = "site"
+name = "camera frame render: with flag 8 the scene's draw through the landscape is skipped"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100846fb"
+kind = "site"
+name = "camera frame render: with flag 8 the attached object's pass is skipped"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008472c"
+kind = "site"
+name = "camera frame render: the flag word +0x164 read, to clear 0x200 from it"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10084a82"
+kind = "site"
+name = "camera slot 13: the flag word +0x164 read back, for bit 0x10"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10084ad6"
+kind = "site"
+name = "camera slot 20: the flag word +0x164 returned"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10085462"
+kind = "site"
+name = "camera's +4 interface: a 3 stored at +0x164, the object's +0x168"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10014e5d"
+kind = "site"
+name = "stdGetValidRobots: keeps a file with the 0xf0f1 word, the type and every component readable"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10014f19"
+kind = "site"
+name = "stdGetValidRobots: the chassis's size letter against the factory's property 0x201"
+doc = "docs/37-designer/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1001505b"
+kind = "site"
+name = "stdGetValidRobots: every part must be in the research tree and researched"
+doc = "docs/37-designer/evidence.md"
+read = true

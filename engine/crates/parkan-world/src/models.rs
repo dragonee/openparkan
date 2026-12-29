@@ -4,7 +4,7 @@
 //! A model is rigid in M2: every node sits at its rest pose, frame 0 of an
 //! animated node's run. Level 0 of variant 0 is drawn, collision hulls never.
 //! A unit's own view draws each node's fifth slot instead, one model a node, so the
-//! node can follow its pose. See `docs/07-objects.md`.
+//! node can follow its pose. See `docs/07-objects/`.
 
 use std::collections::HashMap;
 
@@ -453,7 +453,7 @@ pub struct Instance {
 /// mask the initialiser at `0x10083390` makes), and these four alone for `REFLECTION_SHIFTED`
 /// (`0x10081544`-`0x1008157f`). A mesh draws its nodes, its shadow and its effects only where
 /// its class's bit is in the camera's mask (`AniMesh.dll:0x10014ccc`-`0x10014cda`), so no robot
-/// (class 4) and no round (9) is in the mirror, and none of their sprites (docs/03-terrain.md,
+/// (class 4) and no round (9) is in the mirror, and none of their sprites (docs/03-terrain/,
 /// "What the mirror draws").
 pub const MIRROR_CLASSES: u32 = 1 << 1 | 1 << 3 | 1 << 7 | 1 << 10;
 
@@ -526,7 +526,7 @@ pub fn view_slot(node: &Node, variant: usize) -> Option<u16> {
     node.slot_index.get(variant * SLOTS_PER_VARIANT + VIEW_LEVEL).copied().filter(|&s| s != NO_SLOT)
 }
 
-/// What a unit's own view draws of one node (`docs/07-objects.md`, "The fifth slot is
+/// What a unit's own view draws of one node (`docs/07-objects/`, "The fifth slot is
 /// what the unit's own view draws"): its fifth slot, in the node's own frame, or `None`
 /// where it has none. Cockpits, flagged `0x20`, are drawn here and nowhere else.
 pub fn build_view_node(

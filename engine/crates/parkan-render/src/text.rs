@@ -10,7 +10,7 @@
 //! run's colour **multiplies** the atlas rather than replacing it, and the key is the
 //! atlas's own alpha -- palette index 0, cleared when the font's alpha surface is made
 //! (`0x1000f698`). The `Ipol` blend table of `PAL.PAL` is the 8-bit software renderer's
-//! and this build has none: `vrtTextOut` is a stub. See `docs/12-rsli.md`, "How a glyph
+//! and this build has none: `vrtTextOut` is a stub. See `docs/12-rsli/`, "How a glyph
 //! is drawn". Everything is in display space (docs/05).
 
 use bytemuck::{Pod, Zeroable};

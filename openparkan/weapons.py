@@ -11,7 +11,7 @@ its ``.ndp`` hit points plus its explosion's damage are its damage, and a
 class-17 component makes it guided.
 
 The damage is what ``Control.dll:0x10013620`` sums for the stat panel, at a
-level ratio of 1: it ignores armour and shields.  See ``docs/29-weapons.md``.
+level ratio of 1: it ignores armour and shields.  See ``docs/29-weapons/``.
 """
 
 from __future__ import annotations

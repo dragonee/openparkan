@@ -1,7 +1,7 @@
 //! The game menu, `CState` mode 7 (the screens' `+0x0c`, `iron3d.dll:0x10065500`): its title
 //! and four buttons in a framed box over the dimmed, paused world, drawn in place of every
 //! other screen; and its second page, the six slots a game is saved into. See
-//! `docs/39-boarding.md`, "The game menu".
+//! `docs/39-boarding/`, "The game menu".
 
 use std::cell::Cell;
 

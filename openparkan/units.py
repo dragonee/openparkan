@@ -2,13 +2,13 @@
 
 A robot is a chassis with a turret on it, internal parts in both, guns in the
 turret's sockets and clips in the guns.  Every piece is read elsewhere --
-``docs/28-chassis.md``, ``30-turrets.md``, ``29-weapons.md``, ``26-damage.md``,
+``docs/28-chassis/``, ``30-turrets.md``, ``29-weapons.md``, ``26-damage.md``,
 ``25-sensors.md``, ``31-packages.md``, ``32-builder.md`` -- and this module
 puts them on one sheet: ``describe`` builds it, ``render`` prints it.
 
 What the sheet does not do is simulate.  The figures are the parts' own and the
 derived totals say so.  A fitted internal part or clip replaces the slot it is
-fitted into (``docs/28-chassis.md``), so the parts listed are what the unit runs
+fitted into (``docs/28-chassis/``), so the parts listed are what the unit runs
 on; the chassis's own battery and engine stand only where nothing is fitted.
 """
 
@@ -72,7 +72,7 @@ class Chassis:
     slots: dict[str, str]
     #: What the chassis's own slot records carry -- its built-in battery
     #: (capacity, output) and engine (drive, draw).  A fitted part re-parses the
-    #: slot and none of these survive it (docs/28-chassis.md); they stand only
+    #: slot and none of these survive it (docs/28-chassis/); they stand only
     #: where nothing is fitted.
     battery: tuple[float, float]
     engine: tuple[float, float]
@@ -154,7 +154,7 @@ class Unit:
     def battery(self) -> tuple[float, float]:
         """Capacity and output a second of what the unit runs on.
 
-        A fitted battery replaces the chassis's slot (docs/28-chassis.md); the
+        A fitted battery replaces the chassis's slot (docs/28-chassis/); the
         chassis's own figures stand only where no battery is fitted.
         """
         return self._runs_on("battery", self.chassis.battery if self.chassis else (0.0, 0.0))
@@ -184,7 +184,7 @@ class Load:
     #: The root's authored payload, controller +124.
     payload: float
     #: The root object's own nodes, density x level-0 volume: what the sum
-    #: gives back to the payload (docs/24-motion.md).
+    #: gives back to the payload (docs/24-motion/).
     body: float
     #: Every merged node's density x volume, plus armour's weight over every
     #: node's area when the unit has armour, plus every device's record mass.
@@ -215,7 +215,7 @@ class NodeMass:
     root: bool
 
 
-#: A fitted radar part's three sensitivities, values 0 to 2 on all 12 (docs/25-sensors.md).
+#: A fitted radar part's three sensitivities, values 0 to 2 on all 12 (docs/25-sensors/).
 RADAR_PART_SENSITIVITY = (0.05, 0.7, 25.0)
 
 
@@ -236,7 +236,7 @@ class Assembly:
 
     The root brings every node and record; a turret or gun brings its nodes
     but its node 0, where it attaches, and appends its records; an internal
-    part or clip replaces the record at its slot (docs/28-chassis.md).
+    part or clip replaces the record at its slot (docs/28-chassis/).
     """
 
     #: The root controller's authored payload (+124) and forward top speed (+48).
@@ -262,7 +262,7 @@ class Assembly:
         """What it asks a second on each power channel, whole and with full guns.
 
         Every device draws its power figure but a gun, whose capacitor is full, and an engine,
-        which draws only while the machine goes (``Control.dll:0x1002d340``, docs/23-economy.md).
+        which draws only while the machine goes (``Control.dll:0x1002d340``, docs/23-economy/).
         A device whose initial state is 0 starts off; camouflage adds its value 4.
         """
         asks = [0.0] * 6

@@ -1,0 +1,681 @@
+# Every address of the game's code that docs/38-designs/ cites.  Format: analysis/README.md.
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100054b0"
+kind = "function"
+name = "main interface slot 6: node i's label (0x10012530)"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10007e70"
+kind = "function"
+name = "main interface slot 19: node count +0x1ac"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10012530"
+kind = "function"
+name = "node label: the mesh's +0x20 length-prefixed list, entry = node index; null when empty"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000cfe8"
+kind = "table"
+name = "jump table of the size class by a name's letter: a building's fourth, a unit's third"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000cffc"
+kind = "table"
+name = "byte table of the size class by a name's letter; every letter but its four answers 0"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002a1a8"
+kind = "site"
+name = "construction start: the bot's price, recursive part cost over its design tree"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000e40f"
+kind = "site"
+name = "property 164, throughput: component query 0x500 on device 0, its power figure"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000e44f"
+kind = "site"
+name = "property 113, a battery's capacity: every battery's value 0 summed, the device getter's id 2"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000e735"
+kind = "site"
+name = "machine property 0xb1: defence, 0x10013940"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000e7c7"
+kind = "site"
+name = "machine property 0xb2: offence, device getter id 6"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10013940"
+kind = "function"
+name = "property 177, defence: first node with area's max life / armour value 1, + device id 16"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002983a"
+kind = "site"
+name = "gun link: the +0x178 it keeps, its round's property 0xa5, how far the explosion reaches"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002b62b"
+kind = "site"
+name = "IDeviceManager get 6: every gun's +0x174 x 1000 / max(value 3, 1), none skipped"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002b99d"
+kind = "site"
+name = "IDeviceManager get 16: deflector value 0 x fight shield value 0, both present"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002bca4"
+kind = "site"
+name = "component query 0x500: the device's power figure, its .ctl record's +0x20"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002bcf0"
+kind = "site"
+name = "component query 0x800: a gun's value 0, the magazine"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002bd30"
+kind = "site"
+name = "component query 0x900: a gun's +0x178, the reach of its round's explosion"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002bf47"
+kind = "site"
+name = "component query 0xe00: the part box's Adfactor, by the component's class"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002c23c"
+kind = "site"
+name = "component query 0x1200: a class-5 engine's power figure x its value 0 x its condition"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10048338"
+kind = "site"
+name = "gun page: a socket label ending 'r' lists e_gun_<size>c then e_gun_<size>l, else e_gun_ + its last two letters"
+doc = "docs/38-designs/"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004878b"
+kind = "site"
+name = "a constructor page holds at most 64 rows"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10048aec"
+kind = "site"
+name = "chassis page: the grade from game +0x2c +8 +0x18 picks r_t..r_b"
+doc = "docs/38-designs/"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10049398"
+kind = "table"
+name = "jump table of the chassis page's switch on the grade 1 to 4"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004f37b"
+kind = "site"
+name = "constructor draw: the design's name (number 0) over the unit box"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10050409"
+kind = "site"
+name = "constructor: accept enabled by a design, a fitted turret (+0xad7f) and spare payload; save by a design"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10050c28"
+kind = "site"
+name = "constructor save: the design to units/<name>.dat; also: designer takt: Enter left the name field: write units/<name>.dat through 0x100544b0"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100510a8"
+kind = "site"
+name = "constructor save: needs a design; opens the name entry (+0xad7e)"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100511b3"
+kind = "site"
+name = "constructor load list: units/*.dat but bld_unit_, view_unit_, temp_unit; also: designer takt: load lists units/ .dat files, leaving out bld_unit_"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100513bf"
+kind = "site"
+name = "constructor cancel: design dropped, root page reopened by mode r_, fr_, a_"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10051413"
+kind = "site"
+name = "constructor cancel: the root page by mode, 1 r_, 2 fr_, 3 a_"
+doc = "docs/38-designs/"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100514e7"
+kind = "site"
+name = "constructor accept: the Type (animal for an 'a' chassis, else the turret's), then per mode; also: designer takt: accept, toggled off and acting"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100516b3"
+kind = "site"
+name = "constructor accept, robot mode: the design to <game>\\units\\temp_unit.dat"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100519e0"
+kind = "function"
+name = "constructor: fit the part of a research item by its category (0x1008a690); also: designer add a part: no project -> chassis 0x10051bb0; else by the part's kind through the table at 0x10051b88 (1 turret 0x10052570, 3 weapon 0x10052fb0, ...)"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10051a5c"
+kind = "site"
+name = "add a part: tests the preview object; with none, whatever was clicked goes to the chassis fit 0x10051bb0"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10051bb0"
+kind = "function"
+name = "constructor chassis fit: preview object, interfaces 0xb and 0x202, turret page from node labels, slots filled with <label>_df; also: designer add chassis: builds the project and its model view (195,10) 250x290; enables tabs (outline)"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10051e50"
+kind = "site"
+name = "chassis fit: the loop over the preview's nodes (AniMesh slot 19 count)"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10051e5a"
+kind = "site"
+name = "chassis fit: each node's label (AniMesh slot 6) becomes a turret page row"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10052017"
+kind = "site"
+name = "chassis fit: i_brn_ slots skipped, i_arm_ slots filed on the armour page"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100520bc"
+kind = "site"
+name = "chassis fit: a slot's default part is its label + '_df', fitted when offered"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10052570"
+kind = "function"
+name = "constructor turret fit; also: designer add turret: sets +0xad7f (accept possible), enables Weapons and Internal systems (outline)"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100525a4"
+kind = "site"
+name = "turret fit: sets the turret-fitted flag +0xad7f; also: designer add turret: +0xad7f = 1, which accept requires"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10052a92"
+kind = "site"
+name = "turret fit: '_df' defaults for its slots"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10052d10"
+kind = "function"
+name = "constructor device fit"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10052fb0"
+kind = "function"
+name = "constructor gun fit; also: designer add weapon: enables Ammo (outline)"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100532ed"
+kind = "site"
+name = "gun fit: '_df' default clip"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10053510"
+kind = "function"
+name = "constructor ammunition fit"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100537b0"
+kind = "function"
+name = "constructor armour fit"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10053b00"
+kind = "site"
+name = "part removal, categories 0 and 5: the whole project destroyed and the designer laid out again"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10053c62"
+kind = "site"
+name = "part removal, category 7: armour"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10053cdc"
+kind = "table"
+name = "jump table of the part removal, entered at the part category 0 to 7"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10053e6d"
+kind = "site"
+name = "turret removal: a part in a row the turret hosts taken off through the same removal, 0x10053a50"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10053fdc"
+kind = "site"
+name = "turret removal: a part in another row the turret hosts taken off through the same removal"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005428c"
+kind = "site"
+name = "gun removal: the clip in an Ammo row the gun hosts taken off through 0x10053a50"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100552d9"
+kind = "site"
+name = "project loader: the first of its adds, which fill a fresh project row by row"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10055c70"
+kind = "function"
+name = "open the constructor: +4, mode +0x28, grade +0x18; also: open the warbot designer for a factory; also: designer open: refused while +0x28 is set; stores record +0x3c, kind, fifth argument; +0x2c = 1; unit flags 9; cursor; lays out 0x1004dff0 with the string"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10055ca6"
+kind = "site"
+name = "open the constructor: the fifth argument, the grade, into +0x18"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006eb11"
+kind = "site"
+name = "part box row draw: pushes '%6s' for a quoted field"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006eb5e"
+kind = "site"
+name = "part box row draw: pushes '%6.1f' for a field's value"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006f442"
+kind = "site"
+name = "part box value, field product: property 144 as it stands; no template names it"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006f4ac"
+kind = "site"
+name = "part box value, field range: 723 when device 0 is no gun"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006f6d0"
+kind = "function"
+name = "Iron_3D.ini [TEMP]: NORMALIZE, OFFENCE_MIN/MAX, DEFENCE_MIN/MAX into 0x1010bf60..0x1010bf70"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006fc00"
+kind = "function"
+name = "constructor unit box: title, weight/spare 124/137 '%-.f / %-.f', speed 145 x 3.6, defence 177, offence 178, sensor 0x50; returns spare > 0; also: design numbers box: name yellow, 5069-5073 rows in green, values right-aligned to x+132 in 0xffb4b4ff or red, units at x+135"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006ff14"
+kind = "site"
+name = "unit box: the weight figures red 0xffff0000 unless the spare payload is above 0, else 0xffb4b4ff"
+doc = "docs/38-designs/"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100700e3"
+kind = "site"
+name = "unit box defence: with [TEMP] NORMALIZE, 0 / 100 / round(100 / (max - min) x (v - min))"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100702f5"
+kind = "site"
+name = "unit box offence: the same normalisation over OFFENCE_MIN/MAX"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007068e"
+kind = "site"
+name = "unit box returns true only when the spare payload is above 0"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10074d68"
+kind = "site"
+name = "unit record's bind (slot 3): calls the base record's bind 0x1007e3c0 first"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075eb2"
+kind = "site"
+name = "unit naming: the clan's count is raised for every unit named, Human and Animal included"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10076490"
+kind = "function"
+name = "class word by Type: 6200 transport, 6201 builder, 6202 warrior, 6203 HQ, 6204 hero, else 6205 Unknown"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100765e0"
+kind = "function"
+name = "design name '%s-%s %s': three letters, itoa(n) or 'X' for 0, the class word"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007e435"
+kind = "site"
+name = "record bind: the object's interface 0x10, its behaviour, kept at +0x44"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007e538"
+kind = "site"
+name = "record bind: interface 0x10 slot 26 asked for 0x201, the size class, for the record's +0x30"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10086de0"
+kind = "function"
+name = "the record that the level's building list +0x71c gives for a building"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008a690"
+kind = "function"
+name = "part category: 0 chassis, 1 turret or building turret/defence/upgrade, 2 weapon or building radar, 3 device, 4 ammo, 5 building, 6 brain, 7 armour"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008a879"
+kind = "site"
+name = "catalogue collector: keeps a prefix match only if researched and in the tree, unless FULL_RESEARCH_TREE"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008a9a0"
+kind = "function"
+name = "catalogue collector over several prefixes: TRFB order, any prefix matching"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10090900"
+kind = "function"
+name = "catalogue: does a part id start with the prefix"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100980f1"
+kind = "site"
+name = "factory screen: its record's +0x30, the grade, pushed as the fifth argument of the constructor's open"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009810a"
+kind = "site"
+name = "factory screen opens the constructor in mode 1 with its unit record's +0x30; also: factory screen: open the designer (0x10055c70) with record +0x3c, kind 1, \"r\", 0, record +0x30"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100983e2"
+kind = "site"
+name = "factory: the design to %s\\units\\view_unit_%d.dat, its logic id"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009842f"
+kind = "site"
+name = "factory: the design to %s\\units\\bld_unit_%d.dat when 0x10086cf0 allows"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10104d98"
+kind = "datum"
+name = "the constant '%6.1f', every value of a part's box"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10104da0"
+kind = "datum"
+name = "the constant '%6s', a quoted field of a part's box"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1010bf60"
+kind = "datum"
+name = "[TEMP] NORMALIZE; OFFENCE_MIN +4, OFFENCE_MAX +8, DEFENCE_MIN +0xc"
+doc = "docs/38-designs/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1010bf70"
+kind = "datum"
+name = "[TEMP] DEFENCE_MAX"
+doc = "docs/38-designs/evidence.md"
+read = true

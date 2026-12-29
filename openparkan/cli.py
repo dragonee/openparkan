@@ -819,7 +819,7 @@ def cmd_behaviour(args, game: Path) -> int:
     fml = match[0].with_suffix(behaviour.FORMULAS)
     exprs = behaviour.formulas(match[0]) if fml.exists() else None
     print(f"{match[0].name}: {len(script.handlers)} handlers, {script.nodes} nodes")
-    print("# fnN indexes ai.dll's 73-slot function table; see docs/15-behaviour.md "
+    print("# fnN indexes ai.dll's 73-slot function table; see docs/15-behaviour/ "
           "for what each one reads\n")
     for line in behaviour.render(script, table, args.handler or "", exprs):
         print(line)

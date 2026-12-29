@@ -1,6 +1,6 @@
 //! The music: the CD's tracks, which the install ships as `MUSIC/TrackNN.ogg`, played as
 //! `iron3d.dll`'s CD player and `Ngi32.dll`'s CD object drive them. See
-//! `docs/34-progression.md`, "Music: the CD's tracks".
+//! `docs/34-progression/`, "Music: the CD's tracks".
 
 use std::path::{Path, PathBuf};
 
@@ -51,7 +51,7 @@ pub struct CdPlayer {
 impl CdPlayer {
     /// The install's tracks and `Iron_3D.ini`'s `PLAY_CD_MUSIC`.
     ///
-    /// STAND-IN: docs/34-progression.md#music-the-cds-tracks--read-and-measured -- the
+    /// STAND-IN: docs/34-progression/evidence/sound.md#music-the-cds-tracks -- the
     /// track count the install's `winmm.dll` reports is not read: it is the highest
     /// `TrackNN.ogg` present, and a track with no file is not audio.
     pub fn open(game: &Path, seed: u32) -> CdPlayer {

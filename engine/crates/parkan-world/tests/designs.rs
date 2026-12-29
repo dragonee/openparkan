@@ -1,5 +1,5 @@
 //! The robot constructor's designs against the install and the recording of Mission 02
-//! (docs/38-designs.md).
+//! (docs/38-designs/).
 
 use parkan_formats::{gamedir, mission, objects};
 use parkan_world::assembly::Assembly;

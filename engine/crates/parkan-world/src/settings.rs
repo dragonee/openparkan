@@ -61,7 +61,7 @@ pub fn with_value(text: &str, section: &str, key: &str, value: &str) -> String {
 }
 
 /// The level ratio `GAME_LEVEL` picks (`iron3d.dll:0x10076010`): 0 `EASY`, 1 `MEDIUM`,
-/// anything else `HARD`. See `docs/26-damage.md`, "The difficulty ratio".
+/// anything else `HARD`. See `docs/26-damage/`, "The difficulty ratio".
 pub fn level_ratio(game: &Path) -> f32 {
     let level = value(game, "CS", "GAME_LEVEL").and_then(|v| v.parse::<i32>().ok()).unwrap_or(1);
     level_ratio_at(game, usize::try_from(level).unwrap_or(usize::MAX))
@@ -85,7 +85,7 @@ pub fn game_level(game: &Path) -> usize {
 
 /// `[CS] FORCE_SOFTWARE_CURSOR`, read as `atoi` reads it (`iron3d.dll:0x100614e8`): anything
 /// but 0 has the display draw the cursor itself (its slot 21 handed 0, `0x10061534`). The
-/// install's own file sets 1. See `docs/42-selection.md`, "The cursor shows a state".
+/// install's own file sets 1. See `docs/42-selection/`, "The cursor shows a state".
 pub fn software_cursor(game: &Path) -> bool {
     value(game, "CS", "FORCE_SOFTWARE_CURSOR").is_some_and(|v| atoi(&v) != 0)
 }

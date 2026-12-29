@@ -1001,7 +1001,7 @@ fn c03_m02s_raider_lands_its_winged_ssm_on_the_bunker_from_afar_and_spends_none_
 /// its span — put the sight on a line from `TurretCenter` within half a degree of the point,
 /// wherever the point stands within the pitch channel's reach: 0.09° at most over the eight. The
 /// angles are taken from the turret's rest, not from where it looks, so what could be left is
-/// the turret's own start, which is level within a degree (docs/30, "Aiming and the camera").
+/// the turret's own start, which is level within a degree (docs/30, "The yaw and pitch channels").
 #[test]
 #[ignore = "needs the game install"]
 fn c03_m02s_traced_turrets_look_at_their_point_from_their_rest() {
@@ -3656,7 +3656,7 @@ fn c02_m04s_walkers_go_round_their_buildings_and_none_stands_at_speed() {
 /// (648, 1563). They stood under the engine's old account of an animal's walk, its points at the
 /// walk's own height and no plan made again from a point passed far off: put back in place, the
 /// same 150 s finds the same three, 31, 22 and 24 s at more than 5 m/s. With the walker's heights
-/// and its replan, which test no Type (`Behavior.dll:0x10040f20`, `0x1003c80a`-`0x1003c8d5`), the
+/// and its replan, which test no Type (`Behavior.dll:0x10040f20`, `0x1003c804`-`0x1003c8d5`), the
 /// bird flies on (docs/24, "What a wall does to a walk"). The tushkans walked on too while the
 /// engine's Wizard sampled a frame ahead; sampling a state step ahead, as read, they stand in their
 /// stand anchor with more than the 6 m/s their walk anchors top out at written, which no state of

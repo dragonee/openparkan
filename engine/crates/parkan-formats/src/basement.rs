@@ -1,7 +1,7 @@
 //! A building's `.bas`, its ground plan: rings of corners in the model's frame, the traced
 //! inner ring carrying where each corner was taken off the mesh, the outer clearance ring
-//! none. See `docs/07-objects.md`, "`.bas` is a building's ground plan", and
-//! `docs/03-terrain.md`, "Placing a building cuts the landscape".
+//! none. See `docs/07-objects/`, "`.bas` is a building's ground plan", and
+//! `docs/03-terrain/`, "Placing a building cuts the landscape".
 
 use crate::FormatError;
 

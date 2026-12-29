@@ -1,6 +1,6 @@
 //! A campaign mission's briefing as the player sees it: the flythrough's camera, the voices it
 //! starts, and its screen, a fade under two black bars, the mission's title and the subtitle.
-//! See `docs/21-briefing.md`, "How the briefing is shown".
+//! See `docs/21-briefing/`, "How the briefing is shown".
 
 use std::path::Path;
 
@@ -93,7 +93,7 @@ impl Briefing {
         if stops.is_empty() {
             return Ok(None);
         }
-        // STAND-IN: docs/21-briefing.md#when-it-runs--read -- an absent `SUBTITLES` hides
+        // STAND-IN: docs/21-briefing/evidence.md#when-it-runs -- an absent `SUBTITLES` hides
         // them in the game, whose reader's default is `error`, 0 as an integer
         // (`iron3d.dll:0x10005513`); here it shows them. The install's ini sets 1.
         let subtitles =

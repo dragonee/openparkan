@@ -17,7 +17,7 @@ the same shape a mission property has::
 
 All 32 members walk to the byte.  ``Behavior.dll`` binds the variables to a
 struct by name through ``MVarSet::LinkVar``, checking the type name against
-the three above; see ``docs/23-economy.md``.
+the three above; see ``docs/23-economy/``.
 
 The economy is in the building profiles.  ``Transfer_Power_Out`` is what a
 building puts into its clan's power pool each second, ``Use_Power`` and

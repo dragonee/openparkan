@@ -22,7 +22,7 @@ const WINDOW_SIZE: [&str; 2] = ["DISPLAY_WIDTH", "DISPLAY_HEIGHT"];
 /// The player's own settings; for those never set, the install's game level and its music on or
 /// off, and whole volumes.
 ///
-/// DEPARTURE: docs/43-shell.md#the-audio-options--read-and-seen -- the install's own volumes
+/// DEPARTURE: docs/43-shell.md#the-audio-options -- the install's own volumes
 /// are not taken: they are what the original was last turned to on that machine, against its
 /// system's mixer, and this engine plays at the level its files have until the player turns it
 /// down here.
@@ -148,7 +148,7 @@ fn change(path: Option<&Path>, changed: impl Fn(&str) -> String) -> Result<()> {
 
 /// Where wins are kept.
 ///
-/// DEPARTURE: docs/43-shell.md#which-missions-are-open--read -- the game keeps them in the
+/// DEPARTURE: docs/43-shell.md#which-missions-are-open -- the game keeps them in the
 /// install's own file, which the engine neither writes nor reads: an install need not be writable,
 /// and what is in it is how far somebody has come in the game. With `in_game` it is that file.
 pub fn dispatcher(game: &Path, in_game: bool) -> Option<PathBuf> {

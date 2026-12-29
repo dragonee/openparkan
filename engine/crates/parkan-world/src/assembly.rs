@@ -3,7 +3,7 @@
 //! The port of `openparkan/assembly.py`, checked against it by the golden
 //! cross-check. A child part's root node takes its host socket's pose, so its
 //! transform is the socket composed with the inverse of the part's root,
-//! composed down the assembly tree. See `docs/07-objects.md`.
+//! composed down the assembly tree. See `docs/07-objects/`.
 
 use std::cell::RefCell;
 use std::collections::HashMap;

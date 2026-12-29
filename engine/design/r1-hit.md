@@ -1,4 +1,4 @@
-<!-- Phase R research note R1: How a round hits. Where this note and docs/ disagree, docs/ wins: docs/26-damage.md#the-hit-test--read-and-measured -->
+<!-- Phase R research note R1: How a round hits. Where this note and docs/ disagree, docs/ wins: docs/26-damage/evidence/hits.md#the-hit-test -->
 
 > **Superseded since this note was written:**
 >

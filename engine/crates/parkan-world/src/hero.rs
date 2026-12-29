@@ -1,6 +1,6 @@
 //! The player's hero: a [`Robot`] its pilot drives from the input table, and the eye in
-//! it. The chassis's record names the input table; see `docs/14-controls.md`,
-//! `docs/24-motion.md` and `docs/30-turrets.md`, "Aiming and the camera".
+//! it. The chassis's record names the input table; see `docs/14-controls/`,
+//! `docs/24-motion/` and `docs/30-turrets/`, "The player's eye".
 
 use std::ops::{Deref, DerefMut};
 use std::path::Path;
@@ -93,7 +93,7 @@ impl Hero {
     }
 
     /// A pilot for a unit's own input table: its chassis record's `.tbl`
-    /// (docs/39-boarding.md, "Driving": `m2.tbl` for a flyer, `m1.tbl` for the rest), or for a
+    /// (docs/39-boarding/, "Driving": `m2.tbl` for a flyer, `m1.tbl` for the rest), or for a
     /// chassis that names none, a building's, [`DEFAULT_TABLE`].
     pub fn pilot_for(assembly: &mut Assembly, chassis_record: &str) -> Result<Pilot> {
         let table = assembly

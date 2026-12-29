@@ -5,7 +5,7 @@
 ``LoadCursorFromFileA`` -- and the same cursor as a software strip: four phases
 ``WIDTH`` wide stepping right from ``OFFSET_X``, ``OFFSET_Y`` on ``TEXTURE``,
 with ``EXTENT_X``, ``EXTENT_Y`` as the hot spot and ``PHASE_DELAY`` milliseconds
-a phase.  See ``docs/42-selection.md``.
+a phase.  See ``docs/42-selection/``.
 
 An ``.ani`` is a RIFF ``ACON`` file::
 

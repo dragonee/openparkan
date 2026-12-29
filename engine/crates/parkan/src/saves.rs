@@ -244,7 +244,7 @@ impl App {
             if !self.play.as_ref().is_some_and(|p| p.may_save()) {
                 return;
             }
-            // DEPARTURE: docs/39-boarding.md#the-game-menu--read -- a slot never used is named
+            // DEPARTURE: docs/39-boarding/evidence.md#the-game-menu -- a slot never used is named
             // "empty", which a name typed into it starts with, and which it keeps if none is. Here
             // it opens blank, and a save given no name takes its mission's.
             let name =

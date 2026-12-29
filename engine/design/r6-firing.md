@@ -1,4 +1,4 @@
-<!-- Phase R research note R6: Firing, from button to round. Where this note and docs/ disagree, docs/ wins: docs/29-weapons.md#firing-from-button-to-round--read-and-measured -->
+<!-- Phase R research note R6: Firing, from button to round. Where this note and docs/ disagree, docs/ wins: docs/29-weapons/ -->
 # R6 → engine: firing the hero's guns (Mission 01)
 
 Tags: **F** means faithful (read or measured; the sources are in doc.md and

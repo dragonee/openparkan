@@ -16,11 +16,11 @@ which of them have the shape, with the straight-line run of instructions before 
 pushes are counted only since the last call or branch, so an argument set up across a branch
 is missed; and a module built without optimisation loads its receiver twice, once to push and
 once for the vtable, and matches nothing -- `Terrain.dll` is one, and its callers are found by
-what they push (docs/11-effects.md, "Who passes the draw's pass argument").
+what they push (docs/11-effects/, "Who passes the draw's pass argument").
 
 The control is the listener's setter, slot 5 of a three-argument interface: the search finds
 its one call, `World3D.dll:0x10013c34`, which an earlier pass that looked for the stored
-pointer had published as absent (docs/11-effects.md, "How a sound is heard").
+pointer had published as absent (docs/11-effects/, "How a sound is heard").
 
 See ../docs/09-method.md.  This recovers which calls the engine makes; no code is copied out
 of it.

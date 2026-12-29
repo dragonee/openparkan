@@ -43,7 +43,7 @@ fn every_archive_in_the_install_opens() {
 }
 
 /// Every `Tfnt` the install ships: `gamefont.rlb`'s and `sys.lib`'s `ARIALTEX.TFT` and
-/// the nine of `ui/font.lib`. See `docs/12-rsli.md`, "The header's four words are the
+/// the nine of `ui/font.lib`. See `docs/12-rsli/`, "The header's four words are the
 /// font's metrics".
 #[test]
 #[ignore = "needs the game install"]
@@ -109,7 +109,7 @@ fn all_eleven_fonts_step_one_past_the_advance_and_draw_one_texel_to_the_pixel() 
 /// `R_M_03`'s six wheels turn once through frames 14 to 18, and frame 19 is where the turn
 /// wraps: five carry a zero quaternion there and the left middle one `(0, 0, 71, 0)`, which
 /// the game's matrix makes the identity of (`Ngi32.dll:0x10017e60`) and normalising made a
-/// half turn about y. See `docs/10-sky.md`, "The lit colour is the game's own".
+/// half turn about y. See `docs/10-sky/`, "The lit colour is the game's own".
 #[test]
 #[ignore = "needs the game install"]
 fn a_medium_chassis_s_left_middle_wheel_wraps_its_turn_as_its_five_siblings_do() {

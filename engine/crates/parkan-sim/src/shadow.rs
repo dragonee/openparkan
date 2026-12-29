@@ -1,4 +1,4 @@
-//! A robot's shadow (docs/07-objects.md, "A robot casts a shadow on the ground under it").
+//! A robot's shadow (docs/07-objects/, "A robot casts a shadow on the ground under it").
 //!
 //! `CShade::BeginDraw` and `EndDraw` (`Terrain.dll:0x10051590`, `0x10052630`) bracket a robot's
 //! draw. The robot is drawn black, from its light, into a cell of a 256-texel page; a square

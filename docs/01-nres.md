@@ -1,11 +1,25 @@
 # NRes — the container format
 
-Every archive Parkan: Iron Strategy ships is the same container: `*.rlb`,
-`*.lib`, `*.dlb`, `*.res`, the per-mission `*.trf` scripts, and the per-map
-`Land.msh` / `Land.map`. 116 files in a Steam install, 6697 members in total.
+Parkan: Iron Strategy keeps its textures, sounds, models and maps in archives:
+single files that hold many smaller ones. NRes is the kind it uses for almost all
+of them, so this is the first page to read for anyone who wants to look inside
+the game's data.
 
-Two files are *not* NRes: `gamefont.rlb` and `sprites.lib` — see
-[06-open-questions.md](06-open-questions.md).
+An NRes file is a short header, then the files it holds, called its *members*,
+one after another, and at the very end a directory. The directory says of each
+member what it is called, what type it is, how long it is and where it starts.
+
+A Steam install has 116 of them, with 6697 members in total: `*.rlb`, `*.lib`,
+`*.dlb`, `*.res`, the research trees `*.trf`, and each map's `Land.msh` and
+`Land.map`. Two files with the same endings are of another kind, `gamefont.rlb`
+and `sprites.lib`: they are [RsLi](12-rsli/).
+
+To look inside one:
+
+```
+uv run openparkan ls Textures.lib --type Texm
+uv run openparkan extract sounds.lib --out /tmp/sounds
+```
 
 ## Layout
 
@@ -55,22 +69,23 @@ directory order is `0, 5, 6, 7, 8, 9, 10, 11, 12, 16, 1, 4, 15, 13, 14, 2, 3`.
 Treat it as an opaque id the engine uses to cross-reference members; do not
 assume it matches iteration order.
 
-**The element count at +4 is real, and sometimes essential.** It is zero on
-most members, which is why it first looked like padding, but it is non-zero on
-2119 of 5928 members across the install. `ArealMap.dll` reads its areal count
-from this field and nowhere else, so `Land.map` cannot be parsed without it.
-For terrain streams it equals `size / stride` exactly — 231 of 231 streams
-across all 33 maps — which independently confirms the vertex and face counts
-derived from the stream data itself.
+**The element count at +4 is sometimes essential.** It is zero on most members
+and non-zero on 2119 of 5928 across the install. `ArealMap.dll` reads its areal
+count from this field and nowhere else, so [`Land.map`](08-arealmap.md) cannot
+be parsed without it. For terrain streams it equals `size / stride` exactly —
+231 of 231 streams across all 33 maps — which independently confirms the vertex
+and face counts derived from the stream data itself.
 
-**`Material.lib` uses both count fields for something else.** +8 is the
-record's **format version** — 6 on all 905 — and `World3D.dll`'s parser gates
-the header's last four fields on it, so a member of this archive cannot be
-parsed without reading its directory entry first. +4 is a **flags byte**: bit
-1 and bits 2–5 each go into a field of the loaded material, and the byte
-separates the library by transparency (not one of the 54 materials whose byte
-is 0 names a texture that carries alpha; 416 of the 417 whose byte is 2 name
-an `ARGB8888`). See [07-objects.md](07-objects.md#the-material-chain).
+**`Material.lib` uses the words at +4 and +8 for something else.**
+- **+8 is the record's format version**, 6 on all 905. `World3D.dll`'s parser
+  gates the header's last four fields on it, so a member of this archive cannot
+  be parsed without reading its directory entry first.
+- **+4 is a flags byte.** Bit 1 and bits 2–5 each go into a field of the loaded
+  material, and the byte separates the library by transparency: not one of the
+  54 materials whose byte is 0 names a texture that carries alpha, and 416 of
+  the 417 whose byte is 2 name an `ARGB8888`.
+
+See [07-objects](07-objects/evidence/materials.md#the-material-chain).
 
 **Names are not unique.** In `Land.msh` every member is called `Land` and only
 the numeric type distinguishes them. Look members up by type there, by name
@@ -92,10 +107,15 @@ mission directories, as do mixed-case member names. Look up case-insensitively.
 | `BULL`, `WPNS` | `objects.rlb` | projectile and weapon records |
 | `INTO`, `EXTO`, `STAT`, `FORT`, `BTLU` | `objects.rlb` | object class records |
 | `SUND`, `SUNO` | `system.rlb`, `objects.rlb` | sun / lighting |
-| `TRF0`–`TRFB` | `MISSIONS/SCRIPTS/*.trf` | behaviour graph streams |
+| `TRF0`–`TRFB` | `MISSIONS/SCRIPTS/*.trf` | the [research tree](16-research/) |
 
 ## Verified by
 
 `uv run openparkan verify`: header size agreement, 8-byte alignment,
 non-overlapping ranges and zero-filled padding over all 116 archives, plus the
 element-count field against `size / stride` for every terrain stream.
+
+## What isn't known
+
+- **What the `index` field counts.** It follows neither the directory's order nor
+  the order of the members in the file.

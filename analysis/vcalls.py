@@ -1,6 +1,6 @@
 """Every call made through one C++ object's vtable, across the whole install.
 
-Two entries in `../TODO.md` were negatives -- nobody asks a material for its
+Two answers about the material manager were negatives -- nobody asks a material for its
 second animation track, nobody reads its class byte -- and a negative is only
 worth publishing if the search that produced it can be shown to find the
 things that *are* there.  This is that search, and it runs in two passes.

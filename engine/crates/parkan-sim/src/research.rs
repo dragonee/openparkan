@@ -1,6 +1,6 @@
 //! Research as `Behavior.dll` runs it: a clan's tree state, what completing an item opens,
 //! and a research centre's task, order 14, with its three budgets. See
-//! `docs/16-research.md`, "Researching" and "Completing".
+//! `docs/16-research/`, "Researching" and "Completing".
 
 use parkan_formats::research::{AVAILABLE, IN_TREE, RESEARCHED, Tree};
 use serde::{Deserialize, Serialize};

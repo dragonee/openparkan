@@ -2,7 +2,7 @@
 //! down the left with its lock, the page a column button opens — the battle units, builders
 //! and transports with their unit box, rows and order menu; the factory; the towers, bunkers
 //! and other buildings — the commander's satellite map and the message box. See
-//! `docs/41-commander.md` and `docs/40-command-mode.md`, "What command mode draws".
+//! `docs/41-commander/` and `docs/40-command-mode/`, "What command mode draws".
 
 use parkan_sim::hq;
 
@@ -661,7 +661,7 @@ fn band_and_cursor(cockpit: &Cockpit, ink: &mut Ink, now_ms: f64) {
 /// device that renders in a window ([`Cockpit::system_cursor`], docs/40, "What command mode
 /// draws"); the install's own file sets 1, and the game draws this cursor.
 ///
-/// STAND-IN: docs/40-command-mode.md#what-command-mode-draws--read -- with the setting 0 the
+/// STAND-IN: docs/40-command-mode/evidence.md#what-command-mode-draws -- with the setting 0 the
 /// game shows the system's cursor instead, each state's `HARDWARE_CURSOR` `.ani` through
 /// `SetCursor`; that is not built: the software cursor is drawn whatever the setting, and the
 /// system's hidden.

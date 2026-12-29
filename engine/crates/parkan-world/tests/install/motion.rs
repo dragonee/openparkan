@@ -46,7 +46,7 @@ fn a_strafe_turns_the_hull_while_the_turret_holds_the_sight() {
     let rest = against_heading(&hero);
 
     // Through the strafe turn and two run cycles past it: his torso turns against his body's
-    // stride (docs/30, "Aiming and the camera"), and leaves under a degree where two states blend.
+    // stride (docs/30, "The eye holds the heading"), and leaves under a degree where two states blend.
     hero.key("SCAN_A", true);
     let mut turned = 0.0_f32;
     for _ in 0..60 {

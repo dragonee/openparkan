@@ -1,5 +1,5 @@
 //! The middle of the cockpit: the radar and its two gauges (`iron3d.dll:0x1003fb90`), the row
-//! of indicators under it (`0x1003f150`), and the reticle (`0x10042ed0`). See `docs/35-hud.md`,
+//! of indicators under it (`0x1003f150`), and the reticle (`0x10042ed0`). See `docs/35-hud/`,
 //! "The radar and the indicators below it".
 
 use std::f32::consts::{FRAC_PI_2, PI};
@@ -232,7 +232,7 @@ pub fn draw(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play, water_level: f32)
 
 /// The eight indicators (`0x1003f270`): a lamp dark, lit or red, and an icon grey, white or red.
 ///
-/// STAND-IN: docs/35-hud.md#the-indicators--read-and-seen -- the figure is lit while the
+/// STAND-IN: docs/35-hud/evidence/cockpit.md#the-indicators -- the figure is lit while the
 /// interface's mode is 0 or 1 and the warning is red for 3 s after *Risk area!*
 /// (`0x10062950`); here the figure is always lit and the warning always grey.
 fn indicators(ink: &mut Ink, play: &Play, page6: u16, ui_menu: u16, ui_menu3: u16) {

@@ -1,0 +1,2353 @@
+# Every address of the game's code that docs/32-builder/ cites.  Format: analysis/README.md.
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100018fc"
+kind = "site"
+name = "agent's QueryInterface: 0x303 hands back the hall way at +0x180"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100034fe"
+kind = "site"
+name = "agent build calls CreateHallWay"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000350c"
+kind = "site"
+name = "agent build files what answers interface 0x303, the hall way, at +0x180"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100192d6"
+kind = "function"
+name = "import thunk of CreateHallWay"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1000a6b0"
+kind = "function"
+name = "MHallWay slot 3: the vertex count"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1001ce90"
+kind = "function"
+name = "registers the twelve BuildDat.lst schemes by name and building Type"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10039454"
+kind = "datum"
+name = "MHallWay's vtable, slot 13: GetBestVertexOfType"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10001307"
+kind = "site"
+name = "going inside a building: refused while its property 0x202 is above 0"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004415"
+kind = "site"
+name = "MakeNewOrder: over a running order 24, an upgrade, another 24 is refused, even on its way there"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004546"
+kind = "site"
+name = "MakeNewOrder: over a running order 20, leaving, a new order is appended whatever its insert mode"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10006220"
+kind = "function"
+name = "behaviour slot 50: a building re-registers its areal-map obstacle"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10008790"
+kind = "function"
+name = "ore capacity by Type: Transport_MaxOre, Mine_MaxOre or Storage_MaxOre into property 0x2000100's maximum"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100092c0"
+kind = "function"
+name = "MBehaviour slot 18, property set: stores the value unclamped, then marks it changed for the network"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100093e0"
+kind = "function"
+name = "MBehaviour slot 19, property get: 0x2000001/0x8000001/0x8000002 from the control record, else the table"
+doc = "docs/32-builder/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000a5ec"
+kind = "site"
+name = "behaviour property 0x202: the construction sphere's fourth word, its radius"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000a6f3"
+kind = "site"
+name = "behaviour property 0x203/0x20b: an octagon round the construction sphere, r / cos 22.5 deg + 20, as the obstacle"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000a82c"
+kind = "site"
+name = "behaviour property 0x20c: 1 while the current task is order 18 (under construction)"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000b9e0"
+kind = "function"
+name = "MBehaviour slot 38: messages 0x101/0x103 start/stop the basement check, else IsPlacementValid"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000ba17"
+kind = "site"
+name = "message 0x101: StartCheckMaxBasementAngle"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000ba45"
+kind = "site"
+name = "message 0x103: StopCheckMaxBasementAngle"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000ba63"
+kind = "site"
+name = "IsPlacementValid slope limit 0.88 with a builder"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000ba6d"
+kind = "site"
+name = "IsPlacementValid slope limit 0.8 without"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000baa4"
+kind = "site"
+name = "IsPlacementValid asks the model for interface 0x303, its hall way"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000babc"
+kind = "site"
+name = "IsPlacementValid asks the model for interface 0x17, IBuilding"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000baf4"
+kind = "site"
+name = "a flying builder (variable 0x207 = 1) skips the path test"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000bb0d"
+kind = "site"
+name = "IsPlacementValid: the builder's own place, the record at MBehaviour +0x124, as the path's start"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000bba2"
+kind = "site"
+name = "IsPlacementValid: the model's sphere centre made a place, slot 48, as the path's goal"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000bcf8"
+kind = "site"
+name = "IsPlacementValid sets the path search's gates: no flyer's link, and the builder's size class"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000bdd9"
+kind = "site"
+name = "placement sphere radius + 5"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000be44"
+kind = "site"
+name = "placement: other buildings' spheres must not overlap"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000bf21"
+kind = "site"
+name = "placement: 'Intersects with' another building"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000bf4a"
+kind = "site"
+name = "placement: each bit-1 vertex of interface 0x303 on a usable areal"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000bf65"
+kind = "site"
+name = "IsPlacementValid tests a hall-way vertex's flag 1, an exit"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000bf7a"
+kind = "site"
+name = "IsPlacementValid: the areal under an exit, and its first flag word at +0x20"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000bfa9"
+kind = "site"
+name = "placement: vertex loop"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000c108"
+kind = "site"
+name = "IsPlacementValid goes straight to the basement test for a model with no hall way"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000c128"
+kind = "site"
+name = "placement: CheckMaxBasementAngle against the slope limit, 'Ugly Basement'"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000c9b0"
+kind = "function"
+name = "MBehaviour slot 48: callback 3 (+0xa58), 'failed to build', which iron3d.dll files as 0"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10014650"
+kind = "function"
+name = "behaviour constants block: [+0x20] + 0x694"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10014660"
+kind = "function"
+name = "behaviour constants block: [+0x20] + 0x694 (83 calls between the two getters; no read of +0x30 or +0x3c)"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100146b0"
+kind = "function"
+name = "ground height at x, y"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100152d3"
+kind = "site"
+name = "collecting a clan's buildings: passes over one whose property 0x202 is above 0"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001be10"
+kind = "function"
+name = "device lists: a turret (type 1) opens an entry; guns (2) and builder beams (30) go to separate lists in it"
+doc = "docs/32-builder/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001c137"
+kind = "site"
+name = "type 30, the builder beam, filed in the turret entry's second list"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001da6c"
+kind = "site"
+name = "CreateObjectFromScheme: DeleteGameObject on a building whose sphere meets another's"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001db51"
+kind = "site"
+name = "CreateObjectFromScheme: DeleteGameObject on an object its behaviour rejects"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001e007"
+kind = "site"
+name = "CreateObjectFromScheme: a building created in build mode (bit 2) is given order 18 param 0"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10020910"
+kind = "function"
+name = "path search between two graph nodes"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002536e"
+kind = "site"
+name = "fight playback: sends a component state 0x200 from a network message ('Fireing')"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002599c"
+kind = "site"
+name = "aim part pick: 0x200 read as a property through the device manager, not sent as a state"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10026990"
+kind = "function"
+name = "property table get: record +0x14, and +8 through the pointer"
+doc = "docs/32-builder/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100269e0"
+kind = "function"
+name = "property table set: value at record +0x14, the second word at +8 if given; no bounds"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100284f0"
+kind = "function"
+name = "M_Task_Build state names: Cannot, GoToStorage, OreOnBoard, GoToBuild, Wait"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100285f0"
+kind = "function"
+name = "M_Task_Build::SetTarget: building Type at +0x60; target 0x206 a matrix, 0x202 a place, 0x204 none"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10028606"
+kind = "site"
+name = "M_Task_Build::SetTarget zeroes the wait's start, +0x128"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10028800"
+kind = "function"
+name = "M_Task_Build::StartTask: the Type's level-0 scheme .dat, its parts' build ore summed into +0x120"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10028a03"
+kind = "site"
+name = "M_Task_Build start refused: message 0x102 to the world object"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10028b1d"
+kind = "site"
+name = "M_Task_Build::StartTask zeroes the wait's start, +0x128"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10028b33"
+kind = "site"
+name = "M_Task_Build::StartTask: a walk the walker refuses fails the start"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10028b70"
+kind = "site"
+name = "M_Task_Build::StartTask answers 1, even where the chooser found no ore"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10028b80"
+kind = "function"
+name = "M_Task_Build::OnBehaviourTakt: load ore at a holder, min(100 x dt, its ore, cost - own ore), go to the site, create the building"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10028be2"
+kind = "site"
+name = "M_Task_Build takt, OreOnBoard: loads the least of 100 a second, the holder's ore and what the cost still lacks"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10028bfc"
+kind = "site"
+name = "M_Task_Build takt, OreOnBoard: a holder gone has it choose again"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10028d69"
+kind = "site"
+name = "M_Task_Build takt, ore loaded: zeroes the wait's start, +0x128, and goes on to GoToBuild"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10028d87"
+kind = "site"
+name = "M_Task_Build takt, state 0: the chooser is asked again, and a 0 ends the task"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10028db6"
+kind = "site"
+name = "M_Task_Build takt, GoToStorage: a holder gone or another clan's has it choose again"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10028e89"
+kind = "site"
+name = "Wait: now - +0x128 >= 1000 ms, then CreateBuilding and 'BuildTask is over'"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10028e8f"
+kind = "site"
+name = "Wait: builds once now - +0x128 >= 1000 ms; +0x128 is only ever zeroed"
+doc = "docs/32-builder/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10028e9a"
+kind = "site"
+name = "build Wait: CreateBuilding, then the cost taken from the builder's ore whether or not the building was made"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10028f40"
+kind = "function"
+name = "M_Task_Build go command: to the holder's ore place at Transport_SpeedPercent, to the site at Build_SpeedPercent"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10028ff0"
+kind = "function"
+name = "M_Task_Build chooser: a mine goes straight to the site; own ore >= Building_Cost too; else fetch; 0 with nowhere to, which ends the task silently at its next takt"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10028ff4"
+kind = "site"
+name = "a mine (0x80000004) goes straight to the site"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10029110"
+kind = "function"
+name = "builder's ore source: nearest clan mine or storage holding more than 1.5 x Building_Cost"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10029240"
+kind = "function"
+name = "M_Task_Build::CreateBuilding: CreateObjectFromScheme with the scheme, matrix and clan"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10029300"
+kind = "function"
+name = "builder's walk to the site (Build_SpeedPercent)"
+doc = "docs/32-builder/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10029318"
+kind = "site"
+name = "builder walks to the placement matrix's translation"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10029420"
+kind = "function"
+name = "has an intact builder beam: first type-30 device whose value 0x400 is above 0"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10029810"
+kind = "function"
+name = "recursive part cost: research-tree item's build ore and energy per part; unresearched fails"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002c1ba"
+kind = "site"
+name = "leave task: keeps leaving while the building's phase code (property 0x205) is 1 or 0x309"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10031150"
+kind = "function"
+name = "ShowUpgrade (order 18) SetTarget: param 0 Construct 5 phases, 1 CloseSphere 3, 2 finish 2 -- {code, flags, kick, seconds}"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100311c0"
+kind = "site"
+name = "ShowUpgrade: the phases of parameter 2 written, 'array set'"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100311fd"
+kind = "site"
+name = "ShowUpgrade: the phases of parameter 1 written, 'CloseSphere array set'"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10031253"
+kind = "site"
+name = "ShowUpgrade: the phases of parameter 0 written, 'Construct array set'"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100312c0"
+kind = "function"
+name = "ShowUpgrade start: first phase; ORDER_ROBOT_LEAVE to every unit within the sphere radius + 15"
+doc = "docs/32-builder/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100312f8"
+kind = "site"
+name = "ShowUpgrade start: a phase with code -1 sends the controller nothing"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10031680"
+kind = "function"
+name = "ShowUpgrade takt: phase change after seconds x 1000; code -> IControl 19; flag 1 sphere obstacle, 8 none; kick: ORDER_ROBOT_LEAVE to units within sphere radius + 20; done: building outline"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10031e70"
+kind = "function"
+name = "M_Task_Transport state names: Cannot, GoToMine, OreOnBoard, GoToStorage, OreOffBoard"
+doc = "docs/32-builder/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10031f70"
+kind = "function"
+name = "M_Task_Transport::SetTarget: ignores the target, clears mine and storage"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10031f90"
+kind = "function"
+name = "M_Task_Transport::StartTask"
+doc = "docs/32-builder/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10032000"
+kind = "function"
+name = "M_Task_Transport::OnBehaviourTakt: load 100/s to 2000 or the mine's last, unload 100/s, wait if full"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100321a4"
+kind = "site"
+name = "M_Task_Transport takt: state 4, unloading"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100322fd"
+kind = "site"
+name = "transport: the warehouse has under 0.1 free: state 5, wait by the mine"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1003230e"
+kind = "site"
+name = "M_Task_Transport takt: the storage full, state 5, steps aside to wait by its mine"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1003232a"
+kind = "site"
+name = "transport stepping aside: a quarter of its top speed"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10032330"
+kind = "site"
+name = "transport stepping aside: reads the task's mine (+0x58) and its first exit (+0x60)"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1003234d"
+kind = "site"
+name = "transport stepping aside: a try whose mine or exit is gone counts as one of the 100"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10032388"
+kind = "site"
+name = "transport stepping aside: a random point within 30 on each axis of the mine's first exit"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10032401"
+kind = "site"
+name = "transport stepping aside: a point the walk takes ends the tick in state 5"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10032408"
+kind = "site"
+name = "transport stepping aside: up to 100 tries"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10032415"
+kind = "site"
+name = "transport stepping aside: none of the 100 taken, so the tick ends as a full one does"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10032681"
+kind = "site"
+name = "transport state 5: storage or mine gone ends; foreign waits; storage with more than 0.5 free -> state 1 and go"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10032734"
+kind = "site"
+name = "M_Task_Transport takt: sets off for the mine, the go command"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100327b0"
+kind = "function"
+name = "transport go command: re-pick mine and storage; state 1 to the mine, 3 to the storage, at Transport_SpeedPercent"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10032870"
+kind = "function"
+name = "M_Task_Transport chooser: no mine or storage, Cannot; ore aboard, GoToStorage; else GoToMine"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10032a00"
+kind = "function"
+name = "transport's mine: nearest clan BUILDING_MINE whose 0x8 place is free"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10032b93"
+kind = "site"
+name = "transport's mine pick: its loading place, flag 8, for +0x5c"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10032baa"
+kind = "site"
+name = "transport's mine pick: its first exit, flag 1, for +0x60"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10032c50"
+kind = "function"
+name = "transport's storage: nearest clan BUILDING_STORAGE"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10032de9"
+kind = "site"
+name = "transport's storage pick: its place into +0x68"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10032e00"
+kind = "site"
+name = "transport's storage pick: its place into +0x6c"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10033150"
+kind = "function"
+name = "M_Task_Upgrade state names: Cannot, GoToBuild, SphereDown, SphereUp"
+doc = "docs/32-builder/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10033200"
+kind = "function"
+name = "M_Task_Upgrade's interrupt priority (slot 12): 0 for every reason from state 2 on"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10033250"
+kind = "function"
+name = "upgrade needs an intact builder beam (type 30, value 0x400 above 0)"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100332e0"
+kind = "function"
+name = "M_Task_Upgrade::SetTarget: own clan's building by LID, level + 1 below its scheme's length"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100333b0"
+kind = "function"
+name = "M_Task_Upgrade::StartTask: find a place to stand, else fail"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100333f6"
+kind = "site"
+name = "M_Task_Upgrade::StartTask failed: message 0x101 to the world object, its slot 51"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10033410"
+kind = "function"
+name = "M_Task_Upgrade::OnBehaviourTakt: invulnerable at the site, 50 s, then the next level's building"
+doc = "docs/32-builder/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10033502"
+kind = "site"
+name = "M_Task_Upgrade takt: arrived once the walker is done, wherever it stands"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100335a1"
+kind = "site"
+name = "M_Task_Upgrade on arrival: the old building is given order 18 param 1 (CloseSphere)"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1003363f"
+kind = "site"
+name = "upgrade completes 50000 ms after it began (or when the upgrader's clan word reads 0xfffe)"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10033655"
+kind = "site"
+name = "M_Task_Upgrade: the wait ends at once if the builder's owner word reads 0xfffe"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10033688"
+kind = "site"
+name = "M_Task_Upgrade: takes the old building's logic id, for the new one to stand under"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10033703"
+kind = "site"
+name = "M_Task_Upgrade: DeleteGameObject on the old building, at once"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1003371a"
+kind = "site"
+name = "M_Task_Upgrade: gives the new building the old one's logic id"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10033790"
+kind = "site"
+name = "M_Task_Upgrade: the new building is given order 18 param 2"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100338a0"
+kind = "function"
+name = "upgrade stand-off: a random point beside the building ('Place to upgrade where found')"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10033905"
+kind = "site"
+name = "upgrade stand-off: IBuilding slot 15 asked with 2, the construction sphere in the world"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1003393d"
+kind = "site"
+name = "upgrade stand-off: a builder already 20 to 70 past the sphere succeeds with no walk"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100339ea"
+kind = "site"
+name = "upgrade stand-off: the walk's speed, top speed x Go_SpeedPercent"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10033a08"
+kind = "site"
+name = "upgrade stand-off: up to 100 tries"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10033a11"
+kind = "site"
+name = "upgrade stand-off: 'Cannot find place where to upgrade', all 100 tries refused"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10033a60"
+kind = "function"
+name = "M_Task_Upgrade: whether it is still on its way, state +0x58 at 1 (GoToBuild); MakeNewOrder refuses every order once it is not"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100366b0"
+kind = "function"
+name = "a position's place on the navigation graph (for IsPlacementValid's path)"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1003bd47"
+kind = "site"
+name = "MWalker::SetTarget: the areal under a goal, and its first flag word at +0x20"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10043220"
+kind = "function"
+name = "navigation graph node lookup (for IsPlacementValid's path)"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100592e8"
+kind = "datum"
+name = "MBehaviour IAgent vtable slot 38"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10059768"
+kind = "datum"
+name = "30: the least an upgrade point stands past the sphere, and a turned-away transport's reach on each axis"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10059a4c"
+kind = "datum"
+name = "12.566392, two turns: the range of the upgrade point's bearing"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10059a70"
+kind = "datum"
+name = "35: the random part of the upgrade point's distance past the sphere"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10059aa4"
+kind = "datum"
+name = "0.25: the share of its top speed a turned-away transport walks at"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10059aa8"
+kind = "datum"
+name = "70: a builder this far past the sphere, or less, is given no walk"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10001140"
+kind = "site"
+name = "state condition: applies only when state +0x98 is the request code or -1"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10002800"
+kind = "function"
+name = "section-5 action interpreter: switch on record +0xc (3/4/5 effect by name, 8 delete, 10 start, 11 restart, 14 time from a point, 15 remove, 17 kill, 18/19 on/off, 21 kill in sphere, 27 explode node)"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10002936"
+kind = "site"
+name = "action 1: IAnimation slot 8 with node 0 and mode 0x200 hides the building"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10002954"
+kind = "site"
+name = "action 2: IAnimation slot 8 with node 0 and mode 0x201 shows the building"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10002f92"
+kind = "site"
+name = "action 10: start effect v4 now in time mode v5 (Effect.dll slot 0x2c)"
+doc = "docs/32-builder/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10003012"
+kind = "site"
+name = "action 19: stop the controller's effect by id"
+doc = "docs/32-builder/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100033d7"
+kind = "site"
+name = "action 17: clears the invulnerability byte, control +0x5b0, before it kills"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100033e6"
+kind = "site"
+name = "action 21: every object of classes 2, 4 and 10 (mask 0x414) inside the construction sphere is killed (ILifeSystem slot 7)"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10003590"
+kind = "table"
+name = "section-5 action jump table, 28 entries"
+doc = "docs/32-builder/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10003d70"
+kind = "function"
+name = "writes the action-5 matrix as an identity with its axes turned round"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10004800"
+kind = "function"
+name = "IControl 19: set the request code +0x1ac that state conditions test"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10004f50"
+kind = "function"
+name = "state queue: the planner's run from the last queued state to a target, following the rooted search's predecessors"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10007912"
+kind = "site"
+name = "controller constructor fetches interface 0xb, IAnimation, into +0x20"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10007aaf"
+kind = "site"
+name = "controller constructor: its clock +0xdc starts at the time the object is made"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000c37c"
+kind = "site"
+name = "entering a state runs its section-5 action group, state +0x90"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000eb76"
+kind = "site"
+name = "ILifeSystem slot 7: kills nothing while the invulnerability byte +0x5ac is set"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002c15d"
+kind = "site"
+name = "component property get: class 30, the builder beam, taken the same way as class 2, a gun"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002c390"
+kind = "function"
+name = "device manager slot 8: a component's type id (record +0)"
+doc = "docs/32-builder/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002c3c0"
+kind = "function"
+name = "device manager slot 17: next component whose type id equals the class asked, from an index; also: interface 0x204 slot 17: the first component of class edx at or after an index, or -1"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002d672"
+kind = "site"
+name = "factory: types 2 and 30 both build the 0x184-byte gun class 0x100294c0"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002e5ed"
+kind = "site"
+name = "device property by id: class 30, the builder beam, taken the same way as class 2, a gun"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003b1a0"
+kind = "datum"
+name = "object class bit table 0x1..0x800"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003b1a8"
+kind = "datum"
+name = "class bit table, entry 2: 0x4, a WPNS agent"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003b1b0"
+kind = "datum"
+name = "class bit table, entry 4: 0x10, a unit"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003b1c8"
+kind = "datum"
+name = "class bit table, entry 10: 0x400, a tree or a stone"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10041ba8"
+kind = "datum"
+name = "the 16-float matrix an action-5 effect's frame is built in"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x10005140"
+kind = "function"
+name = "inverts a handed-over matrix against the node's world frame, for the manager's slot 10"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x100105ff"
+kind = "site"
+name = "a sprite's window test: closed at both ends, lo <= t <= hi"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1000806c"
+kind = "site"
+name = "shell Init: files the multi_login screen as screen 30"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1000c1d0"
+kind = "function"
+name = "constructor of the multi_login screen"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1000e777"
+kind = "site"
+name = "OK on multi_select_map: the host creates the session, net manager slot 7"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1000e7a0"
+kind = "site"
+name = "OK on multi_select_map: the host writes an empty session table, net manager slot 17"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1000f6de"
+kind = "site"
+name = "OK on multi_select_session: a client joins the session, net manager slot 8"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1000f781"
+kind = "site"
+name = "OK on multi_select_session: the client's login looked up among the table's names, net manager slot 12"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10029075"
+kind = "site"
+name = "the menu's one write of parameter mode 2, on the button that goes on to screen 30, multi_login"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003308b"
+kind = "site"
+name = "building record's step sets the first-run byte +0xa4"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10033830"
+kind = "function"
+name = "building Type to its placement model's FORT name (fr_l_mine, ...)"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10033d10"
+kind = "function"
+name = "ask an object's agent slot 0x98 (IsPlacementValid) with a record's logic id; network base-distance veto"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10033d29"
+kind = "site"
+name = "call agent slot 0x98 with the logic id"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10033d36"
+kind = "site"
+name = "the base-distance veto only while the game's +0xe4 is set"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10033d66"
+kind = "site"
+name = "call agent slot 0x98 with -1"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10033d80"
+kind = "function"
+name = "within 400 of one of the level's +0x728 records: refuse"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10033dd4"
+kind = "site"
+name = "network base-distance walk: starts at the level's clan records, +0x728"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10033de4"
+kind = "site"
+name = "network base-distance walk: passes over a clan whose joined byte +0x64 is set; the byte's only reader"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10035e40"
+kind = "function"
+name = "cursor ray into GetWorld's segment query; a hit strictly inside the map by 0.001; also: command view's world point under the cursor: a camera ray into IWorld slot 7, inside the map by 0.001 of its side"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10035e82"
+kind = "site"
+name = "cursor pick query record's first word 0xa"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10035f50"
+kind = "function"
+name = "draw an object in a flat colour: camera mode 2, fog, z test off, depth written"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10057f00"
+kind = "function"
+name = "placement model: CreateObject class 3 of the Type's FORT record, yaw 0, message 0x101; also: building model cursor start: the model object created, then message 22 while the game's +0xe6 is set"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10057f33"
+kind = "site"
+name = "placement model's yaw +0x54 zeroed"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10057f68"
+kind = "site"
+name = "CreateObject(3, objects.rlb, the Type's fr_* record)"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10058020"
+kind = "function"
+name = "placement model per frame: cursor pick, matrix Rz(yaw) at the hit, colour by message 0x102"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005810d"
+kind = "site"
+name = "placement matrix: Rz of the model's yaw, the hit as translation"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10058239"
+kind = "site"
+name = "placement colour by the answer: 0 red, 1 green, 2 yellow; placeable byte 0x1010b598"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10058264"
+kind = "site"
+name = "answer 0: red, not placeable"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10058268"
+kind = "site"
+name = "pick mode 6: a mine off a found lode is red"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10058340"
+kind = "function"
+name = "a missed placement pick says VOICE_POINT_LAND once"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100585b0"
+kind = "function"
+name = "cursor draw by cursor kind; kind 8 runs the placement model; also: cursor draw by state: the cursor object, the band in 7, the ghost in 8"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005b630"
+kind = "function"
+name = "createGame: allocates the one game object, 0xf0 bytes, and constructs it"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005c500"
+kind = "site"
+name = "game object constructor: the network game's byte +0xe4 set to 0"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005c74e"
+kind = "site"
+name = "Run: the network game's byte +0xe4 set where the parameter mode is 2"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005c989"
+kind = "site"
+name = "Run makes the machine's DirectPlay player, net manager slot 23, just before stdInitGame"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ca5a"
+kind = "site"
+name = "Run hands the game-message callback 0x1005fa50 to World3D.dll's stdInitGame"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005cadb"
+kind = "site"
+name = "Run calls World3D.dll's stdInitGame"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005fb3c"
+kind = "site"
+name = "game message 4, the host's own slot: its computer flag cleared, the joined byte left alone"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005fb5e"
+kind = "site"
+name = "game message 7, a player left: the clan's SuperAI is handed 2, string 6172"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005fb85"
+kind = "site"
+name = "game message 7: the slot's computer flag is set where the net manager's slot 18 answered 1"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005fb98"
+kind = "site"
+name = "game message 7: the slot's computer flag (+8) set in the session table"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005fc93"
+kind = "site"
+name = "game message 5, a player joined: computer flag cleared, player flag set, the clan marked, string 6174"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005fca8"
+kind = "site"
+name = "game message 5: the slot's computer flag (+8) cleared in the session table"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005fcad"
+kind = "site"
+name = "game message 5: the slot's player flag (+0x10) set in the session table"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005fccc"
+kind = "site"
+name = "game message 5: sets the clan record's byte +0x64, joined; its only writer"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005fdbd"
+kind = "site"
+name = "game message 6, a player returns: the clan's SuperAI is handed 1, string 6173"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005fde3"
+kind = "site"
+name = "game message 6: the slot's computer flag is cleared where the net manager's slot 18 answered 1"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005fdf6"
+kind = "site"
+name = "game message 6: the slot's computer flag (+8) cleared in the session table"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ffe1"
+kind = "site"
+name = "game message 10, a player's data: the slot's computer flag (+8) cleared"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ffe6"
+kind = "site"
+name = "game message 10, a player's data: the slot's player flag (+0x10) set"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100600fe"
+kind = "site"
+name = "game message 12: the slot's computer flag (+8) set in the session table"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060103"
+kind = "site"
+name = "game message 12: the slot's player flag (+0x10) cleared in the session table"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10062ff7"
+kind = "site"
+name = "mode stack rollback: cancels a placement first while the cursor kind is 8"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10070dcb"
+kind = "site"
+name = "game view's key-down listener: switches on virtual keys 0x13 to 0x91 only, so comma and period pass it"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10070ed1"
+kind = "site"
+name = "character handler Esc: cancels a placement while the cursor kind is 8; also: Esc's character case: with the ghost up, the right button's handler cancels the placement"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100716b0"
+kind = "function"
+name = "input listener slot 10, the right button going down: cancels a placement; also: listener slot 6, the right button: the right button's handler outside cockpits and state 3"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100725a7"
+kind = "site"
+name = "CMD_JAMES_BASE_ROTLEFT: model yaw + 0.05 in view state 2, pick mode 4 or 6"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100725b2"
+kind = "site"
+name = "rotation only in pick mode 4 or 6"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100725dc"
+kind = "site"
+name = "CMD_JAMES_BASE_ROTRIGHT: model yaw - 0.05"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100728e0"
+kind = "function"
+name = "the first building of the level within a distance across the ground; also: the first live building on the level's list within a distance of a point"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10072f00"
+kind = "function"
+name = "a found lode within 20 of a point (for a mine's placement)"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10072f07"
+kind = "site"
+name = "push 20.0, the lode reach"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075c0d"
+kind = "site"
+name = "unit record files the behaviour's callback 3, a build refused, as 0"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075d1b"
+kind = "site"
+name = "record takt: runs a pending pick block (+0xa8) through 0x10079700"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10076da0"
+kind = "function"
+name = "builder cannot build: dead, no type-30 component, or its value 0x52 at 0 or below"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10079700"
+kind = "function"
+name = "a record's pending pick: switch on its kind (+0xac) 1-5; also: a unit's pending pick by kind: 1 route, 2 attack, 3 build, 4 guard, 5 capture building"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10079c40"
+kind = "function"
+name = "pending build pick: start the placement model, then order ORDER_ROBOT_BUILD once +0x131 is set; also: pending build: sets pick mode 4 or 6; waits for +0x131 and the ghost's matrix"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10079d45"
+kind = "site"
+name = "build order packet: order 7, target 0x206, the matrix from the record's +0xec"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10079d95"
+kind = "site"
+name = "build order given with insert mode 3 through the record's +0x44 slot 3"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10079e57"
+kind = "site"
+name = "build pick start: pick mode 0x1010c388 = 6 for a mine else 4, cursor kind 8, make the model"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007ba09"
+kind = "site"
+name = "HQ executor, Build rows: the building Type into the first record's +0xb0"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007bad5"
+kind = "site"
+name = "HQ executor: the pending pick byte +0xa8 set, kind +0xac 3 for a build"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007db57"
+kind = "site"
+name = "building list walk: in a network game only the local clan's records"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007e2b9"
+kind = "site"
+name = "record base constructor clears the first-run byte +0xa4"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007e781"
+kind = "site"
+name = "a unit record's notice: answers messages 2 and 0x104, and leaves without a word on any other"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10081869"
+kind = "site"
+name = "lodes from a saved game: calls the plume draw"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10081975"
+kind = "site"
+name = "lodes at a mission's load: calls the plume draw"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10081ba0"
+kind = "function"
+name = "the first found lode strictly within a distance across the ground, or -1"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10081bee"
+kind = "site"
+name = "lode search: skips a lode whose found word is 0"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10081cd1"
+kind = "site"
+name = "lode plume: hidden while a building stands within 80"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10081e10"
+kind = "site"
+name = "lode plume: stands 17.5 over the highest land at the lode's x, y"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10081e50"
+kind = "site"
+name = "lode plume: its instance's scale, (3, 3, 35)"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10081e77"
+kind = "site"
+name = "lode plume: started in time mode 2, a loop"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d70b"
+kind = "site"
+name = "cursor kind 8: the click goes to the placement over the panel or not"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008fdaf"
+kind = "site"
+name = "placement cancelled: model deleted, cursor kind 1, pick mode 0"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008fe33"
+kind = "site"
+name = "string 6207 'Building was cancelled by user' as a System line"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008ff2d"
+kind = "site"
+name = "placement click: +0x131 and +0xec on each selected record"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008ff66"
+kind = "site"
+name = "placement click: pick mode ended"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e65b4"
+kind = "datum"
+name = "17.5, the lode plume's height over the land"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1010b540"
+kind = "datum"
+name = "the placement model object"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1010b598"
+kind = "datum"
+name = "the placement model is placeable; also: the building ghost's site is good"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x10006460"
+kind = "function"
+name = "net manager slot 23: Net.dll's CreatePlayer"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000da20"
+kind = "function"
+name = "basement face callback: the smallest face normal z into 0x100a58f0"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10014c60"
+kind = "function"
+name = "CLandscape::CheckMaxBasementAngle: outer contour dropped on the ground, inner at their mean, the basement faces' smallest normal z against a limit"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001f127"
+kind = "site"
+name = "the landscape's call of DeleteGameObject on the broadcast (5, 3), not followed"
+doc = "docs/32-builder/evidence.md"
+read = false
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005b680"
+kind = "function"
+name = "CBuilding::GetConstructionSphere (IBuilding slot 16): outer contour box middle, farthest point + 5"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005bd70"
+kind = "function"
+name = "CBuilding construction sphere from the outer contours: box middle (upper corner from FLT_MIN), farthest point with z as 0, + 5, + 15 on a mine"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005c50c"
+kind = "site"
+name = "construction sphere: 15 more radius on a mine"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10005716"
+kind = "site"
+name = "a call of DeleteGameObject, not followed"
+doc = "docs/32-builder/evidence.md"
+read = false
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10005a50"
+kind = "function"
+name = "finds a slot a player has left (state 2) by name and password"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10005c01"
+kind = "site"
+name = "a call of DeleteGameObject, not followed"
+doc = "docs/32-builder/evidence.md"
+read = false
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10005cc9"
+kind = "site"
+name = "a call of DeleteGameObject, not followed"
+doc = "docs/32-builder/evidence.md"
+read = false
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100065d5"
+kind = "site"
+name = "object queue: writes a slot's player, state, name and password into the client's table, raising nothing"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000704d"
+kind = "site"
+name = "network system messages: tests for DirectPlay's create-player message, 3"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100070ca"
+kind = "site"
+name = "create-player message: looks the new player up among those who left; raises game message 5 or 6"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100070e7"
+kind = "site"
+name = "create-player message, on the host alone: calls the check of a new player"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100070fe"
+kind = "site"
+name = "create-player message: a match raises 6, the player back in the old slot; no match raises 5"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000710f"
+kind = "site"
+name = "calls the game-message callback with 5 or 6, the one place that does"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000719d"
+kind = "site"
+name = "calls the game-message callback with 3"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100071b9"
+kind = "site"
+name = "DirectPlay's message 0x102, a player's data: raises game message 10 for any slot but the machine's own"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10007560"
+kind = "function"
+name = "waits for the host's echo, message 0x3eb, up to a time given"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100075d8"
+kind = "site"
+name = "echo wait: drops a system message queued before the echo ('Not echo message, but SYSMSG:%d')"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10007603"
+kind = "site"
+name = "echo wait: tests a message for 0x3eb"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10007621"
+kind = "site"
+name = "echo wait: builds the reply, 0x3eb"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100077e3"
+kind = "site"
+name = "calls the game-message callback with 3"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100087c1"
+kind = "site"
+name = "AddNewObjectToGame sends the game message 1 with the new object's id"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100088f0"
+kind = "function"
+name = "the host's check of a new player: sends the echo message 0x3eb"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10008934"
+kind = "site"
+name = "the host's check of a new player: the first of its two sends of 0x3eb"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100089d7"
+kind = "site"
+name = "the host's check of a new player: the second of its two sends of 0x3eb"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10009892"
+kind = "site"
+name = "calls the game-message callback with 3"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100113f8"
+kind = "site"
+name = "WinMsg2ScanCode: for a key message, lParam's bits 16 to 24 and nothing else"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10013750"
+kind = "function"
+name = "a network client's start (role 0) in stdInitGame: waits up to 120 s for the host's echo"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10013921"
+kind = "site"
+name = "a network client's start: calls the game-message callback with 3"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10013983"
+kind = "site"
+name = "a network client's start: calls the game-message callback with 3"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10013aac"
+kind = "site"
+name = "calls the game-message callback with 2"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10013ec8"
+kind = "site"
+name = "stdInitGame makes the queue, just after storing the game-message callback"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10014282"
+kind = "site"
+name = "end of stdInitGame: raises game message 4, the host's own slot"
+doc = "docs/32-builder/evidence.md"
+read = true

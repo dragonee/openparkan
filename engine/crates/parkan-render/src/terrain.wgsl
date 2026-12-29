@@ -13,7 +13,7 @@ struct PointLight {
 struct Frame {
     view_proj: mat4x4<f32>,
     // The sun object's two directional lights: the direction each travels, and its
-    // colour as the files give it (docs/10-sky.md).
+    // colour as the files give it (docs/10-sky/).
     light_direction: vec4<f32>,
     light_colour: vec4<f32>,
     second_direction: vec4<f32>,
@@ -22,7 +22,7 @@ struct Frame {
     scene_colour: vec4<f32>,
     // As the files give it.
     fog_colour: vec4<f32>,
-    // x start, y end of the fog, from the eye (docs/10-sky.md, "Fog"); z the height
+    // x start, y end of the fog, from the eye (docs/10-sky/, "Fog"); z the height
     // nothing below draws at where w is 1, a reflection's clip plane.
     fog: vec4<f32>,
     eye: vec4<f32>,
@@ -273,7 +273,7 @@ struct Water {
 // (`Terrain.dll:0x1002cd1e`-`0x1002cd66`, set at `Ngi32.dll:0x100087b1`-`0x10008887`): du moves
 // u alone and dv v alone, by `water.bump.z` of what the byte stands for.
 //
-// STAND-IN: docs/03-terrain.md#not-established -- what a signed byte stands for on the device
+// STAND-IN: docs/03-terrain/README.md#what-isnt-known -- what a signed byte stands for on the device
 // is not in the binary: here 1 at 127.
 fn bump_at(uv: vec2<f32>) -> vec2<f32> {
     let cell = floor(fract(uv) * 32.0);

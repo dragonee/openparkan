@@ -1,4 +1,4 @@
-//! Rain, snow and lightning: `docs/10-sky.md`, "The weather".
+//! Rain, snow and lightning: `docs/10-sky/`, "The weather".
 //!
 //! Rain and snow are one particle system (`Terrain.dll:0x10072b40`) run two ways. Its
 //! particles live in the world and fall there; the box they are kept in is the camera's,
@@ -92,7 +92,7 @@ pub fn rain_volume(intensity: f32) -> f32 {
 
 /// The C runtime's `rand` as `Terrain.dll` links it (`0x1008e98c`): fifteen bits a draw.
 ///
-/// STAND-IN: docs/10-sky.md#the-weather--read-and-seen -- the game's draws come from the
+/// STAND-IN: docs/10-sky/evidence/weather.md#the-weather -- the game's draws come from the
 /// module's one state, seeded 1 and shared with every other caller in `Terrain.dll`, so
 /// where a particle spawns depends on every draw made before it; here the weather keeps a
 /// state of its own.

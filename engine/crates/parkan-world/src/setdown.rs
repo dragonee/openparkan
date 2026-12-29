@@ -1,5 +1,5 @@
 //! A tree or a stone is set down on the ground as it joins the mission
-//! (docs/24-motion.md, "A tree or a stone is set down once"): lifted or let down until its
+//! (docs/24-motion/, "A tree or a stone is set down once"): lifted or let down until its
 //! contact points stand on the ground under them and, where its state's righting bits say so,
 //! stood along that ground's slope. A burning crater on a hillside leans with the hill, and its
 //! flame with it.

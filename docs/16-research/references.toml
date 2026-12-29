@@ -1,0 +1,729 @@
+# Every address of the game's code that docs/16-research/ cites.  Format: analysis/README.md.
+
+[[entry]]
+module = "ai.dll"
+at = "0x100056c8"
+kind = "site"
+name = "whether a problem's units are all gone: PBM_MAKE_RESEARCH tested, the one code it ends whatever its drain"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10011145"
+kind = "site"
+name = "function 41's order: none given where the store's chosen design has its byte set, every part researched"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10011629"
+kind = "site"
+name = "a scheme's parts checked against the clan's tree: each part's record through IResearch slot 3"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100013a1"
+kind = "site"
+name = "agent message dispatch: message 6 handed on to its behaviour"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10015fe0"
+kind = "function"
+name = "CalcFullResearchCost: what it adds for a part not yet available, its parents; not followed"
+doc = "docs/16-research/evidence.md"
+read = false
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10016280"
+kind = "function"
+name = "CalcFullResearchCost: two sums, the first the research ore of a design's unresearched parts, each once"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10016728"
+kind = "site"
+name = "CalcFullResearchCost: logs 'rfOreCost', the first of its two sums and the only one the AI's walk compares"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004a60"
+kind = "site"
+name = "the message 'TaskList and OrderList are not indential...': the two lists are kept the same length"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004d76"
+kind = "site"
+name = "MBehaviour::takt, owner word 0xfffe: an object with no machine at +0x70, every building, returns here"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004dc2"
+kind = "site"
+name = "MBehaviour::takt: a unit's death clears its task stack (0x10017c20); a building has returned before"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10006386"
+kind = "site"
+name = "behaviour slot 65: calls MBehaviour::takt, slot 55, once the behaviour is initialised"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100087cb"
+kind = "site"
+name = "default ore capacity: writes a research centre's ore property, value 0 and most 0"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10008d6f"
+kind = "site"
+name = "MBehaviour::ReloadSuperAI: +0x50 = the clan SuperAI's slot 10, the research tree"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10008f17"
+kind = "site"
+name = "MBehaviour::Capture: a building's order list (+0xa10) emptied in place, its count zeroed"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10008fe3"
+kind = "site"
+name = "MBehaviour::Capture: +0x50 = the new clan SuperAI's slot 10, the research tree"
+read = true
+doc = "docs/16-research/evidence.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10009164"
+kind = "site"
+name = "MBehaviour SetClan: flag 4 or +0xa64 set (the editor's and a network mirror's) passes on before the panic"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000917c"
+kind = "site"
+name = "MBehaviour SetClan: the panic 'SetClan() called after TimeInit'"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10009226"
+kind = "site"
+name = "MBehaviour SetClan: +0x50 = the clan SuperAI's slot 10, the research tree"
+read = true
+doc = "docs/16-research/evidence.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10009244"
+kind = "site"
+name = "MBehaviour SetClan: where an editor's or a network mirror's object goes on, past the panic; not followed"
+doc = "docs/16-research/evidence.md"
+read = false
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000dd80"
+kind = "function"
+name = "the task array cleared: each task's slot 1, its deleting destructor, called with 1"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001a265"
+kind = "site"
+name = "distribution step: pushes the ore property's id for a building that wants less than 0.01"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001a870"
+kind = "site"
+name = "distribution step: pushes the ore property's id, 0x2000100, for the read of what a building holds"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001a8b1"
+kind = "site"
+name = "distribution step: pushes the ore property's id for the write of held + received"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001a8b7"
+kind = "site"
+name = "distribution step: writes a building's ore property as held + received"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10023790"
+kind = "function"
+name = "a design's parts not yet researched appended to the research task's list, in the file's order, once each"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10023aa0"
+kind = "function"
+name = "MResearchCenter completion: tree slot 7, then each unlock (slot 10) now open, unresearched and free is completed recursively"
+read = true
+doc = "docs/16-research/evidence.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10023ac7"
+kind = "site"
+name = "MResearchCenter completion: calls the tree's IResearch slot 7, the module's one call of it"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10023b34"
+kind = "site"
+name = "MResearchCenter completion: a newly open unlock whose two research costs are 0 is completed by the same call"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002f400"
+kind = "function"
+name = "M_Task_Research stop (slots 1 and 2): ore request 0x2000100 to 0, SetPowerUsage(0)"
+read = true
+doc = "docs/16-research/evidence.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002f41d"
+kind = "site"
+name = "M_Task_Research stop: pushes the ore property's id, 0x2000100, for the write"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002f423"
+kind = "site"
+name = "M_Task_Research stop: writes the ore property to 0 with a most of 0"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002f440"
+kind = "function"
+name = "M_Task_Research slot 14: the label 'Research (%X)'"
+read = true
+doc = "docs/16-research/evidence.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002f460"
+kind = "function"
+name = "M_Task_Research slot 12: interrupt priority 0 for every reason"
+read = true
+doc = "docs/16-research/evidence.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002f51e"
+kind = "site"
+name = "research SetTarget 0x204: the id appended to the task's list (+0x58, slot 4 of the list)"
+read = true
+doc = "docs/16-research/evidence.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002f5c9"
+kind = "site"
+name = "research SetTarget 0x205: reads the design's file itself, by the name the order gives"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002f710"
+kind = "function"
+name = "M_Task_Research slot 6, start: stamps the clock at +0x50"
+read = true
+doc = "docs/16-research/evidence.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002f7ed"
+kind = "site"
+name = "research takt: a listed id's record asked through IResearch slot 3, whether researched and available"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002f8db"
+kind = "site"
+name = "research takt: the first listed id not researched and available becomes current (+0x6c)"
+read = true
+doc = "docs/16-research/evidence.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002f8f8"
+kind = "site"
+name = "research start: FreeTechnoNum (+0x9f4) above 0 is decremented and the ore and power costs are 0"
+read = true
+doc = "docs/16-research/evidence.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002f987"
+kind = "site"
+name = "research takt, a technology's start: pushes the ore property's id, 0x2000100"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002f98d"
+kind = "site"
+name = "research takt, a technology's start: writes the ore property, value 0, with the ore cost as its most"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002fa37"
+kind = "site"
+name = "research takt: no id qualifies -- 'cannot research more...', request and power use 0, returns 0"
+read = true
+doc = "docs/16-research/evidence.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002fa67"
+kind = "site"
+name = "research takt, 'cannot research more...': pushes the ore property's id, 0x2000100"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002fa6d"
+kind = "site"
+name = "research takt, 'cannot research more...': writes the ore property to 0 with a most of 0"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002fbae"
+kind = "site"
+name = "research takt: pushes the ore property's id, 0x2000100, for the read before the take"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002fbb4"
+kind = "site"
+name = "research takt: reads the ore property 0x2000100, what the centre holds, before the take"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002fbdf"
+kind = "site"
+name = "research takt: the ore still missing, halved while above 5 and 0 once none is, is requested"
+read = true
+doc = "docs/16-research/evidence.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002fc21"
+kind = "site"
+name = "research takt: pushes the ore property's id, 0x2000100, for the 0 it writes after the take"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002fc27"
+kind = "site"
+name = "research takt: writes the ore property 0x2000100 to 0, whatever the take left, with the request as its most"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002fdde"
+kind = "site"
+name = "research takt: the item's stored progress asked through IResearch slot 4, before the step's share is added"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002fe0f"
+kind = "site"
+name = "research task: progress capped at 1 and set through IResearch slot 5"
+read = true
+doc = "docs/16-research/evidence.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002fe16"
+kind = "site"
+name = "research takt: done when the stored progress + 0.001 reaches 1"
+read = true
+doc = "docs/16-research/evidence.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002febf"
+kind = "site"
+name = "research takt: completion through the centre (+0x480, 0x10023aa0), then progress 1 and no current id"
+read = true
+doc = "docs/16-research/evidence.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100335df"
+kind = "site"
+name = "upgrade takt, the builder's arrival: gives the old building order 18 with insert mode 3, replace"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10033800"
+kind = "site"
+name = "upgrade takt: the new building given its order 18, its level and the old one's ore, and nothing more"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10036050"
+kind = "function"
+name = "M_Task_Research slot 2, stop: jumps to 0x1002f400"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10036060"
+kind = "function"
+name = "M_Task_Research slot 0: returns 14, its order"
+read = true
+doc = "docs/16-research/evidence.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10036070"
+kind = "function"
+name = "M_Task_Research slot 1, destroy: runs the stop 0x1002f400"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10036090"
+kind = "function"
+name = "M_Task_Research destructor: runs the stop 0x1002f400"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004f338"
+kind = "site"
+name = "unit box title: the design's Type derived from its base part (+0x39c)"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004f364"
+kind = "site"
+name = "unit box title: the Type derived again from the turret (+0xd240), where the base part's kind is 9"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005151b"
+kind = "site"
+name = "designer accept: the design's Type derived from its base part (+0x39c)"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10051541"
+kind = "site"
+name = "designer accept: the Type derived again from the turret (+0xd240), where the base part's kind is 9"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10051546"
+kind = "site"
+name = "designer accept: the derived Type stored in the designer's +0x04"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10054520"
+kind = "site"
+name = "unit writer: the class word derived from the design's base part (+0x39c)"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005454c"
+kind = "site"
+name = "unit writer: the class word derived again from the turret (+0xd240), where the base part's kind is 9"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100605d6"
+kind = "site"
+name = "'Research tree contains debugging information' unless FULL_RESEARCH_TREE"
+read = true
+doc = "docs/16-research/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100605e7"
+kind = "site"
+name = "mission load: asks a research tree whose it is (IResearch slot 24) before its clan's SuperAI is given it"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008a3e0"
+kind = "function"
+name = "research: install the tree iron3d.dll keeps at 0x1010c380, once"
+read = true
+doc = "docs/16-research/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008a500"
+kind = "function"
+name = "a part's class from IResearch bytes +0x23, +0x24, +0x25, +0x26, +0x22; also: part record from the research reader: +4 kind (slot 12), +8 sub-kind (11), +0xc size (17), +0x10 slot 18, +0x14 role (14)"
+read = true
+doc = "docs/16-research/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008a590"
+kind = "function"
+name = "part class -> object Type: building by sub-kind (bunker by size), turret by role; also: Type of a part: kind 9 sub 33 by role (3 trn, 4 bld, 5 hq, 6 hero, else war); kind 8 by sub-kind, a bunker by size"
+read = true
+doc = "docs/16-research/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008a761"
+kind = "site"
+name = "part category's tail: a device that is neither brain nor armour gives 3, anything else -1"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008ac40"
+kind = "function"
+name = "asks a research tree for its debugging flag, IResearch slot 29"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a2610"
+kind = "site"
+name = "level setup: the player clan's research tree becomes 0x1010c380"
+read = true
+doc = "docs/16-research/evidence.md"
+
+[[entry]]
+module = "MisLoad.dll"
+at = "0x100025f0"
+kind = "function"
+name = "LoadResearch"
+read = true
+doc = "docs/16-research/"
+
+[[entry]]
+module = "MisLoad.dll"
+at = "0x100027a0"
+kind = "function"
+name = "research game object QI: 0 or 6 itself, 0x502 the reader at +0x130"
+read = true
+doc = "docs/16-research/evidence.md"
+
+[[entry]]
+module = "MisLoad.dll"
+at = "0x1000289f"
+kind = "site"
+name = "the research object's forwarder to IResearch slot 26, through its +0x130: that slot's one caller"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "MisLoad.dll"
+at = "0x10002aa0"
+kind = "function"
+name = "IResearch slot 3: b_res (bit 2), b_avail (bit 1), bit 4, four costs, part name; also: research slot 26: item info -- TRF1 bit 2 researched, bit 1 available, bit 4 in the tree; the four costs; the part id; also: research reader slot 3: item info -- researched (state bit 2), available (bit 1), present (bit 4), the four costs, the part id"
+read = true
+doc = "docs/16-research/evidence.md"
+
+[[entry]]
+module = "MisLoad.dll"
+at = "0x10002b60"
+kind = "function"
+name = "IResearch slot 5: set an item's progress float (+0x38)"
+read = true
+doc = "docs/16-research/"
+
+[[entry]]
+module = "MisLoad.dll"
+at = "0x10002c10"
+kind = "function"
+name = "IResearch slot 7: complete a research, then give AVAILABLE to items whose prerequisites are in and researched; also: research slot 30: finish item i if TRF1 bit 4, set bits 1|2; open every in-tree item whose prerequisites all have bits 4 and 2; also: research reader slot 7: research an item (set bits 1 and 2 if present), then make available every present item whose prerequisites are present and researched"
+read = true
+doc = "docs/16-research/evidence.md"
+
+[[entry]]
+module = "MisLoad.dll"
+at = "0x10002f00"
+kind = "function"
+name = "IResearch slot 19: TRF0 +0x18 + TRF9 base, the description"
+read = true
+doc = "docs/16-research/"
+
+[[entry]]
+module = "MisLoad.dll"
+at = "0x10002fe0"
+kind = "function"
+name = "the .trf load: twelve streams in a fixed order"
+read = true
+doc = "docs/16-research/evidence.md"
+
+[[entry]]
+module = "MisLoad.dll"
+at = "0x10003100"
+kind = "site"
+name = "the .trf load: a call at +0x1c on the archive being read, not on IResearch"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "MisLoad.dll"
+at = "0x1000365f"
+kind = "site"
+name = "IResearch slot 26, a save's load: slot 7 called on every index the save lists as researched"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "MisLoad.dll"
+at = "0x1000372f"
+kind = "site"
+name = "IResearch slot 26, a save's load: the same call of slot 7 for the other form of the file"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "MisLoad.dll"
+at = "0x10003780"
+kind = "function"
+name = "IResearch slot 29: TRF1's directory flag, 'contains debugging information'"
+read = true
+doc = "docs/16-research/evidence.md"
+
+[[entry]]
+module = "MisLoad.dll"
+at = "0x100041a6"
+kind = "site"
+name = "a call at +0x1c on the archive a file is read through, not on IResearch"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009c19c"
+kind = "datum"
+name = "table: CSun's object vtable, slot 3, holding 0x1007ed40"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009c214"
+kind = "datum"
+name = "table: CLightManager's vtable, slot 9, holding 0x10080550"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10007f6e"
+kind = "site"
+name = "AddObject: a call at +0x1c on the object being added, with three words, not on IResearch"
+doc = "docs/16-research/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100139a0"
+kind = "function"
+name = "stdCalculateGame, exported: called once a pass by iron3d.dll's loop, runs the queue's slot 4"
+doc = "docs/16-research/evidence.md"
+read = true

@@ -1,6 +1,6 @@
 //! How the AI moves a machine: the walker cuts a place and a speed into timed movement
 //! points, and the Wizard follows them, writing the machine's velocity and spin. See
-//! `docs/24-motion.md`, "How the AI drives a machine", and `docs/31-packages.md`, "How a
+//! `docs/24-motion/`, "How the AI drives a machine", and `docs/31-packages/`, "How a
 //! walk's speed is held".
 
 use std::collections::VecDeque;

@@ -1,6 +1,6 @@
 //! The research tree, `MISSIONS/SCRIPTS/*.trf`: an NRes archive of twelve streams tagged
 //! `TRF0`..`TRFB`, one table in columns. Ports `openparkan/research.py`; see
-//! `docs/16-research.md` and `docs/19-descriptions.md`.
+//! `docs/16-research/` and `docs/19-descriptions.md`.
 
 use serde::{Deserialize, Serialize};
 
@@ -28,7 +28,7 @@ pub const SUB_BUNKER: u8 = 17;
 pub const SUB_ARMOUR: u8 = 68;
 pub const SUB_BRAIN: u8 = 69;
 
-/// A robot's `Type` words (docs/32-builder.md).
+/// A robot's `Type` words (docs/32-builder/).
 pub const TYPE_TRANSPORT: u32 = 0x0100_2000;
 pub const TYPE_BUILDER: u32 = 0x0100_4000;
 pub const TYPE_WARRIOR: u32 = 0x0100_8000;

@@ -1,4 +1,4 @@
-//! Drawing the sun's and the moon's sprites: `docs/10-sky.md`, "Where the sun stands"
+//! Drawing the sun's and the moon's sprites: `docs/10-sky/`, "Where the sun stands"
 //! and "What the sun does with its seven values".
 //!
 //! `CSun` carries a body along an arc each takt and draws it with the `sky.wea` slot its
@@ -26,7 +26,7 @@ struct GpuVertex {
 /// lands between the dome and the scene.
 pub const BODY_DISTANCE: f32 = 10_000.0;
 
-/// The base the two extents scale, **read** (docs/10-sky.md, "The sun and the moon are
+/// The base the two extents scale, **read** (docs/10-sky/, "The sun and the moon are
 /// drawn"). The game's half-width in pixels is `extent × 0.1625 × camera slot 27`
 /// (`Terrain.dll:0x1007dfdf`), and slot 27 (`CCamera`, `0x100851c0`) is the viewport's
 /// width in pixels divided by the view's field of view in radians — pixels per radian. The
@@ -49,7 +49,7 @@ pub struct Sprite {
     /// Which loaded texture it draws with.
     pub texture: Option<usize>,
     /// The texture's cell this body spans, `(u0, v0, du, dv)`. A sun texture is a page of
-    /// four sub-images and the material names which one (`docs/10-sky.md`, "A material
+    /// four sub-images and the material names which one (`docs/10-sky/`, "A material
     /// picks a sub-image as well as a texture"), so a body that took the whole sheet
     /// would draw all four suns at once.
     pub cell: [f32; 4],
@@ -117,7 +117,7 @@ pub fn skin_group(
     })
 }
 
-/// Blend mode 4, `SRCALPHA`/`INVSRCALPHA` (docs/07-objects.md, "How a material draws"):
+/// Blend mode 4, `SRCALPHA`/`INVSRCALPHA` (docs/07-objects/, "How a material draws"):
 /// what every shipped sky material but the two flare slots carries -- the nebula, the
 /// clouds, and every sun and moon -- so a sky layer is blended on its texture's alpha and
 /// not added. *Measured* over the 29 missions' `sky.wea` slots 0, 2, 3 and 4.

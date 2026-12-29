@@ -64,7 +64,7 @@ impl Play {
     ///    (`0x1005ece0`-`0x1005ed37`): one mode back once it is building itself, its turret has no
     ///    life, it is destroyed, or it is another clan's.
     ///
-    /// DEPARTURE: docs/39-boarding.md#what-the-frame-rolls-back--read -- the game's first step
+    /// DEPARTURE: docs/39-boarding/evidence.md#what-the-frame-rolls-back -- the game's first step
     /// tests each place of the stack once as it counts, so telepresence beneath its own unit's
     /// command view is passed over as the view above it goes: the front is left naming a record
     /// already freed, no unit driven and the dead HQ's own camera drawn, until Esc. Here both go.
@@ -822,7 +822,7 @@ impl Play {
     /// lost, and the mouse filter takes the zoomed multiplier while the view is zoomed
     /// (`0x100a4fc0`).
     ///
-    /// STAND-IN: docs/30-turrets.md#not-established -- how often the game frame runs, which
+    /// STAND-IN: docs/30-turrets/README.md#what-isnt-known -- how often the game frame runs, which
     /// paces the zoom's steps and the outer camera's ease: once a 60 Hz tick.
     pub(super) fn tick_views(&mut self) {
         let widest = self.hero.rig.camera_values[2];

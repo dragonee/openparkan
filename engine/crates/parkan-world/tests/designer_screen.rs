@@ -1,5 +1,5 @@
 //! The warbot designer screen against the install and the recording of Mission 02
-//! (docs/37-designer.md, docs/38-designs.md).
+//! (docs/37-designer/, docs/38-designs/).
 
 use parkan_formats::{gamedir, mission};
 use parkan_world::cockpit::designer::{self, ROW_STEP, ROW_TOP, Screen};

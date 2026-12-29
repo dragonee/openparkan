@@ -1,5 +1,5 @@
 //! A placed object's level-0 faces in the world: what a building's deck holds a machine
-//! up on, and what a machine collides with. See `docs/24-motion.md`, "Finding the
+//! up on, and what a machine collides with. See `docs/24-motion/`, "Finding the
 //! ground" and "Collision between objects".
 //!
 //! A placed object's faces are carried into the world as it is built, with the triangle's
@@ -620,7 +620,7 @@ pub fn blocked(start: Vec3, end: Vec3, obstacle: &Solid) -> bool {
 /// A mover whose collision flags carry 8 (`keeps_floors`) is pushed out by the floors as well
 /// ([`passes`]).
 ///
-/// STAND-IN: docs/24-motion.md#collision-between-objects--read -- the small-face stop needs
+/// STAND-IN: docs/24-motion/evidence/collision.md -- the small-face stop needs
 /// the mover's class 3 or more, and the hero's is taken as its size class, 2, so it never
 /// applies.
 ///

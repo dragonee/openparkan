@@ -1,4 +1,4 @@
-<!-- Phase R research note R3: Controls, turret aim and the eye. Where this note and docs/ disagree, docs/ wins: docs/30-turrets.md#aiming-and-the-camera--read-and-measured -->
+<!-- Phase R research note R3: Controls, turret aim and the eye. Where this note and docs/ disagree, docs/ wins: docs/30-turrets/evidence.md#aiming-and-the-camera -->
 
 > **Superseded since this note was written:**
 >

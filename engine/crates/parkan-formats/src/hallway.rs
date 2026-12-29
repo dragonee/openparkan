@@ -1,6 +1,6 @@
 //! A building mesh's hall way: stream 17, the path graph through its inside, whose
-//! vertices' flag words make some of them places. See `docs/07-objects.md`, "Buildings
-//! carry an interior path graph", and `docs/27-ownership.md`, "The places".
+//! vertices' flag words make some of them places. See `docs/07-objects/`, "Buildings
+//! carry an interior path graph", and `docs/27-ownership/`, "The places".
 
 use serde::{Deserialize, Serialize};
 

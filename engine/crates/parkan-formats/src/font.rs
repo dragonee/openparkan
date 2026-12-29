@@ -1,5 +1,5 @@
 //! `gamefont.rlb`'s two members: the `Tfnt` font `ARIALTEX.TFT` and its palette
-//! `PAL.PAL`. See `docs/12-rsli.md`, "What is inside".
+//! `PAL.PAL`. See `docs/12-rsli/`, "What is inside".
 //!
 //! A `Tfnt` is a 20-byte header, 256 glyph records of 16 bytes (`u0`, `u1`, `v0` as
 //! texture coordinates and an `int32` advance), then a `Texm` in pixel format 2 whose

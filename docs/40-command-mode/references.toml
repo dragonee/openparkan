@@ -1,0 +1,2513 @@
+# Every address of the game's code that docs/40-command-mode/ cites.  Format: analysis/README.md.
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10009941"
+kind = "site"
+name = "bounds: every part's stream-2 header box joined into one box at +0x54"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10009967"
+kind = "site"
+name = "bounds: a hung part's matrix, its first own node's rotation at that node's parent's place"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10009ac6"
+kind = "site"
+name = "bounds: the joined box's longest side taken as the cylinder's axis, z on a tie"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10009afe"
+kind = "site"
+name = "bounds: the cylinder's ends, the middles of the box's end faces; one of three branches by axis"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10009c0f"
+kind = "site"
+name = "bounds: the cylinder's ends, the middles of the box's end faces; one of three branches by axis"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10009d0f"
+kind = "site"
+name = "bounds: the cylinder's ends, the middles of the box's end faces; one of three branches by axis"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10009e47"
+kind = "site"
+name = "bounds: the cylinder's radius, half an end face's diagonal, into +0x14c"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000a1fe"
+kind = "site"
+name = "bounds: a scaled object's cylinder, its ends scaled and its radius by the largest of the three scales"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000a87b"
+kind = "site"
+name = "part 0's load: the header's box, sphere and cylinder copied straight into the object"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000a899"
+kind = "site"
+name = "a single-part mesh's bound at +0x134 copied from its stream-2 header +0x70: the cylinder"
+read = true
+doc = "docs/40-command-mode/"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000a9f9"
+kind = "site"
+name = "a part's load: the bounds marked stale, +0x202"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000c3b0"
+kind = "function"
+name = "widens a box kept as a least and a greatest corner, and writes its eight corners back in header order"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100146a0"
+kind = "function"
+name = "mesh interface 0x18 slot 12: the 7-float bound at +0x134 (axis low, axis high, radius); mode 2 puts the axis points through the matrix at +0x160"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10016b6d"
+kind = "site"
+name = "mesh factory: part 0 sent message 0x80000020 as the mesh is made"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1000af32"
+kind = "site"
+name = "hall ways' draw: HallWay_NoZBuffer turns the depth test off"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1000b017"
+kind = "site"
+name = "hall ways' draw: HallWay_NoZBuffer read again"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10013f00"
+kind = "function"
+name = "ShowDebugVector: flips one debug draw switch for each of 2, 3 and 4, nothing for 1"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10013f0f"
+kind = "site"
+name = "ShowDebugVector 4: Areal_NoZBuffer flipped"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10013f24"
+kind = "site"
+name = "ShowDebugVector 3: ShowAreals flipped"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10013f39"
+kind = "site"
+name = "ShowDebugVector 2: HallWay_NoZBuffer flipped"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10013f50"
+kind = "function"
+name = "ArealMap.ini's debug draw switches read"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1001556a"
+kind = "site"
+name = "CreateObjectFromScheme: the call of World3D's CreateObject, for every placed and built building and unit"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10015dc9"
+kind = "site"
+name = "CreateObjectFromScheme: GetNetPlayerNum called for the player number AddObjectToGame is given"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10015dd0"
+kind = "site"
+name = "CreateObjectFromScheme: AddObjectToGame called under this machine's player number"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1001fe38"
+kind = "site"
+name = "areal map's message 0x67: the areals drawn only with ShowAreals on"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x100212c2"
+kind = "site"
+name = "areal draw: Areal_NoZBuffer turns the depth test off"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10021310"
+kind = "site"
+name = "areal draw: Areal_NoZBuffer read again"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10021340"
+kind = "function"
+name = "areal map slot 61: draws an areal, for ShowAreals"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10002fa0"
+kind = "function"
+name = "PressDebugKey, exported: logs 'Pressed' and the number; with UseDebugKey set, flips the debug draw switches"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10002fd6"
+kind = "site"
+name = "PressDebugKey 2: NoZBuffer flipped"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10002ff2"
+kind = "site"
+name = "PressDebugKey 1: ShowVectors and ShowMessage step through off, the vectors, the vectors with messages"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100034d9"
+kind = "site"
+name = "Behavior.ini reader: UseDebugKey stored, its only write"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100050aa"
+kind = "site"
+name = "unit takt's gate: runs only with flag 0x10, movement the AI's"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10005b2e"
+kind = "site"
+name = "behaviour's message 0x131: its vectors drawn only with ShowVectors on"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100064f2"
+kind = "site"
+name = "hit handler's tests: the editor's bit, the mirror's property 0x208 and the building bit"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100067be"
+kind = "site"
+name = "mode setter: returns at once for any component but -1, the unit itself"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000687b"
+kind = "site"
+name = "mode setter: flag 0x10, movement, compared with what it was"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000689f"
+kind = "site"
+name = "the mode setter with flag 0x10 turned over: the order list at +0xa10 and the task stack emptied"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100068b4"
+kind = "site"
+name = "mode setter, movement turned over: the task stack emptied"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10007009"
+kind = "site"
+name = "mode setter's exit, where a component other than -1 goes"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100073a0"
+kind = "function"
+name = "behaviour's debug vectors: red and green lines with fog off"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10007810"
+kind = "site"
+name = "debug vectors: NoZBuffer turns the depth test off"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10007faa"
+kind = "site"
+name = "debug vectors: ShowMessage adds a line of text in a colour from the behaviour's slot 17"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10066bc8"
+kind = "datum"
+name = "Behavior.ini's UseDebugKey"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10004434"
+kind = "site"
+name = "ui_hq.man named where the four ui_*.man files are loaded together (not followed)"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10004af3"
+kind = "site"
+name = "ui_hq.man named where the four ui_*.man files are loaded together (not followed)"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1002c620"
+kind = "function"
+name = "the auto-demo's director: drives the player clan's units by turns, drawing from the second camera between"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1002c673"
+kind = "site"
+name = "the auto-demo's director: view state 4 set between two units"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1002c6e0"
+kind = "site"
+name = "the auto-demo's director: view state 4 set between two units"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1002c73e"
+kind = "site"
+name = "the auto-demo's director: view state 4 set between two units"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1002c795"
+kind = "site"
+name = "the auto-demo's director: view state 4 set between two units"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1002caa7"
+kind = "site"
+name = "the auto-demo's director: view state 4 set between two units"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10032f27"
+kind = "site"
+name = "building record: its own field at +0x9c written, no auto-driver level"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10034820"
+kind = "site"
+name = "map, a building's mark: the DEBUG_KEYS_ON gate before all_map"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10034833"
+kind = "site"
+name = "map, a building's mark: with all_map on, the test of what the clan sees is skipped"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10035c80"
+kind = "function"
+name = "scene camera: whether flag 0x10, wireframe, is on"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10035ca0"
+kind = "function"
+name = "scene camera: sets flag 0x10, wireframe"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10035cc0"
+kind = "function"
+name = "scene camera: clears flag 0x10, wireframe"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10036746"
+kind = "site"
+name = "view maker: the parameter block's +0x14 written, of the field of view, near and far"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003674d"
+kind = "site"
+name = "view maker: the parameter block's +0xc written, of the field of view, near and far"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003675b"
+kind = "site"
+name = "view maker: the parameter block's +0x10 written, of the field of view, near and far"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10036ae0"
+kind = "function"
+name = "command camera: place at (x, y, z) with roll, pitch, yaw; R_z R_y R_x matrix with the position to the view's slot 7"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10036c10"
+kind = "function"
+name = "hands a matrix as it is to the camera's view, slot 7 with kind 2"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10036d60"
+kind = "function"
+name = "command camera init: position, yaw pi/2, tilt +0x4c 1.0 (1.25 with the game's +0xe5), view field 1.04 near 3 far 700, follow distance 30"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10036f8c"
+kind = "site"
+name = "command camera constructor: follow distance keys +0x93 and +0x92 cleared; their only stores"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10036fe0"
+kind = "function"
+name = "command camera key: left flag +0x8c, stamps +0x78 and +0x64 on a change"
+read = true
+doc = "docs/40-command-mode/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10037010"
+kind = "function"
+name = "command camera key: right flag +0x8d, stamps +0x78 and +0x64 on a change"
+read = true
+doc = "docs/40-command-mode/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10037040"
+kind = "function"
+name = "command camera key: backward flag +0x8f, stamps +0x7c and +0x68 on a change"
+read = true
+doc = "docs/40-command-mode/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10037070"
+kind = "function"
+name = "command camera key: forward flag +0x8e, stamps +0x7c and +0x68 on a change"
+read = true
+doc = "docs/40-command-mode/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100370a0"
+kind = "function"
+name = "command camera key: down flag +0x91, stamps +0x80 and +0x6c on a change"
+read = true
+doc = "docs/40-command-mode/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100370d0"
+kind = "function"
+name = "command camera key: up flag +0x90, stamps +0x80 and +0x6c on a change"
+read = true
+doc = "docs/40-command-mode/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10037100"
+kind = "function"
+name = "command camera: bottom edge flag +0x96, stamps +0x88 and +0x74 on a change"
+read = true
+doc = "docs/40-command-mode/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10037130"
+kind = "function"
+name = "command camera velocities from the keys: S 125 (80 with +0xe5), 2t S for 0.5 s; up/down S/2; released v x (0.5 - dt)"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10037141"
+kind = "site"
+name = "command camera speed 80 while the game's +0xe5 is set"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003714b"
+kind = "site"
+name = "command camera speed 125"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100373d0"
+kind = "function"
+name = "command camera edge rates: R 1.5 (0.5 with +0xe5, 0.2 zoomed); right -R, left +R yaw; bottom -R, top +R tilt"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100373d4"
+kind = "site"
+name = "command camera edge rate: 0.2 zoomed, else 0.5 with +0xe5, else 1.5"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100375b0"
+kind = "function"
+name = "command camera move: dt v along (sin, -cos) and (cos, sin) of the yaw, above tan(field/2) z and below the map side; yaw, tilt in (0, pi/2); z in top+36..+236; +/-200 of the building; view matrix"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10037835"
+kind = "site"
+name = "command camera tilt step taken only strictly inside (0, pi/2)"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100378a6"
+kind = "site"
+name = "command camera x and y each held to the held building's +/- 200"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10037943"
+kind = "site"
+name = "command camera pitch = pi/2 - tilt, then the view matrix"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10037a50"
+kind = "function"
+name = "command camera update: edge rates, zoom 0.1 an update, follow, edge flags from the cursor at 6 / 634 / 474 of 640x480, key velocities, move"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10037a70"
+kind = "site"
+name = "command camera update, view state 4: runs only in a network game or with the level's +0xaf5 set"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10037a8f"
+kind = "site"
+name = "command camera update: with cursor 7, the band, up, the edge flags are skipped"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10037b84"
+kind = "site"
+name = "command camera zoom: the field steps 0.1 an update toward 0.2 while +0x34, else toward +0x10"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10037c52"
+kind = "site"
+name = "command camera update: with cursor 7, the band, up, the edge flags are skipped (the second test)"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10037c5f"
+kind = "site"
+name = "command camera, view state 2: edge flags from the cursor unless cursor 7"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10037d53"
+kind = "site"
+name = "command camera update: on to the keys' velocities and the move, where a band skips to"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10037d70"
+kind = "function"
+name = "command camera follow a unit: +0x44 = unit, +0x48 = 0, up/down keys, velocities and follow distance +0x38 cleared"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10037da0"
+kind = "function"
+name = "command camera hold around a building: +0x48, clears follow, up/down keys, velocities"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10037dd0"
+kind = "function"
+name = "command camera let go: clears +0x48, follow, up/down keys, velocities"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10037e00"
+kind = "function"
+name = "command camera follow target: HQ position - d (sin t cos y, sin t sin y, -cos t); per axis snap within 3 (x, y) / 2 (z), else press the key toward it; key velocities"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10037e3d"
+kind = "site"
+name = "command camera follow: the HQ's place taken from its object's kind-2 matrix, every update"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100380e0"
+kind = "function"
+name = "command camera follow move: x, y along the world axes, z, yaw; z >= top + 2.5; d -= 1 past 8 x record +0x98, += 1 below 200; view matrix"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100382e2"
+kind = "site"
+name = "command camera follow distance: d -= 1 while d > 8 x the followed unit's +0x98"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100382e9"
+kind = "site"
+name = "command camera follow: the HQ record's +0x98, r, read; the camera rides 8 r behind"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100387c5"
+kind = "site"
+name = "outer camera: the unit record's +0x98, r, read; it stands r x its place's distance back"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003ab00"
+kind = "function"
+name = "binding table: load a .man file as a new group, returning its index"
+read = true
+doc = "docs/40-command-mode/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003ac00"
+kind = "site"
+name = "binding load: the new group's index, count - 1"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003afe0"
+kind = "function"
+name = "binding table: look a scan code up in one group, giving its command"
+read = true
+doc = "docs/40-command-mode/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005706c"
+kind = "site"
+name = "software cursor draw: returns at once when display slot 12 says the system's cursor is used"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10057294"
+kind = "site"
+name = "cursor setter: display slot 12 asked before SetCursor, the first of eight cases"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10059d30"
+kind = "function"
+name = "accessor of the debug monitor, 0x1010b5cc; 11 calls"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10059d40"
+kind = "function"
+name = "makes the debug monitor, 0x1c bytes"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10059ef0"
+kind = "function"
+name = "debug monitor constructor: its six switches read from debugmon.cfg's predefined"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005a480"
+kind = "function"
+name = "debug monitor: composes and draws its lines"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005a810"
+kind = "table"
+name = "jump table: the debug monitor's names of view states 1 to 6, TURRET, HQ, OUTER, SPECTATOR, BRIEFING, BUILDTURRET"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005a850"
+kind = "function"
+name = "debug monitor: reads a switch; both its calls pass 1, all_map"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005a8b0"
+kind = "function"
+name = "debug monitor: toggles a switch; its one call passes 1, all_map"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005a9e0"
+kind = "function"
+name = "debug monitor's text, the first part: a network game's bytes a second, the six counts and the frame rates"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005b190"
+kind = "function"
+name = "debug monitor's text, the second part: a rule of =, then the lines the frame gathered"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005c51e"
+kind = "site"
+name = "game constructor: +0xea, DEBUG_KEYS_ON, 0"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005c742"
+kind = "site"
+name = "game load: +0xea from Iron_3D.ini's [CS] DEBUG_KEYS_ON"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005cbd4"
+kind = "site"
+name = "game set-up: this machine's player number stored in the level's +0xad4"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005cbe1"
+kind = "site"
+name = "game set-up: the same player number stored in the level's +0xad0, the player's clan"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005cbe7"
+kind = "site"
+name = "game set-up: the DEBUG_KEYS_ON gate before the debug monitor is made"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005cbef"
+kind = "site"
+name = "game set-up: the debug monitor made, only with DEBUG_KEYS_ON"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005cbf9"
+kind = "site"
+name = "game set-up: the debug monitor's byte cleared, so it starts hidden"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ce90"
+kind = "site"
+name = "game load: table_1.man, table_2.man, hero.man, addition.man into +0x28 as groups 0-3"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005e72d"
+kind = "site"
+name = "the game frame's start: the moved flag cleared"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005e7f8"
+kind = "site"
+name = "the briefing's end: the driven unit's auto-driver level set to 0"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005eab3"
+kind = "site"
+name = "game frame: the bot boarded from foot tested, and the stack rolled back to mode 0 once it is refused"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ec35"
+kind = "site"
+name = "game frame: the auto-demo's director run only while the game's +0xe5 is set"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ecbd"
+kind = "site"
+name = "game frame's end, mode 3 at the front: an HQ with its turret's body gone sends the view back one mode"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005f06e"
+kind = "site"
+name = "the debug monitor freed"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005fb05"
+kind = "site"
+name = "the game's message callback: a network session lost, view state 4 set"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006052c"
+kind = "site"
+name = "the game's message 1: a unit's record made"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060911"
+kind = "site"
+name = "interface pass: the DEBUG_KEYS_ON gate before the wireframe's black fill"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060929"
+kind = "site"
+name = "interface pass in wireframe: the 640 x 480 layout filled black with the fill mode solid"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060a86"
+kind = "site"
+name = "interface pass: the debug pass called only with DEBUG_KEYS_ON"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060bdc"
+kind = "site"
+name = "interface pass: the DEBUG_KEYS_ON gate before the debug monitor is drawn"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060bea"
+kind = "site"
+name = "the game's draw: with the monitor's byte set, its lines composed, drawn and emptied"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100611e0"
+kind = "function"
+name = "the debug pass: message 0x67 to the areal map, 0x131 to every class 3 and 4 object's behaviour"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006125a"
+kind = "site"
+name = "debug pass: message 0x131 to the behaviours of one of the object classes 3 and 4"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100612aa"
+kind = "site"
+name = "debug pass: message 0x131 to the behaviours of the other of the object classes 3 and 4"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006151d"
+kind = "site"
+name = "Iron_3D.ini apply: 1 when FORCE_SOFTWARE_CURSOR reads 0, handed to the display's slot 21"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10062000"
+kind = "site"
+name = "start of the range scanned for the mode handlers' writes to a building's guns, up to 0x10065000"
+doc = "docs/40-command-mode/evidence.md"
+read = false
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10062440"
+kind = "function"
+name = "the mode stack written out as a line of the debug monitor"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100625a8"
+kind = "site"
+name = "the mode stack's line added to the debug monitor's list"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10062779"
+kind = "site"
+name = "pod opening: the three bunker Types 0x80010000, 0x80020000, 0x80040000"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10062797"
+kind = "site"
+name = "pod opening: push mode 4 with the bunker"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10062a40"
+kind = "function"
+name = "enter a CState mode, first: a record of the same mode and building (4) or unit (2, 3) already stacked is rolled back to, and the push refused"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10062ce0"
+kind = "function"
+name = "CState: roll the stack back to a given record; also: CState roll back to a mode: pops while more than one record and the front is not the mode (0, 0: to the hero)"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063851"
+kind = "site"
+name = "mode 0 -> 1, boarding: the bot taken, at whatever level its record holds"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063a3a"
+kind = "site"
+name = "mode 1 -> 3: the left button's press cleared"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063a52"
+kind = "site"
+name = "mode 1 -> 3: IsHQ asked"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063ad0"
+kind = "function"
+name = "CState handler 3 -> 1, Esc from an HQ's view: select the HQ, driven, view state 1, camera let go, +0x9c = 0 and the HQ taken, keyboard cleared"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063b20"
+kind = "site"
+name = "mode 3 -> 1: the HQ's auto-driver level set to 0 before it is taken"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063b40"
+kind = "function"
+name = "CState handler 3 -> 2, telepresence from an HQ's view: select the unit, HQ let go (0), unit taken (1), driven, camera let go, view state 1, keyboard cleared"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063bf0"
+kind = "function"
+name = "CState handler 2 -> 3: unit let go, camera placed at the HQ facing north and following it afresh, HQ driven, view state 2, keyboard cleared, page redrawn"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063c0e"
+kind = "site"
+name = "mode 2 -> 3: the left button's press cleared"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063ca0"
+kind = "function"
+name = "CState handler mode 0 -> 4, a bunker: outer camera off, keyboard cleared, hero let go, camera held and placed at the bunker facing north, view state 2, page 0"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063cd6"
+kind = "site"
+name = "mode 0 -> 4: the left button's press cleared"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063d60"
+kind = "function"
+name = "CState handler mode 4 -> 0: hero taken back, selection cleared, driven unit the hero, view state 1, camera let go, keyboard cleared"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063df0"
+kind = "function"
+name = "CState handler mode 4 -> 4: select the new bunker, the old one sent (0x20, 1) and (6, 7, 0), camera placed and held at the new one"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063e0d"
+kind = "site"
+name = "mode 4 -> 4: the left button's press cleared"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063e38"
+kind = "site"
+name = "mode 4 -> 4, the bunker left: slot 9 with (0x20, 1), its guns to the AI"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063e90"
+kind = "function"
+name = "CState handler mode 4 -> 2, telepresence: select the unit, bunker sent (0x20, 1) and (6, 7, 0), unit taken, camera let go, view state 1"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063ec7"
+kind = "site"
+name = "mode 4 -> 2, the bunker left: slot 9 with (0x20, 1), its guns to the AI"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063f30"
+kind = "function"
+name = "CState handler mode 2 -> 4, back from telepresence: unit let go, camera held around the bunker unmoved, view state 2, page redrawn"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063f5f"
+kind = "site"
+name = "mode 2 -> 4: the left button's press cleared"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10064020"
+kind = "site"
+name = "mode 0 -> 6, a tower's Manual: slot 9 with (0x20, 3), its guns to the player"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100640ab"
+kind = "site"
+name = "mode 6 -> 0, a tower left: slot 9 with (0x20, 1), its guns to the AI"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006411b"
+kind = "site"
+name = "mode 4 -> 6, a tower's Manual: slot 9 with (0x20, 3), its guns to the player"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100641a2"
+kind = "site"
+name = "mode 6 -> 4, a tower left: slot 9 with (0x20, 1), its guns to the AI"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100641ca"
+kind = "site"
+name = "mode 6 -> 4: the left button's press cleared"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10064210"
+kind = "function"
+name = "CState handler 3 -> 6, a tower's Manual from an HQ's view: tower sent (0x20, 3) and (6, 7, 1), view's building, no driven unit, view state 6"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006422b"
+kind = "site"
+name = "mode 3 -> 6, a tower's Manual: slot 9 with (0x20, 3), its guns to the player"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10064280"
+kind = "function"
+name = "CState handler 6 -> 3: tower sent (0x20, 1) and (6, 7, 0), HQ driven, camera follows it from where it stands with d from 0, view state 2, page redrawn"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100642a2"
+kind = "site"
+name = "mode 6 -> 3, a tower left: slot 9 with (0x20, 1), its guns to the AI"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100642ca"
+kind = "site"
+name = "mode 6 -> 3: the left button's press cleared"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006435c"
+kind = "site"
+name = "mode 2 -> 6, a tower's Manual: slot 9 with (0x20, 3), its guns to the player"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100643dc"
+kind = "site"
+name = "mode 6 -> 2, a tower left: slot 9 with (0x20, 1), its guns to the AI"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10064485"
+kind = "site"
+name = "a handler into mode 5: a Wizard word written through slot 9 with mask 1"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10064550"
+kind = "site"
+name = "a handler into mode 5: a Wizard word written through slot 9 with mask 1"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10064650"
+kind = "function"
+name = "mode 3 -> 7, the game menu"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10064752"
+kind = "site"
+name = "mode 7 -> 3 and 7 -> 4: the left button's press cleared"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100647f8"
+kind = "site"
+name = "mode 4 -> 3: the left button's press cleared"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006480c"
+kind = "site"
+name = "mode 4 -> 3: IsHQ asked"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10064880"
+kind = "function"
+name = "CState handler mode 3 -> 4: the bunker as the view's building, camera placed and held there, view state 2"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10064893"
+kind = "site"
+name = "mode 3 -> 4: the left button's press cleared"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10064920"
+kind = "site"
+name = "mode 3 -> 3: the left button's press cleared"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10064934"
+kind = "site"
+name = "mode 3 -> 3: IsHQ asked"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10068dd9"
+kind = "site"
+name = "ui_hq.man loaded after ui_hero and ui_bots, before ui_other (not followed)"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100709f0"
+kind = "function"
+name = "listener chain, slot 0, a key going down: each listener asked in turn, stopping at the first to answer 1"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10070ad2"
+kind = "site"
+name = "any mouse move: the moved flag set"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10070b74"
+kind = "site"
+name = "left button up: its held flag cleared"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10070d5c"
+kind = "site"
+name = "the game's own input listener registered, vtable 0x100e6490"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10070dea"
+kind = "site"
+name = "key-down handler, Esc: pause, quit, help, briefing, objectives, cursor 8, pager, wingman menu, game menu, then view state 2's map and page"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10070e03"
+kind = "site"
+name = "Esc with the game's +0xe5 set: game exit 1"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10071027"
+kind = "site"
+name = "Esc in view state 2: close the open satellite map"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007104b"
+kind = "site"
+name = "Esc in view state 2: the commander panel to page 0 from another"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007105c"
+kind = "site"
+name = "key-down handler, Scroll Lock with DEBUG_KEYS_ON: the keyboard locked or unlocked"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10071088"
+kind = "site"
+name = "key-down handler: answers 0, the key not taken, so the binding has it"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007124c"
+kind = "site"
+name = "WM_CHAR handler: the DEBUG_KEYS_ON gate before the debug characters' table"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10071275"
+kind = "site"
+name = "WM_CHAR, I with DEBUG_KEYS_ON: Behavior.dll's PressDebugKey with 1"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100712ad"
+kind = "site"
+name = "WM_CHAR, D with DEBUG_KEYS_ON: the monitor's switch 1, all_map, toggled"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100712c2"
+kind = "site"
+name = "WM_CHAR, W with DEBUG_KEYS_ON: the scene camera's flag 0x10, wireframe, turned over"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100713bc"
+kind = "table"
+name = "jump table: the debug characters' cases, D, I, O, P, W and ["
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100713d8"
+kind = "table"
+name = "byte table: WM_CHAR debug characters 0x44 to 0x77, each to its case"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10071433"
+kind = "site"
+name = "mouse move with cursor 8 up: the press's stamp cleared"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10071488"
+kind = "site"
+name = "mouse move: the band's test of the held flag"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007149f"
+kind = "site"
+name = "mouse move: the press's stamp read against the band's 0.35 s"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100714bf"
+kind = "site"
+name = "mouse move: cursor state 7, the band, set once the left button has been held 0.35 s in view state 2"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100714d7"
+kind = "site"
+name = "mouse press: the left button's held flag set"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100714de"
+kind = "site"
+name = "left button down: the moved flag cleared"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100714f1"
+kind = "site"
+name = "mouse press: the time stamped as the left button goes down"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100716b8"
+kind = "site"
+name = "right button down: the moved flag cleared"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10071710"
+kind = "function"
+name = "game listener slot 8, WM_SYSKEYDOWN: Alt and a letter turns the page; Alt+D and Alt+F with DEBUG_KEYS_ON"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100717de"
+kind = "site"
+name = "WM_SYSKEYDOWN, Alt+F with DEBUG_KEYS_ON: the debug monitor's byte flipped"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100717e3"
+kind = "site"
+name = "WM_SYSKEYDOWN, Alt+F: the DEBUG_KEYS_ON gate"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100717f2"
+kind = "site"
+name = "Alt+F's read of the debug monitor's byte before it flips it"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007182b"
+kind = "site"
+name = "WM_SYSKEYDOWN, Alt+D: the DEBUG_KEYS_ON gate"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10071898"
+kind = "site"
+name = "Alt+D with DEBUG_KEYS_ON: the second camera placed 25 south of the hero and 20 above it"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100719be"
+kind = "site"
+name = "Alt+D with DEBUG_KEYS_ON: view state 4 set"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100719c6"
+kind = "site"
+name = "Alt+D with DEBUG_KEYS_ON: the level's +0xaf5 set, so the second camera answers the keys"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10071a08"
+kind = "table"
+name = "table by key, Alt and a letter in a command view: W page 1, C 2, B 3, R 4, P 5"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10071c5a"
+kind = "site"
+name = "play dispatch: bindings group 3, addition.man"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10071f08"
+kind = "site"
+name = "CMD_ENTER_STATE: nothing in view state 4; from mode 1 or an HQ in mode 2 mode 3; else only in view states 1 and 3"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10071f43"
+kind = "site"
+name = "Enter with mode 2 at the front: mode 3 pushed if the driven unit passes IsHQ"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100720f2"
+kind = "site"
+name = "CMD_ENTER_STATE with mode 1 in front: push mode 3 with the driven unit +0xaec (refused unless IsHQ)"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007244a"
+kind = "site"
+name = "CMD_JAMES_ZOOM_MODE in view state 2: the command camera's +0x34 toggled at the field's ends"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10072632"
+kind = "site"
+name = "auto-driver key: works only with mode 1 or 2 at the stack's front"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10072740"
+kind = "function"
+name = "game command release handler for 723-728: the command camera's key flag cleared (state 2 on +0x100, 4 on +0x68)"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10074dd2"
+kind = "site"
+name = "unit record bind: the auto-driver level set to 0, or 2 while the game's +0xe5 is set"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075018"
+kind = "site"
+name = "take of the hero: 3, the player's, into every Wizard word whatever the level"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075027"
+kind = "site"
+name = "take of a unit: the auto-driver level read, then the Wizard's words written by it"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075072"
+kind = "site"
+name = "take of a unit: the auto-driver level tested for 2"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100750d0"
+kind = "site"
+name = "take of a unit: the auto-driver level read again"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007510c"
+kind = "site"
+name = "letting a unit go: start of the branch, which leaves the auto-driver level as it is"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075131"
+kind = "site"
+name = "letting a unit go: 1, the AI's, into every Wizard word"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075612"
+kind = "site"
+name = "a unit record goes: the player's hero lost, view state 4 set just before the game's own fail"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007563c"
+kind = "table"
+name = "a driven unit's record goes: case by CState mode 1-7, 0 rolling back (1, 2, 5, 7), 1 nothing (3, 4, 6)"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075fd3"
+kind = "site"
+name = "auto-driver key: the driven unit's level set to 0"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075fe5"
+kind = "site"
+name = "auto-driver key: the driven unit's level set to 2"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075ff5"
+kind = "site"
+name = "auto-driver key: the driven unit's level set to 1"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100776d6"
+kind = "site"
+name = "map, a unit's mark: the DEBUG_KEYS_ON gate before all_map"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100776ed"
+kind = "site"
+name = "map, a unit's mark: with all_map on, the test of what the clan sees is skipped"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10079e74"
+kind = "site"
+name = "Build row's pick as it opens: cursor state 8, the building ghost, set beside pick mode 4 or 6"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007d2f0"
+kind = "function"
+name = "makes a unit's record and binds it"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007d354"
+kind = "site"
+name = "a unit's new record: the call of its bind"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007d506"
+kind = "site"
+name = "a dead unit's record dropped: the mode stack's own removal of the unit"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007d540"
+kind = "site"
+name = "a dead unit's record dropped: the driven unit cleared if it was that one"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007d78c"
+kind = "site"
+name = "unit records' walk: is the command camera following the dead unit"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007d79a"
+kind = "site"
+name = "unit records' walk: the command camera let go of the dead unit it followed"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007db00"
+kind = "function"
+name = "building list walk: the markers of selected buildings (modes 3 and 4); also: building list walk for the command-mode markers: the selected building's and the one's under the cursor"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007e2bf"
+kind = "site"
+name = "base unit record constructor: the auto-driver level +0x9c set to 2"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007e4bc"
+kind = "site"
+name = "unit record bind: the object's interface 0x201, its Wizard, kept at the record's +0x54"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007e5c8"
+kind = "site"
+name = "unit record bind: interface 0x18 slot 12 asked with 2 for the bounding cylinder's seven floats"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007e5d6"
+kind = "site"
+name = "unit record +0x98: the seventh float of interface 0x18 slot 12 in mode 2, the bound's radius"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100847ef"
+kind = "site"
+name = "unit page's D button, Strategic control: mode 3 pushed with the unit, the panel to page 0"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100848b0"
+kind = "site"
+name = "unit page: telepresence buttons +0x534, +0x550, +0x56c for a boardable unit not upgrading"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008495a"
+kind = "site"
+name = "unit page's A, B or C button: the auto-driver level 0, 1 or 2 stored before mode 2 is pushed"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10084966"
+kind = "site"
+name = "unit page: auto-driver +0x9c 0, 1 or 2 by button, then push mode 2 with the unit"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100862b3"
+kind = "site"
+name = "bunkers page in mode 3: a bunker Type"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100862d6"
+kind = "site"
+name = "bunkers page in mode 3: push mode 4 with the bunker; also: building row click: Strategic control enters CState mode 4 with the bunker"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d22c"
+kind = "site"
+name = "screens draw: display slot 12 decides whether the system cursor is shown or hidden, the first of eight"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008d326"
+kind = "site"
+name = "screens draw with cursor 8 up: its draw, the panel's resource rows only, map, box, objectives; also: screens draw: cursor kind 8 draws the commander panel's resource rows alone"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008fb00"
+kind = "function"
+name = "Esc with cursor 8 up: put it away (not followed); also: right button in the world: in pick mode 4 or 6 cancels the placement; also: the right button's handler: band, route finish, placement cancel (6207), deselect, page 0, map"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009135e"
+kind = "site"
+name = "the right button's ray: the unit record's +0x98, r, read; the ray starts r out along the view"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009b9d5"
+kind = "site"
+name = "tooltip: display slot 12 sets it 12 under the system's cursor or 16 under the game's own"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a0e71"
+kind = "site"
+name = "window routine: in view state 0 the listeners are passed over and the bindings have the message"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a0f13"
+kind = "site"
+name = "window routine: a WM_SYSKEYDOWN goes to the listeners' slot 8"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a0f1f"
+kind = "site"
+name = "window routine: the call of a listener's slot 8 with a WM_SYSKEYDOWN, 0x104"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a0fe5"
+kind = "site"
+name = "window routine: a key-down no listener took goes on to the bindings"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a1291"
+kind = "site"
+name = "level constructor: +0xaf5 0"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a1c30"
+kind = "function"
+name = "the level's view by view state: 1 driven unit's camera, 2 +0x104, 3 +8, 4 +0x6c, 5 briefing, 6 +0xaf0's camera"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a1c7c"
+kind = "table"
+name = "the level's view by view state, states 1-6"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a295e"
+kind = "site"
+name = "mission load, the auto-demo: the second camera made over the player clan's base"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a2971"
+kind = "site"
+name = "mission load, the auto-demo: view state 4 set"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a29c8"
+kind = "site"
+name = "level set-up: the camera at +0x68 made"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a29da"
+kind = "site"
+name = "level set-up: the command camera at +0x100 made"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a3da8"
+kind = "site"
+name = "level set-up: no hero, so view state 4 with the camera over the player clan's base"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a4e81"
+kind = "site"
+name = "view state 4 with no unit's record: the kept matrix moved to the player clan's base"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100b7308"
+kind = "site"
+name = "a string table's store through displacement 0x9c; no unit record's"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100cdc43"
+kind = "site"
+name = "a float routine's store through displacement 0x9c, the first of six; no unit record's"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e5c14"
+kind = "datum"
+name = "3.0: the follow's limit on x and y, within which the camera is set to its target"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e5d00"
+kind = "datum"
+name = "8.0: the following camera's distance in radii r of the HQ"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e5d04"
+kind = "datum"
+name = "2.5: the least height of the following camera over the ground or a building's top"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e6548"
+kind = "datum"
+name = "base unit record's vtable"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10104148"
+kind = "datum"
+name = "the current cursor, 0-10; the command camera's edge flags wait while it is 7; also: the interface's cursor kind; 8 hides the commander panel but its resource rows; also: the cursor kind (8 = placement model); also: the cursor state, 0-10 (7 band, 8 building ghost)"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1010414c"
+kind = "datum"
+name = "the cursor's x in screen pixels; also: the cursor's x in window pixels"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10104150"
+kind = "datum"
+name = "the cursor's y in screen pixels; also: the cursor's y in window pixels"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1010b5cc"
+kind = "datum"
+name = "the debug monitor object, made only with DEBUG_KEYS_ON"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1010bf7c"
+kind = "datum"
+name = "the left button's held flag, its moved flag beside it; cleared with the stamp at 0x1010bf80 as a command view opens or closes"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1010bf7d"
+kind = "datum"
+name = "a byte beside the left button's press: every transition into a command view clears it, nothing reads it"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1010bf80"
+kind = "datum"
+name = "the left button's down stamp, timer milliseconds; the band waits 0.35 s from it"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1010c490"
+kind = "datum"
+name = "the matrix view state 4 takes when there is no hero, moved to the player clan's base"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10004e42"
+kind = "site"
+name = "driver enumeration: the DDCAPS at the record's +0x294 filled by IDirectDraw's GetCaps"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10005460"
+kind = "function"
+name = "niGetD3DDriverCaps: a driver's caps; bit 0x100000 is a device that renders in a window"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000552d"
+kind = "site"
+name = "driver caps: bit 0x100000 set from DDCAPS2_CANRENDERWINDOWED in the driver record's +0x29c"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x10001040"
+kind = "function"
+name = "display slot 25: the list of Direct3D drivers built, one 32-byte record each"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x10004c10"
+kind = "function"
+name = "display slot 12: answers byte +0x4fe, whether the system's cursor is used"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x10004d10"
+kind = "function"
+name = "display slot 18: the chosen driver's 32-byte record copied from the list to +0x4e4"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x10004ef0"
+kind = "function"
+name = "display slot 21: sets +0x4fe, forced to 0 unless +0x4ff, a device that renders in a window, is set"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x1003a1f8"
+kind = "datum"
+name = "the display's vtable"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x100462e0"
+kind = "datum"
+name = "the display that getDisplay hands out"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10081c1e"
+kind = "site"
+name = "buffering camera's begin: with +0x228 set, D3DRS_FILLMODE 2 and fog off"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10081d74"
+kind = "site"
+name = "buffering camera's end: with +0x228 set, the fill mode and fog put back"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10084a88"
+kind = "site"
+name = "CCamera's flag setter: bit 0x10, wireframe, handed to its buffering camera's +0x228"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "Wizard.dll"
+at = "0x10001992"
+kind = "site"
+name = "constructor: every word, +0x200 on, 0 and the mode 1"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "Wizard.dll"
+at = "0x10001d10"
+kind = "site"
+name = "message 7, the mode: ends in the recompute that hands the behaviour its mode word"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "Wizard.dll"
+at = "0x100020d3"
+kind = "site"
+name = "slot 9, a word written: ends in the recompute that hands the behaviour its mode word"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "Wizard.dll"
+at = "0x10003a67"
+kind = "site"
+name = "recompute: the unit's own rows, the input bit from +0x200 and the fire bit from +0x204"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "Wizard.dll"
+at = "0x10003b3b"
+kind = "site"
+name = "recompute: the player's rows of a power group the AI holds do nothing"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100053bf"
+kind = "site"
+name = "queue set-up: the player number 0"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100055f0"
+kind = "function"
+name = "queue slot 2: files an object under a player number below 8 and makes its id from it"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10005633"
+kind = "site"
+name = "object id made: class in bits 24-27 with bit 28, the player number in the third byte, the index below"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100072b8"
+kind = "site"
+name = "a network game's host data: another player number written"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10007db3"
+kind = "site"
+name = "CreateObject: every object made is sent message (6, 7, 0), the AI's mode"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10007f24"
+kind = "site"
+name = "AddObjectToGame: the add to the queue, under the player number given"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100098c1"
+kind = "site"
+name = "a network game's host data: another player number written"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1001418d"
+kind = "site"
+name = "stdInitGame: GetNetPlayerNum's word handed back"
+doc = "docs/40-command-mode/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100a5940"
+kind = "datum"
+name = "this machine's player number, what GetNetPlayerNum answers"
+doc = "docs/40-command-mode/evidence.md"
+read = true

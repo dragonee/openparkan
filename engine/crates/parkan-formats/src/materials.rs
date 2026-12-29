@@ -1,5 +1,5 @@
 //! `Material.lib`: the `MAT0` records a mesh's wear and a terrain layer name.
-//! See `docs/07-objects.md` and `openparkan/materials.py`.
+//! See `docs/07-objects/` and `openparkan/materials.py`.
 
 use std::collections::HashMap;
 use std::path::Path;

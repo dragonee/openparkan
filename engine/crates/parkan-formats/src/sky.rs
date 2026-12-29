@@ -1,5 +1,5 @@
 //! `sky.ske`, a mission's atmosphere: day cycles of keyframes. See
-//! `docs/10-sky.md` and `openparkan/sky.py`.
+//! `docs/10-sky/` and `openparkan/sky.py`.
 //!
 //! The layout is the deserialiser's (`Terrain.dll:0x100672d0`): a file header, then
 //! per section a header and its keyframes, each a version, a time and the event
@@ -29,7 +29,7 @@ pub const CLOCK_DAY: f64 = 86400.0;
 /// A version-1 keyframe stores 20 slots; 20 and 21 are slot 19's colour at this scale.
 pub const V1_SCALE: f32 = 0.3;
 
-/// The slots the sky reads (`docs/10-sky.md`, "How a keyframe reaches the sky").
+/// The slots the sky reads (`docs/10-sky/`, "How a keyframe reaches the sky").
 pub const HORIZON_SLOTS: [usize; 4] = [2, 3, 1, 4];
 pub const RING3_SLOTS: [usize; 4] = [7, 10, 8, 9];
 pub const RING2_SLOTS: [usize; 4] = [11, 14, 12, 13];
@@ -124,7 +124,7 @@ pub struct Atmosphere {
     pub trailer_word: u32,
     pub sky_flag: u32,
     /// The sibling `sky.wea`'s material palette, one name per role: the nine slots all
-    /// 29 missions fill in the same order (`docs/10-sky.md`, "The sibling `sky.wea`").
+    /// 29 missions fill in the same order (`docs/10-sky/`, "The sibling `sky.wea`").
     /// Empty when the file is not read; `parse` never fills it, as the `.wea` is a
     /// separate file.
     pub textures: Vec<String>,

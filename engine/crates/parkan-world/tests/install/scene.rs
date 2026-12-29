@@ -19,7 +19,7 @@ fn tut_1_builds_its_ground_from_resolved_textures() {
     assert!(!water.is_empty() && water.iter().all(|g| g.layer1.material == "WATER"));
     let blue = water[0].layer1.still.diffuse;
     assert!(blue[2] > blue[0], "water is tinted blue by its material: {blue:?}");
-    // The water's box, as docs/03-terrain.md measures it.
+    // The water's box, as docs/03-terrain/ measures it.
     let w = t.water.expect("Tut_1 has water");
     let near = |a: f32, b: f32| (a - b).abs() < 0.06;
     assert!(
@@ -29,7 +29,7 @@ fn tut_1_builds_its_ground_from_resolved_textures() {
     assert!(near(w.level, -1.7255), "{w:?}");
 }
 
-/// docs/11-effects.md, "Bolts, streams and fades": C03 M01's volcano, the `s_tree_33` placed at
+/// docs/11-effects/, "Bolts, streams and fades": C03 M01's volcano, the `s_tree_33` placed at
 /// (1059.89, 744.62) at scale 3, stands on the map's own summit, drawn as the map stores it at
 /// each square's level. The engine moves no vertex: level 0's highest within 25 m of the crater
 /// is the map's 160.35 at (1063.74, 735.67), and the ground there is that level's face; level 1,
@@ -93,7 +93,7 @@ fn the_volcanos_summit_is_the_maps_own_at_each_squares_level() {
     assert!(levels.choose(start.to_array(), 0.4).iter().all(|&l| l == 0), "through a sight's narrow field");
 }
 
-/// docs/03-terrain.md, "A liquid's microtexture": every liquid face of the 33 maps carries the
+/// docs/03-terrain/, "A liquid's microtexture": every liquid face of the 33 maps carries the
 /// microtexture's flag and no second material, so each liquid's group takes its twin whole for
 /// a pass of its own -- `WATER_M` on the 7 maps with water, `ENV_NLAVA_M` on the 4 with lava --
 /// and no second stage on its own surface.
@@ -128,7 +128,7 @@ fn every_liquid_takes_its_twin_material_whole_for_its_own_microtexture() {
     assert_eq!(maps.len(), 2, "{maps:?}");
 }
 
-/// docs/03-terrain.md, "The microtexture is `Land2.wea`'s" and "A face's second material":
+/// docs/03-terrain/, "The microtexture is `Land2.wea`'s" and "A face's second material":
 /// on *The Last Bastion*'s map `Land1.wea` is `B_S0, L33, L00, L32` and `Land2.wea`
 /// `DEFAULT, L05, L01, L32`.
 #[test]
@@ -187,7 +187,7 @@ fn a_buoys_beam_flickers_through_three_cells_of_sun4_in_pinkish_red() {
 
     let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
     let mut store = TextureStore::open(&game).unwrap();
-    // docs/07-objects.md, "How a material reaches the device": flags 4, `SUN4.0`, ambient
+    // docs/07-objects/, "How a material reaches the device": flags 4, `SUN4.0`, ambient
     // #dc1414, #f00019 and #ffb97d on cells 0, 1 and 2, keys at 50, 100, 150 and 200 ms.
     let beam = store.look("HLP_RAY_R").unwrap();
     assert_eq!(beam.blend_mode, 4);
@@ -223,7 +223,7 @@ fn mission_01s_objects_build_and_stand_on_the_ground() {
     assert_eq!(objects.instances.len(), m.objects.len(), "every Mission 01 object resolves");
     let land = terrain::build(&terrain::map_dir(&game, &m.map_path).unwrap(), &mut store).unwrap().land;
     // A unit's mission z puts its lowest vertex on the terrain: the median unit
-    // is 0.03 off it (docs/07-objects.md, "The ground datum"). The target
+    // is 0.03 off it (docs/07-objects/, "The ground datum"). The target
     // dummies are the exceptions here, as the Python reference measures too.
     let mut offsets = Vec::new();
     for (instance, &i) in objects.instances.iter().zip(&objects.placed) {

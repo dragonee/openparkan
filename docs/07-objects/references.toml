@@ -1,0 +1,3289 @@
+# Every address of the game's code that docs/07-objects/ cites.  Format: analysis/README.md.
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000329a"
+kind = "site"
+name = "LoadAgent's load calls LoadMatManager for every object it makes, kept at the agent's +0x14c"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10005320"
+kind = "function"
+name = "IAnimation slot 4: a node's matrix -- mode 1 the identity; else the pose walk, then mode 0 the model matrix +0x60, mode 2 the world matrix +0x20"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10005970"
+kind = "function"
+name = "IAnimation slot 27: wear a face's material -- the face owner's QI 0xd into +0x204, its handle into +0x208"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10005979"
+kind = "site"
+name = "slot 27 tests for an empty face: object 0, node -2, or any of the last three words -1"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10005993"
+kind = "site"
+name = "slot 27 with an empty face: puts back the mesh's own manager and the handle to -1"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100059b8"
+kind = "site"
+name = "slot 27 asks CWorld::GetWorldFace with 8 and keeps the answer's +0x74, the face's material"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100059e3"
+kind = "site"
+name = "IAnimation slot 27: QueryInterface 0xd on the object that owns the face"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10005ec0"
+kind = "function"
+name = "IAnimation slot 33: add a view to the list at +0x1c8"
+doc = "docs/07-objects/"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10005f60"
+kind = "function"
+name = "IAnimation slot 34: is this view in the list"
+doc = "docs/07-objects/"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10005fa0"
+kind = "function"
+name = "IAnimation slot 35: remove a view from the list"
+doc = "docs/07-objects/"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100068a0"
+kind = "function"
+name = "mesh object ctor: six interfaces at +0..+0x14, +0x204 = 0, +0x208 = -1"
+doc = "docs/07-objects/"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10006fc0"
+kind = "function"
+name = "mesh object message handler: 4 binds QI 6, 0x18, 0xd (+0x24), 0xe, 0xa, 0x16 (+0x30), 0x204, 0x13, CShade (+0x3c); 0x80000020 merges a part"
+doc = "docs/07-objects/"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10007006"
+kind = "site"
+name = "mesh message 4: the aggregate's interface 0x18 kept at +0x20"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10007022"
+kind = "site"
+name = "mesh init: QI 0xd, the mesh's own material manager, into +0x24"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10007048"
+kind = "site"
+name = "the mesh takes its object's ILifeSystem, QueryInterface 0x16, into +0x30"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000704f"
+kind = "site"
+name = "mesh init: QI 0x16, ILifeSystem, into +0x30"
+doc = "docs/07-objects/"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100070ae"
+kind = "site"
+name = "the mesh's set-up hands its own slot 27 an empty face, which first puts the handle to -1"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000814b"
+kind = "site"
+name = "mesh visitor: the node's flag word against the filter's required and excluded masks, +4 and +8"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10008255"
+kind = "site"
+name = "mesh visitor: the triangle's flags against the filter's excluded mask, +0x1c"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10008b30"
+kind = "function"
+name = "pose walk: frame A = lerp(A0, A1, s), frame B = lerp(B0, B1, s); a node with its own segment uses its own phase and weight"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10008c8f"
+kind = "site"
+name = "pose walk, the root: with the scale flag set its translation column (elements 3, 7, 11) is multiplied by the scale triple, then cleared at 0x10008d88"
+doc = "docs/07-objects/"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10008cdd"
+kind = "site"
+name = "pose walk: gives a node the body's frames A and B and weight, unless +0x112 says it has a segment of its own"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10008d88"
+kind = "site"
+name = "pose walk: the root node (parent -1) has its translation column, matrix elements 3, 7 and 11, zeroed before it is copied to its model matrix +0x60; its rotation is kept"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10009002"
+kind = "site"
+name = "pose walk: a node's model matrix +0x60 = its parent's +0x60 times its own +0xa0 (g_FastProc +0x70)"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100090a2"
+kind = "site"
+name = "pose walk: the root's world matrix +0x20 = the object's placement +0x164 times its model matrix +0x60"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000a460"
+kind = "function"
+name = "merge an external part's mesh into the unit's: node 0 dropped, its children hung on the socket; also: model: merge a part's mesh; for a part id other than 0, node 0 is skipped and the rest appended from the attach node"
+doc = "docs/07-objects/evidence/files.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000a719"
+kind = "site"
+name = "part merge: one node fewer than the part has"
+doc = "docs/07-objects/evidence/files.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000a7dd"
+kind = "site"
+name = "part merge: a node whose parent was node 0 takes the socket as parent"
+doc = "docs/07-objects/evidence/files.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000b600"
+kind = "function"
+name = "a 4x4's column i as a triple: elements i, 4 + i, 8 + i; column 3 is the translation"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000b8e0"
+kind = "function"
+name = "set a 4x4's column edx from a triple; 0x10012560 stores a key's translation in column 3"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000dba2"
+kind = "site"
+name = "push-out: copies its fourth argument, the face filter, for the door test"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000dbfb"
+kind = "site"
+name = "push-out: a gathered face's flags, +0x44, against the filter's required mask, +0x18"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000dc0e"
+kind = "site"
+name = "push-out: a gathered face's flags, +0x44, against the filter's excluded mask, +0x1c"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100101d0"
+kind = "function"
+name = "interface 0x20 slot 6, a part's draw at a given level; at level 4 mode 2 (0x20), 1, or 0 for kind 3"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100106a4"
+kind = "site"
+name = "IJointMesh slot 7, the point-inside test: calls the mesh visitor with a filter of its own"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10010c91"
+kind = "site"
+name = "segment through one node: calls the mesh visitor"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10012560"
+kind = "function"
+name = "node pose from frames A and B at weight w: A alone at w 0 (or B < 0), B alone at w 1; else slerp and lerp"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10012880"
+kind = "function"
+name = "node pose at a fractional frame: the run's key at round(f - 0.5), interpolated toward the next key by time; the node's fallback past its run"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10012ba2"
+kind = "site"
+name = "node pose: past the node's run, or not animated, the fallback key alone, with no interpolation"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100134d0"
+kind = "function"
+name = "interface 0x18 slot 3, a batch descriptor: handle +0x208 when set, else the node's table | batch material; also: geometry slot 3: the struck triangle's record; +0x34 material id = node wear base | batch material low byte (0x100135c8)"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10013595"
+kind = "site"
+name = "batch descriptor: the face material override at mesh +0x208"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10013647"
+kind = "site"
+name = "the mesh's slot 3 stores the batch word into its static answer, 0x20 or-ed in on a portal batch"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10013680"
+kind = "function"
+name = "interface 0x18 slot 5: a triangle's descriptor, its stream-7 flags word into 0x10026ed8"
+doc = "docs/07-objects/"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10013d08"
+kind = "site"
+name = "triangle query flag 8: stream 5 UVs x 1/1024"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10013fa8"
+kind = "site"
+name = "the mesh's interface 0x18 slot 6: passes each node a copy of the filter with +0xc set to 1"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10014750"
+kind = "function"
+name = "interface 0x18 slot 14 GetScale: the object's scale triple (+0x158)"
+doc = "docs/07-objects/"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10014b30"
+kind = "function"
+name = "interface 0x18 slot 11, the mesh draw: level by distance or 4 for a listed view; StartMeshRender; CShade slot 21 per node"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10014bdb"
+kind = "site"
+name = "mesh draw: IAnimation slot 34 on the view being drawn"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10014be5"
+kind = "site"
+name = "mesh draw: a listed view draws level 4, the fifth slot"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10014ddf"
+kind = "site"
+name = "the mesh draw: with a face's material handle set, slot 15 is not asked and the track is 0"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10014dee"
+kind = "site"
+name = "mesh draw: the track is ILifeSystem slot 15 (+0x30) unless a face material is set (+0x208)"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10014e0a"
+kind = "site"
+name = "mesh draw: CShade::StartMeshRender with the manager at +0x204 and the track"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10014e9a"
+kind = "site"
+name = "mesh draw at level 4: mode 2 for a node flagged 0x20, else 1"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10014f85"
+kind = "site"
+name = "mesh draw at level 4: CShade slot 15 (1) in place of SetClipStateForJoint"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1001506c"
+kind = "site"
+name = "the mesh draw: its +0x20, the aggregate's interface 0x18, handed to CShade::BeginDraw as the third argument"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10015096"
+kind = "site"
+name = "the mesh's shadow pass: hands the shade's slot 4 every node not hidden, one by one"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10015fd0"
+kind = "function"
+name = "mesh stream table: stream 1 +0, 3 +0xc, 4 +0x10, 5 +0x14, 8 +0x18, 19 +0x1c, 10 +0x20, 7 +0x24, 13 +0x28, 6 +0x2c, 15 +0x34, 18 +0x64; strided descriptor with UV stride 4"
+read = true
+doc = "docs/07-objects/"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10016035"
+kind = "site"
+name = "fills the mesh's slot for stream 5, the texture coordinates"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100160cc"
+kind = "site"
+name = "hands stream 5, the texture coordinates, to the strided draw with a stride of 4"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10016135"
+kind = "site"
+name = "mesh stream set-up: stream 18 (the lightmap's UVs) at the stream table's +0x64, stride 4 (CShade's +0x28)"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10016164"
+kind = "site"
+name = "mesh stream table: stream 20, the area lights, its pointer at +0x30 and count at +0xa0"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1002053c"
+kind = "datum"
+name = "interface 0x18 (mesh geometry) vtable: slot 14 GetScale, slot 15 SetScale"
+doc = "docs/07-objects/"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10026008"
+kind = "datum"
+name = "the zeroed face reference the mesh's set-up hands slot 27"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1000e7a0"
+kind = "function"
+name = "fills a face filter that carries no triangle flag"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10021490"
+kind = "function"
+name = "fills a face filter that carries no triangle flag"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100037c2"
+kind = "site"
+name = "MBehaviour's constructor clears the camouflage latch, +0xae"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10005ce6"
+kind = "site"
+name = "the member +0x68 that a QueryInterface for 0x202 fills with the IItemManager"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10009058"
+kind = "site"
+name = "MBehaviour::Capture sets the owner word, ILifeSystem slot 10"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100090c3"
+kind = "site"
+name = "MBehaviour::Capture sets the owner word, ILifeSystem slot 10"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10018825"
+kind = "site"
+name = "fills the device manager's list of class-10 components, the detection shields"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10019a19"
+kind = "site"
+name = "the camouflage sender's latch, +0xae: only a change is sent"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10025377"
+kind = "site"
+name = "fight module playback: IItemManager slot 6 with the gun an order names, CIS_SINGLEFIGHT after it"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100070d1"
+kind = "site"
+name = "control system ctor: +0x554 = 0"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000791d"
+kind = "site"
+name = "control system init: QI 0xb, the aggregate's IAnimation, into +0x20"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100079e2"
+kind = "site"
+name = "control system init: every component gets the control system, ILifeSystem and IAnimation (+0x3c, +0x44, +0x40)"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10007c7d"
+kind = "site"
+name = "sends property 0x600 to class 24 with 1"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10008800"
+kind = "function"
+name = "ILifeSystem slot 15: returns +0x554 -- the track an object mesh draws with"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10008810"
+kind = "function"
+name = "ILifeSystem slot 16: sets +0x554; no caller found"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10008b10"
+kind = "function"
+name = "control system part load: control points, .ndp records, sections, components"
+doc = "docs/07-objects/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10008be8"
+kind = "site"
+name = "control point load: a part's node 0 becomes its socket, any other is shifted into the merged mesh"
+doc = "docs/07-objects/evidence/files.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000b22a"
+kind = "site"
+name = "control point entry: the node is record +4 -- the only slot kept"
+doc = "docs/07-objects/evidence/files.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000b240"
+kind = "function"
+name = "control system: builds one node record from a part's .ndp record"
+doc = "docs/07-objects/evidence/files.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000f940"
+kind = "function"
+name = "node reset: life = max = .ndp hit points x volume scale x level ratio (query id 3), fraction 1"
+doc = "docs/07-objects/evidence/files.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10010f30"
+kind = "function"
+name = "node damage: life clamped to 0..max, fraction = life / max"
+doc = "docs/07-objects/evidence/files.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10011071"
+kind = "site"
+name = "node damage: life at 0 sets node record +0x28 bit 0x10, destroyed"
+doc = "docs/07-objects/evidence/files.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100114fd"
+kind = "site"
+name = "node damage stage: QI 0xd on a face's owner, material manager slot 9 on the face's material id -- the surface id, 10 without a manager"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10012c87"
+kind = "site"
+name = "sends property 0x600 to class 15 with 0, the burn"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10013481"
+kind = "site"
+name = "flight update of a knocked-off part: a face filter by the six-word constructor, both triangle masks 0"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10015a6b"
+kind = "site"
+name = "body per frame: the four-word constructor used for a quaternion, not a face filter"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001a3aa"
+kind = "site"
+name = "ground contact: a contact point's record +8 node gets mask bit 0x10 (IAnimation slot 8)"
+doc = "docs/07-objects/evidence/files.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001a903"
+kind = "site"
+name = "the ground contact asks for the system's first class-10 item, the detection shield"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001a923"
+kind = "site"
+name = "the ground contact tests the detection shield's state for 0x1000, camouflage on"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001a92d"
+kind = "site"
+name = "the ground contact hands slot 27 the face it holds at +0xa4"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001a95d"
+kind = "site"
+name = "the ground contact calls the mesh's IAnimation slot 27 with the face under the machine, or an empty one"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001aa8e"
+kind = "site"
+name = "ground contact: the query into slot 8, its triangle masks 0"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001aaee"
+kind = "site"
+name = "the ground contact reads the surface from the world face's +0x74, its material"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001ac0d"
+kind = "site"
+name = "ground contact: a contact point whose record +8 node is destroyed does not touch"
+doc = "docs/07-objects/evidence/files.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001b4f0"
+kind = "function"
+name = "control point world position and direction, by its entry's node (mode 1 local, else through IAnimation slot 4); also: control point lookup: position (record +0xc) and vector (+0x18), scaled by the object, local when arg 2 is 1, else through the point's node; also: control point to world: position from +0xc, direction from +0x18, in mode 2 through the node"
+doc = "docs/07-objects/evidence/files.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001dbb8"
+kind = "site"
+name = "collision pair: a face filter by the six-word constructor"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001dc03"
+kind = "site"
+name = "collision pair: a face filter by the six-word constructor"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001de0b"
+kind = "site"
+name = "collision pair: the small-face query, its triangle masks 0"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10023480"
+kind = "function"
+name = "camera component destructor: takes its view off the mesh's list"
+doc = "docs/07-objects/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002349a"
+kind = "site"
+name = "camera destructor: IAnimation slot 35"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002399a"
+kind = "site"
+name = "camera component: IAnimation slot 33 -- its view joins the unit mesh's list"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100239cd"
+kind = "site"
+name = "camera component: IAnimation slot 35 -- the view leaves the list"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10025d05"
+kind = "site"
+name = "the shield's hit flash: the effect manager's slot 8 with the instance and its scale"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10026561"
+kind = "site"
+name = "the detection shield's power test sends state 0x2000, camouflage off"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002c32f"
+kind = "site"
+name = "the property-0x600 setter hands a component from the device list (+0x5b0) its new state"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002d3f3"
+kind = "site"
+name = "the power tick serves channels 2 and 5 as one group at one level: radar, detection shield, deflector"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002d40a"
+kind = "site"
+name = "the power tick hands the group of channels 2 and 5 its level"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002d422"
+kind = "site"
+name = "the power tick serves the guns, after the radar and the shields"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002ed48"
+kind = "site"
+name = "interface 0x202 slot 6 sends an item's property 0x600, for callers outside the module"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10031ab2"
+kind = "site"
+name = "sends property 0x600 to class 24 with 1"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003b888"
+kind = "datum"
+name = "one of the control system's three ILifeSystem vtables, which hold slot 16, the sign's setter"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003d254"
+kind = "datum"
+name = "one of the control system's three ILifeSystem vtables, which hold slot 16, the sign's setter"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x10009995"
+kind = "site"
+name = "the effect sprite's draw calls the material manager's slot 5, GetMaterialPhase"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x1000bdd5"
+kind = "site"
+name = "a lump's draw writes blend mode 0 into the block it hands the shade's slot 16, whatever its material says"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x1000f465"
+kind = "site"
+name = "light emitter: the light manager's slot 6, an effect's light disabled"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x1000f4a3"
+kind = "site"
+name = "type-1 emitter's switch-off: the light manager's slot 6, an effect's light disabled"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1001525a"
+kind = "site"
+name = "a font's slot 6, a text's width"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100154ad"
+kind = "site"
+name = "a font's slot 6, a text's width"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1001a797"
+kind = "site"
+name = "a font's slot 6, a text's width"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1001eb0d"
+kind = "site"
+name = "a font's slot 6, a text's width"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100243b6"
+kind = "site"
+name = "a stream's character conversion, by its shape (inferred); not the landscape's slot 5"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10033059"
+kind = "site"
+name = "the building record's step reads its clan's sign"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10038699"
+kind = "site"
+name = "outer camera line: hands its filter, excluding 0x24, to the world's segment query"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10038c40"
+kind = "function"
+name = "the clan record's constructor: zeroes +4 to +0x20, the sign at +0x14 among them"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10038c70"
+kind = "site"
+name = "the clan record's constructor zeroes the sign, +0x14"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004566b"
+kind = "site"
+name = "a font's slot 6, a text's width"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005e6d8"
+kind = "site"
+name = "stores the player's own sign from the parameter block's +0x104"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060029"
+kind = "site"
+name = "stores a joining player's sign"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060057"
+kind = "site"
+name = "stores a joining player's sign"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10068a7f"
+kind = "site"
+name = "a class of iron3d.dll's own slot on itself, handed what a name's lookup returns; not a face query"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006907c"
+kind = "site"
+name = "a class of iron3d.dll's own slot on itself, handed what a name's lookup returns; not a face query"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006973e"
+kind = "site"
+name = "tail jump at the offset of the landscape's slot 5, its object in ecx; not a call of it"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006aa97"
+kind = "site"
+name = "objectives screen draw: a font's slot 6, a text's width"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006aaea"
+kind = "site"
+name = "objectives screen draw: a font's slot 6, a text's width"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10070bd0"
+kind = "function"
+name = "interface 0x18 slot 6 in iron3d.dll: hands a face query on"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10073a83"
+kind = "site"
+name = "the satellite map reads a clan's sign"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10073d08"
+kind = "site"
+name = "the satellite map reads a clan's sign"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10074d99"
+kind = "site"
+name = "the unit record's bind writes the clan's index as the owner word, ILifeSystem slot 10"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075712"
+kind = "site"
+name = "the unit record's takt reads its clan's sign"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007d7c8"
+kind = "site"
+name = "the walk over unit records calls the takt for each whose owner word is not 0xfffe"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009a024"
+kind = "site"
+name = "compound-control pen, text box: a font's slot 6, a text's width"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009a448"
+kind = "site"
+name = "compound-control pen, bar: a font's slot 6, a text's width"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009b9ab"
+kind = "site"
+name = "a font's slot 6, a text's width"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1009f3e0"
+kind = "site"
+name = "a font's slot 6, a text's width"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a0f95"
+kind = "site"
+name = "window routine: a call handed a window message's two halves; not a face query"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a0fb3"
+kind = "site"
+name = "window routine: a call handed a window message's two halves; not a face query"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a120b"
+kind = "site"
+name = "the mission's constructor builds nine clan records of 0x68 bytes at its +0x724"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a1e24"
+kind = "site"
+name = "the level tests the parameter block's +0x154: a fresh start runs the set-up, else the save's loader"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a2095"
+kind = "site"
+name = "the fresh start fills a clan record from the mission's clan"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a23e1"
+kind = "site"
+name = "a network game takes each clan's sign from the session's table"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a23f2"
+kind = "site"
+name = "stores a clan's sign from the network session's table"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a2420"
+kind = "site"
+name = "a fresh start of a single-player game gives clan i sign i"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a25e2"
+kind = "site"
+name = "stores a clan's sign from the network session's table"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a2f23"
+kind = "site"
+name = "the save's loader fills a clan record from the mission's clan"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a3101"
+kind = "site"
+name = "the save's loader stores its one word of a clan record, at +0x10"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a36a0"
+kind = "function"
+name = "the mission set-up run in place of 0x100a1f90 when the parameter block's +0x156 is 1"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a3bbd"
+kind = "site"
+name = "stores a clan's sign from the session's table, in the set-up behind the block's +0x156"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a3c05"
+kind = "site"
+name = "stores a clan's sign from the session's table, in the set-up behind the block's +0x156"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a5508"
+kind = "site"
+name = "the cockpit's voice cue at a change of the camouflage lamp"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100aa7c1"
+kind = "site"
+name = "a stream's character conversion, by its shape (inferred); not the landscape's slot 5"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e6458"
+kind = "datum"
+name = "table of iron3d.dll's interface 0x18, whose slot 6 hands a face query on"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10005e45"
+kind = "site"
+name = "the device's constructor sets ebx to 1, the value it writes into ALPHAREF and ZWRITEENABLE"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100060de"
+kind = "site"
+name = "renderer constructor: the state cache's ZWRITEENABLE (+0x154) set to 1"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000611a"
+kind = "site"
+name = "the device's constructor writes ALPHAREF 1 into the state cache"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10006be0"
+kind = "function"
+name = "device state reset: ZENABLE 1, ALPHATESTENABLE 1, SRCBLEND ONE, DESTBLEND ZERO, culling off, ALPHAREF 1, ALPHAFUNC GREATEREQUAL, blending off into the cache, then every state 1..0x9b that differs pushed to the device"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10006c52"
+kind = "site"
+name = "device reset: pushes every cached render state that differs to the device"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100075e0"
+kind = "function"
+name = "draw: CLIPPING = !(flags & 1), LIGHTING = (flags >> 4) & 1, CULLMODE = flags & 4 ? NONE : CW; rewrites stage-0 UVs by the cell rect"
+read = true
+doc = "docs/07-objects/evidence/shadows.md"
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10007630"
+kind = "site"
+name = "draw: SetRenderState(LIGHTING, (flags >> 4) & 1)"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10007662"
+kind = "site"
+name = "draw flag 4 turns culling off"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000911b"
+kind = "site"
+name = "IDirect3DDevice7's SetRenderTarget, index 8, with the surface"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000f480"
+kind = "function"
+name = "on the way from the render's slot 28 to the rectangles of a page's cells, 0x1000ff60"
+doc = "docs/07-objects/evidence/shadows.md"
+read = false
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10010310"
+kind = "function"
+name = "on the way from the render's slot 28 to the rectangles of a page's cells, 0x1000ff60"
+doc = "docs/07-objects/evidence/shadows.md"
+read = false
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10010820"
+kind = "function"
+name = "a software page's slot 9: fills triangles with a colour through a frame"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10010916"
+kind = "site"
+name = "a triangle filled on a software page: 0.5 added to a point put through the frame, u or v"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1001093f"
+kind = "site"
+name = "a triangle filled on a software page: 0.5 added to a point put through the frame, u or v"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10010a40"
+kind = "function"
+name = "a software page's slot 10: fills a cell with a colour"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10010ae0"
+kind = "function"
+name = "a software page's slot 11: smooths a cell through the routine at 0x1003a368"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10024510"
+kind = "site"
+name = "smooths a cell of 4444 texels: each to the mean of its 2 x 2 block, in place, one pass or two"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10024529"
+kind = "site"
+name = "cell smoothing: the pass always made, from the first texel, all but the last row and column"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10024581"
+kind = "site"
+name = "cell smoothing: a second pass back the other way when the argument is not 0"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10025d70"
+kind = "site"
+name = "the MMX twin of the cell smoothing, 0x10024510"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10031818"
+kind = "datum"
+name = "vtable of the texture object the render's slot 28 makes for flag 0x20000000, a 4444 page written in software"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100346e0"
+kind = "datum"
+name = "six 40-byte alpha-blend mode records of {render state, value}"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10036ae0"
+kind = "datum"
+name = "render phase table record 4: phase 3, two stages: texture x diffuse, texture x current, alpha the diffuse's, no alpha test"
+read = true
+doc = "docs/07-objects/"
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10036c14"
+kind = "datum"
+name = "render phase table record 11: phase 7, one stage: texture x diffuse, alpha the diffuse's, alpha test on"
+read = true
+doc = "docs/07-objects/"
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1003a368"
+kind = "datum"
+name = "the cell-smoothing routine the CPU check chose, 0x10024510 or its MMX twin 0x10025d70"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x10005c9c"
+kind = "site"
+name = "tail jump at the offset of the landscape's slot 11, its object in ecx; not a call of it"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x10006455"
+kind = "site"
+name = "tail jump at the offset of the landscape's slot 11, its object in ecx; not a call of it"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x10011973"
+kind = "site"
+name = "tail jump at the offset of the landscape's slot 5, its object in ecx; not a call of it"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x1001e242"
+kind = "site"
+name = "a stream's character conversion, by its shape (inferred); not the landscape's slot 5"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1000b162"
+kind = "site"
+name = "PlaceBuilding: asks for the face under a contour point; 'Contour of building ran out of landscape'"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001a25a"
+kind = "site"
+name = "landscape QueryInterface 0xd: hands out the material manager field +0x7be0"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001a357"
+kind = "table"
+name = "byte table of the landscape's QueryInterface, by interface id"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001a3b0"
+kind = "function"
+name = "the face under a point, for PlaceBuilding: request {0xfff, 0, 0, 0, 0, 0} through interface 1 slot 11, the one call of the wrapper 0x1001e280"
+read = true
+doc = "docs/07-objects/evidence/meshes.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001a413"
+kind = "site"
+name = "the face under a point, for PlaceBuilding: the one call of interface 1 slot 11"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001add0"
+kind = "site"
+name = "the landscape's face fetch: byte 4 of the file's face, the first material, to the record's +0x18"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001adf1"
+kind = "site"
+name = "the landscape's face fetch: byte 5 of the file's face, the second material, to the record's +0x58"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001b100"
+kind = "function"
+name = "ITerrain slot 6: every fine face in the squares a box reaches, by a filter, once each"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001b10b"
+kind = "site"
+name = "ITerrain slot 6: the grid squares under x +- r and y +- r"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001b32b"
+kind = "site"
+name = "ITerrain slot 6: passes over a face an insertion took out"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001b352"
+kind = "site"
+name = "ITerrain slot 6: a face's flags and surface, as one word, against the filter's fifth and sixth words"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001b4db"
+kind = "site"
+name = "ITerrain slot 6: passes over a face an insertion took out, a second place"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001bdcb"
+kind = "site"
+name = "landscape render: empties the frame's set of objects, 0x100a5980"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001c7d2"
+kind = "site"
+name = "landscape render: draws the frame's object set from its first node on"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001e0de"
+kind = "site"
+name = "the landscape's face test: a hit's squared distance from the ray's start, kept at +0x20 of the answer"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001e280"
+kind = "function"
+name = "landscape interface 1 slot 11: translates a request's 32-bit masks into a face filter; one caller"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001e3f9"
+kind = "site"
+name = "landscape interface 1 slot 11: ret 0x1c, the object and six words"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001e400"
+kind = "function"
+name = "landscape interface 1 slot 5: translates a request's 32-bit masks into a face filter; no caller"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100200d0"
+kind = "function"
+name = "the landscape's interface 0x18 slot 3: a face's first material at +0x34"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002025c"
+kind = "site"
+name = "the landscape's slot 3 copies the fetched record's +0x18, the first material"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10021a09"
+kind = "site"
+name = "CLandscape::GetWalkFace: passes on a copy of the filter, its batch mask narrowed"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10021aa0"
+kind = "site"
+name = "CLandscape::GetWalkFace: passes on a copy of the filter, its batch mask narrowed"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100229c0"
+kind = "function"
+name = "initialiser that makes the static mask 0x100a5a10 all twelve surface classes"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10022a20"
+kind = "function"
+name = "one of the three translators that copy the sun's ray request into its face filter"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10022a60"
+kind = "function"
+name = "a full 32-bit face mask to a triangle flag word: 0x100 1, 0x8000 2, 0x10000 4, 0x40000 8, 0x80000 0x10, 0x80 0x20"
+read = true
+doc = "docs/07-objects/evidence/meshes.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10022b00"
+kind = "function"
+name = "a full 32-bit face mask to a filter's surface word: 1 to 1, 8 to 2, 0x10 to 4, 0x20 to 8, and on"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10024660"
+kind = "function"
+name = "the frame's object set, a std::set: lookup of an interface address, unsigned <, against node +0xc"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10024dd3"
+kind = "site"
+name = "CWorld::GetWorldFace asks the face's owner, interface 0x18 slot 3"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10024e2e"
+kind = "site"
+name = "CWorld::GetWorldFace copies the owner's answer +0x34, the material, to the face's +0x74"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10025630"
+kind = "function"
+name = "the world's interface 0x18 slot 12: the walk over its objects"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002828f"
+kind = "site"
+name = "the item builder copies the material block, 32 dwords, to the item's +0x70: texture at +0xb8, cell at +0xc0"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10028907"
+kind = "site"
+name = "the draw path indexing the blend translate table"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002c1a0"
+kind = "function"
+name = "CShade lightmap set-up: diffuse into self-light, diffuse and power 0; phase 3 with the lightmap as texture 2, or a second unlit pass"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002c1bb"
+kind = "site"
+name = "lightmap set-up: the item's self-light rgb (+0x14..) takes its diffuse rgb (+0x4..), which is then zeroed"
+read = true
+doc = "docs/07-objects/"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002c201"
+kind = "site"
+name = "lightmap set-up: one pass when CShade+0x1918 (phase 3 supported) is set"
+read = true
+doc = "docs/07-objects/"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002c219"
+kind = "site"
+name = "lightmap set-up: render phase 3 (tex0 x tex1 x diffuse), second cell -1, blend CShade+0xbf4"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002c353"
+kind = "site"
+name = "lightmap second pass: a new item, unlit (flags 0x404), the page on stream 18, phase +0x1920, blend table entry 3"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002c6ce"
+kind = "site"
+name = "an item copied for another draw: its flag bit 0 cleared, with bit 0x400"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100301c8"
+kind = "site"
+name = "RenderVB sets the item's cell (+0xc0) on its stage-0 texture, for every item that has one"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100301f6"
+kind = "site"
+name = "RenderVB: texture slot 7 SetCell with the item's cell (+0xc0)"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100302e1"
+kind = "site"
+name = "primitive render: the item's +0x12c and +0x12d to render states 7 (ZENABLE) and 0xe (ZWRITEENABLE)"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1003056a"
+kind = "site"
+name = "CStridedPrimitive::RenderVB: masks bit 0 off the item's flags before they go to the device"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10031760"
+kind = "function"
+name = "CreatePrimLayer: a layer by sort type 0..5 (vtables 0x1009acfc, 0x1009ad5c, 0x1009ad8c, 0x1009ad2c, -, 0x1009accc); type 3 is CCamDistSortLayerVB"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10032ae0"
+kind = "function"
+name = "render queue slot 0: create the two lists of layers from 24-byte descriptors through CreatePrimLayer"
+read = true
+doc = "docs/07-objects/"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10032c60"
+kind = "function"
+name = "render queue slot 1: render and clear every layer of the first list (pass 0) or the second"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10032f10"
+kind = "function"
+name = "render queue slot 2, add an item: see-through to the second list's layer (+0x1c), else the first's (+0x14)"
+read = true
+doc = "docs/07-objects/"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10032f3c"
+kind = "site"
+name = "the render queue files an item: see-through to the second list's layer 5, the rest to its layer of the first"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10035070"
+kind = "function"
+name = "static initialiser: 1/1024 into 0x100a5c6c, the scale of an object mesh's uint16 UVs"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10038400"
+kind = "function"
+name = "strided expansion: positions, int8 normals / 127, and uint16 UVs as u0 + raw x du / 1024 for both stages"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10038815"
+kind = "site"
+name = "strided expansion: texture slot 13, the stage's cell rectangle"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10038a01"
+kind = "site"
+name = "strided expansion: u = raw uint16 x (du / 1024) + u0 into vertex +0x18"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1003dc59"
+kind = "site"
+name = "a layer's render puts back the depth states it saved"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1003ecb9"
+kind = "site"
+name = "CCamDistSortLayerVB::Render: tests a draw item's flag bit 0x400"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10040e90"
+kind = "function"
+name = "initialiser of the static face filter 0x100a6038"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004112e"
+kind = "site"
+name = "ConfigureTextureAndAlphaBlendModes: CShade+0x1920 = 7 where phase 7 is supported, else 1"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10041138"
+kind = "site"
+name = "ConfigureTextureAndAlphaBlendModes: +0x1928 to phase 2 where IsPhaseSupported(2), else to +0x1924, phase 1"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100411d2"
+kind = "site"
+name = "ConfigureTextureAndAlphaBlendModes: CShade+0x1918 = IsPhaseSupported(3)"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100411f2"
+kind = "site"
+name = "ConfigureTextureAndAlphaBlendModes: CShade+0xbf4 = blend table entry 0 with phase 3, entry 3 without"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100420d3"
+kind = "site"
+name = "CShade's constructor calls LoadMatManager for its own manager, +0xc14"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100437a0"
+kind = "function"
+name = "CShade slot 15: writes its one-byte argument into +0xca8, which clears a draw item's flag bit 0"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100437c0"
+kind = "function"
+name = "CShade::StartMeshRender (this, camera, mesh, manager -> +0xcb8, track -> +0xcbc, 0)"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100444fe"
+kind = "site"
+name = "CShade fetches a material by the clock: a call of the material manager's slot 3"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10044ea0"
+kind = "function"
+name = "CShade slot 21, the mesh draw: slot 5 with a time or slot 3, both with the StartMeshRender track"
+doc = "docs/07-objects/"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10044fcf"
+kind = "site"
+name = "CShade mesh draw: the loop over the mesh's batch records (+0xcb0 slot 3)"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004501e"
+kind = "site"
+name = "the mesh draw asks the mesh's interface 0x18 slot 3 for the batch record, whose first dword is the batch word"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10045098"
+kind = "site"
+name = "CShade mesh draw: a batch record's flag 0x2000 marks a lit batch (the lightmap's)"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10045521"
+kind = "site"
+name = "mesh draw: manager slot 3 (handle, track +0xcbc, &out)"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004552a"
+kind = "site"
+name = "CShade mesh draw: the layer -- mode bit 1 layer 9, bit 2 layer 10, else see-through (ambient alpha below 1.0, batch word 8 or 0x100) layer 5 or 0"
+read = true
+doc = "docs/07-objects/evidence/meshes.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004553b"
+kind = "site"
+name = "mesh draw: mode bit 1 -> layer 9, bit 2 -> layer 10; else 0, or 5 see-through"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10045567"
+kind = "site"
+name = "mesh batch: ambient alpha below 1 queues the batch as translucent"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100455e4"
+kind = "site"
+name = "mesh batch draw flags 0x404, | 0x10 (lit) when the batch record's [+0x20]+0x10 is 0"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100455fe"
+kind = "site"
+name = "CShade's mesh draw: reads slot 15's byte, +0xca8"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10045608"
+kind = "site"
+name = "CShade's mesh draw: sets bit 0 of the draw item's flag word where slot 15's byte is zero"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004569e"
+kind = "site"
+name = "mesh draw: the phase-6 path (two UV sets over one image) only for a batch without the lightmap flag"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10045963"
+kind = "site"
+name = "lit batch: the stream table's +0x28 (stream 18) becomes the draw item's second UV set (+0x158)"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10045b1e"
+kind = "site"
+name = "CShade mesh draw: the item's ZENABLE +0x12c and ZWRITEENABLE +0x12d -- 1/1, 1/0 in layer 5, 0/0 for mode bit 2"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10045d64"
+kind = "site"
+name = "the mesh draw asks the material manager for a lit batch's lightmap texture and hands it to 0x1002c1a0"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10045d8c"
+kind = "site"
+name = "lit batch: the material manager's slot 8 with the record's +8 answers the lightmap's texture"
+read = true
+doc = "docs/07-objects/"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10045d97"
+kind = "site"
+name = "lit batch: the draw item and its lightmap handed to 0x1002c1a0"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1004669c"
+kind = "site"
+name = "CShade::StartOfFrame: hands the static face filter 0x100a6038 to a face query"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10046a60"
+kind = "function"
+name = "CShade::InitAlphaBlendModeTranslateTable: index -> mode 0,4,2,3,5"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10046a98"
+kind = "site"
+name = "InitAlphaBlendModeTranslateTable: entry 0 = mode 0 (entry 3 = mode 3 at 0x10046abf)"
+read = true
+doc = "docs/07-objects/"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10046ad6"
+kind = "site"
+name = "the blend translate table's fallback: a mode the device refuses takes the last one before it that it takes, or 0"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10046b77"
+kind = "site"
+name = "CShade slot 31, end of frame: calls the shadow cells' ageing, 0x10054970"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10046b90"
+kind = "function"
+name = "the shade's settings read: 9 and 15, RobShadowsOn and BldShadowsOn, copied to +0x15f4 and +0x15f8"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10046c91"
+kind = "site"
+name = "CShade+0xcc8 = shade setting 25, which gates the mesh draw's phase-6 path"
+read = true
+doc = "docs/07-objects/"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10046ca2"
+kind = "site"
+name = "the shade's settings read: setting 9, RobShadowsOn, on its way to +0x15f4"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10046cb9"
+kind = "site"
+name = "the shade's settings read: setting 15, BldShadowsOn, on its way to +0x15f8"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100482c0"
+kind = "function"
+name = "CShade: the level an object is drawn at, by its sphere's size on the screen"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100507e3"
+kind = "site"
+name = "the shade's construction: a Page record with the 28 cells of the shadow page, 12 of 64 texels and 16 of 32"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10050b75"
+kind = "site"
+name = "the shade's construction: makes the 256 x 256 texture its shadows are drawn on, flags 0x20000000 | 0x100"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10050ca6"
+kind = "site"
+name = "the shade's construction: hands the render's slot 28 the shadow page and its Page record"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10050da8"
+kind = "site"
+name = "the shade's construction: the shadow's material, diffuse 0, ambient 1, specular 0 and the page's texture"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10050f10"
+kind = "function"
+name = "an object's sphere, its radius plus 100, against the camera's six planes: outside them it casts no shadow"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10051048"
+kind = "site"
+name = "a robot's shadow's lights: the shade's slot 24, the list it holds for the object, 0x5c-byte CLightSrc records"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005104b"
+kind = "site"
+name = "a shadow's way for a building, class 3: the sun's main light, its direction tipped by 0.3, its colour's length"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005111c"
+kind = "site"
+name = "a shadow's way for a robot: the sum over every directional and point light that counts"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10051479"
+kind = "site"
+name = "a point light's push on a shadow: the z of the way from the light to the sphere's centre set to -0.3"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10051494"
+kind = "site"
+name = "a point light's push on a shadow: x its range over 2 r, held to 2"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100515c7"
+kind = "site"
+name = "CShade::BeginDraw: asks the drawn object for interface 6, to read its class"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100515fd"
+kind = "site"
+name = "CShade::BeginDraw: asks the object its class, slot 11 of its game object"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10051609"
+kind = "site"
+name = "CShade::BeginDraw: class 4, a robot, takes RobShadowsOn, anything else BldShadowsOn"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10051653"
+kind = "site"
+name = "CShade::BeginDraw: the frame's count of shadows held against MaxShadowsQty"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100516cf"
+kind = "site"
+name = "CShade::BeginDraw: a robot at level 8, under 4 pixels, casts nothing"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100516f2"
+kind = "site"
+name = "CShade::BeginDraw: levels 0 and 1 look among the large cells and then the small, 2 and 3 the small and then all"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100517e3"
+kind = "site"
+name = "CShade::BeginDraw: the refresh mask against the frame count: draw the shadow's cell again or keep it"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10051885"
+kind = "site"
+name = "CShade::BeginDraw: the frame's count of shadows goes up, a cell given"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100518c7"
+kind = "site"
+name = "CShade::BeginDraw: keeps the object's class at +0xd28"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100518f9"
+kind = "site"
+name = "CShade::BeginDraw: no light counts, so the object casts no shadow this frame"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10051c4e"
+kind = "site"
+name = "CShade::BeginDraw: builds the shadow's frame, z back at the light, x and y 2 r long, about the sphere's centre"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10052040"
+kind = "site"
+name = "CShade::BeginDraw: selects the shadow's cell, the page's slot 7"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100520a9"
+kind = "site"
+name = "CShade::BeginDraw: clears the shadow's cell to 0, the page's slot 10"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100520c0"
+kind = "function"
+name = "picks a cell of the shadow page between two numbers: the owner's old one, or one long enough undrawn"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10052180"
+kind = "site"
+name = "a new shadow cell stamped with rand()"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10052250"
+kind = "function"
+name = "CShade slot 4: draws a node's batches into the shadow's cell, black, through the light's frame"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100525f3"
+kind = "site"
+name = "a node drawn into the shadow's cell: the colour 0xff000000"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005267b"
+kind = "site"
+name = "CShade::EndDraw: reads setting 13, RobShadowSmooth, for a robot, or 19, BldShadowSmooth, for anything else"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100526c6"
+kind = "site"
+name = "CShade::EndDraw: hands the page's slot 11 the smoothing setting less one"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100527a2"
+kind = "site"
+name = "CShade::EndDraw: the unit square's corners, +-0.5, put through the shadow's frame"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10052a32"
+kind = "site"
+name = "CShade::EndDraw: the four rays that drop the shadow's corners along the light"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10052b67"
+kind = "site"
+name = "CShade::EndDraw: the two ends of each corner's segment, 4 r up the light and 100 down it"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10052c95"
+kind = "site"
+name = "CShade::EndDraw: only a robot, class 4, of a radius under 10 drops the four rays"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10052ce1"
+kind = "site"
+name = "CShade::EndDraw: the four rays' face filter, by the six-word constructor"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10052d60"
+kind = "site"
+name = "CShade::EndDraw: four rays into the world's slot 7, filter {2, 0, 0, 0, 0, 0x8008, 0, 0} by the six-word constructor 0x100551d0"
+read = true
+doc = "docs/07-objects/evidence/meshes.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10052dbe"
+kind = "site"
+name = "CShade::EndDraw: a hit's share of the shadow, 1 - 0.0001 d^2, held to 0..1"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10052f73"
+kind = "site"
+name = "CShade::EndDraw: a corner's face goes into the shadow's list, +0x15fc, once"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005301b"
+kind = "site"
+name = "CShade::EndDraw: two corners on the same face, nothing more to list"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100530a7"
+kind = "site"
+name = "CShade::EndDraw: two corners on the same face, on to the next corner"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005319b"
+kind = "site"
+name = "CShade::EndDraw: the world's slot 6 asked with 4 for a face's neighbours"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100531d0"
+kind = "site"
+name = "CShade::EndDraw: the first of a face's neighbours matched against the next corner's face"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005327d"
+kind = "site"
+name = "CShade::EndDraw: the second of a face's neighbours matched against the next corner's face"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10053329"
+kind = "site"
+name = "CShade::EndDraw: the third of a face's neighbours matched against the next corner's face"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100533ba"
+kind = "site"
+name = "CShade::EndDraw: walks round one of a corner face's vertices at a time to the next corner's face"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005354b"
+kind = "site"
+name = "CShade::EndDraw: the walk round a vertex stops after 50 steps"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005386f"
+kind = "site"
+name = "CShade::EndDraw: the faces the walk crossed are added to the shadow's list"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10053979"
+kind = "site"
+name = "CShade::EndDraw: the filter {2, 0, 0, 0, 0, 0x2000} for a large robot's faces, a liquid's bed shut out"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100539f2"
+kind = "site"
+name = "CShade::EndDraw: asks ITerrain slot 6 for the faces under a robot of radius 10 or more"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10053acf"
+kind = "site"
+name = "CShade::EndDraw: a robot of radius 10 or more takes the mean of the rays' shares as 1"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10053ae0"
+kind = "site"
+name = "CShade::EndDraw: the shadow's strength, the mean of the hits' shares x 0.2 x the light's weight, held to 1"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10053b21"
+kind = "site"
+name = "CShade::EndDraw: the square's corners' (u, v), 0 and 0.99"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10053c90"
+kind = "site"
+name = "CShade::EndDraw: a face's normal packed in bytes, x 127, for the shadow's vertices"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10053d78"
+kind = "site"
+name = "CShade::EndDraw: a corner's segment does not cross the face's plane, so the face is passed over"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10053df3"
+kind = "site"
+name = "CShade::EndDraw: the three planes standing on a face's edges, to clip the shadow's square by"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10054015"
+kind = "site"
+name = "CShade::EndDraw: the square clipped by a face's three edges, 4 vertices and 3 planes"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005402e"
+kind = "site"
+name = "CShade::EndDraw: the root of the cosine between the way back to the light and the face's normal"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10054075"
+kind = "site"
+name = "CShade::EndDraw: the robot's cell written into the shadow's material, +0x15e0"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005408e"
+kind = "site"
+name = "CShade::EndDraw: takes a draw item from the shade's pool for a face of the shadow"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10054094"
+kind = "site"
+name = "CShade::EndDraw: the strength on a face, x the root of its cosine to the light, before the material is copied"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100540a0"
+kind = "site"
+name = "CShade::EndDraw: the strength on one face stored in the shadow's material, its ambient alpha, +0x15b4"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100540b9"
+kind = "site"
+name = "CShade::EndDraw: the shadow's material copied into the draw item, +0x70"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100540d9"
+kind = "site"
+name = "CShade::EndDraw: the shadow item's render phase, +0xc8, from the shade's +0x1924"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100540fa"
+kind = "site"
+name = "CShade::EndDraw: the shadow item's blend mode, +0xcc, mode 4, SRCALPHA / INVSRCALPHA"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10054309"
+kind = "site"
+name = "CShade::EndDraw: more than 7 triangles on one face panics, 'Verts qty in shadow exceeds upper limit!'"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100543bc"
+kind = "site"
+name = "CShade::EndDraw: a shadow's corners moved toward the eye by 16/65535 of the depth buffer"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10054448"
+kind = "site"
+name = "CShade::EndDraw: the shadow item's fog range, the camera's less the first corner's shift"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005449a"
+kind = "site"
+name = "CShade::EndDraw: the shadow item's ZENABLE, +0x12c, 1"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100544a7"
+kind = "site"
+name = "CShade::EndDraw: the shadow item's ZWRITEENABLE, +0x12d, 0"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100544d6"
+kind = "site"
+name = "CShade::EndDraw: the shadow item filed in group 1, layer 4, the queue's slot 2"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10054970"
+kind = "function"
+name = "the frame's end: every shadow cell ages a frame, and the count of shadows goes back to 0"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100551d0"
+kind = "function"
+name = "six-word face filter constructor, used by CShade::EndDraw's four rays"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10056b10"
+kind = "function"
+name = "the building's interface 0x18 slot 8, a face query"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10056c2d"
+kind = "site"
+name = "a building's slot 3 calls its mesh's slot 3, on the interface at +0x1c"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005ae9f"
+kind = "site"
+name = "CBuilding::GetFirstIntersectedFace: passes a part a copy of the caller's filter"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005af13"
+kind = "site"
+name = "CBuilding::GetFirstIntersectedFace: passes a part a copy of the caller's filter"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1005b1bd"
+kind = "site"
+name = "CBuilding::GetFirstIntersectedFace: passes a part a copy of the caller's filter"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006f080"
+kind = "site"
+name = "the atmosphere's constructor calls LoadMatManager for its own manager, +0x178"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1006fad9"
+kind = "site"
+name = "CAtmosphere, the sky clock: a call at a face query's slot offset that is not a face query"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007f3b0"
+kind = "function"
+name = "one of the three translators that copy the sun's ray request into its face filter"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007f660"
+kind = "function"
+name = "one of the three translators that copy the sun's ray request into its face filter"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008e030"
+kind = "function"
+name = "the C runtime's sqrt"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009a204"
+kind = "datum"
+name = "2, the most a point light's range over 2 r counts for in a robot's shadow"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009b2c8"
+kind = "datum"
+name = "10, the least range a point light needs to push a robot's shadow"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009b2d8"
+kind = "datum"
+name = "4, the radii up the light from its corner at which a shadow's ray starts"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009b358"
+kind = "datum"
+name = "0.3, taken off the z of a light's direction before a shadow is laid along it"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009b3a4"
+kind = "datum"
+name = "table {2, 0, 1}: the edge before each edge of a face, by which the walk round a vertex leaves it"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009b460"
+kind = "datum"
+name = "0.0001, by which a shadow fades with the square of its ray's length"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009b464"
+kind = "datum"
+name = "table of the next corner for each of the shadow square's corners"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009b494"
+kind = "datum"
+name = "100, how far below its corner a shadow's ray reaches"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009b498"
+kind = "datum"
+name = "15, under the 1.5 beside it, by which a point light's strength at a robot is scaled for its shadow"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1009b49c"
+kind = "datum"
+name = "1.5, over the 15 beside it, by which a point light's strength at a robot is scaled for its shadow"
+doc = "docs/07-objects/evidence/shadows.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a5a10"
+kind = "datum"
+name = "static mask of all twelve surface classes, the first word of the face-under-a-point request"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a6038"
+kind = "datum"
+name = "the one static face filter, which CShade::StartOfFrame hands on"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10002abd"
+kind = "site"
+name = "LoadMatManager installs the material manager's vtable, 0x100209e4"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10002ce0"
+kind = "function"
+name = "material manager slot 0: its QueryInterface, which answers 0xd and asks its owner first"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10003030"
+kind = "function"
+name = "material lerp (A, B, fraction, &out, mask): 1 ambient rgb, 2 diffuse rgb, 4 specular rgb, 8 emissive rgb, 0x10 ambient alpha; the rest and the power from A"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100031a0"
+kind = "function"
+name = "material manager slot 8: the lightmap texture of key (wear << 16 | index into its LIGHTMAPS list)"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10003286"
+kind = "site"
+name = "manager slot 3: jump on the track mode through 0x10003668 -- 0 loop, 1 ping-pong, 2 once, 3 rand() % period"
+read = true
+doc = "docs/07-objects/"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000328d"
+kind = "site"
+name = "slot 3, a mode-3 track: draws on rand() at every fetch and stores the result as the stamp"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10003668"
+kind = "table"
+name = "jump table of a track's modes: 0 loops, 1 ping-pongs, 2 plays once, 3 jumps to a random time"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10003709"
+kind = "site"
+name = "GetMaterialPhase: a track at or past the material's count, or below 0, is track 0"
+doc = "docs/07-objects/evidence/camouflage.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10003758"
+kind = "site"
+name = "material phase: key bracket search, key[i-1].time <= t < key[i].time, i = 0 when none; lerp key[i].entry to key[i+1 mod n].entry"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000393a"
+kind = "site"
+name = "GetMaterialPhase looks up the key's texture from its handle"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10003952"
+kind = "site"
+name = "GetMaterialPhase writes the key's cell to the block's +0x4c"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10003a32"
+kind = "site"
+name = "GetMaterialPhase, a track of one key: its texture and its cell"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10003ab0"
+kind = "function"
+name = "manager slot 9: returns &material[id].class; Control.dll calls it for the ground's surface id (0x1001aaf5, 0x100114fd)"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10003ae0"
+kind = "function"
+name = "material manager slot 4: sets one list record's start stamp to the clock now; nothing calls it"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10003dca"
+kind = "site"
+name = "the wear loader stamps an entry with the game clock as it reads it"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10003e1c"
+kind = "site"
+name = "wear loader: the LIGHTMAPS keyword, its count to +0x358[wear] and its handles to +0x240[wear]"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10003f24"
+kind = "site"
+name = "wear loader: each LIGHTMAPS name loaded through 0x10004cb0 (load flags 0x200000)"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10004415"
+kind = "site"
+name = "material[0x168] = (directory flags >> 2) & 0xF"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100045f7"
+kind = "site"
+name = "material loader: the loop that turns a 34-byte file entry into a 76-byte D3DMATERIAL7, texture and cell"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10004628"
+kind = "site"
+name = "material loader: ambient rgb x 1/255 into entry +0x10..+0x18"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100046ba"
+kind = "site"
+name = "material loader: ambient alpha x 0.01 into entry +0x1c -- the only alpha on a per-cent scale"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100049b7"
+kind = "site"
+name = "material loader: the end of the loop over a record's entries"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100049ff"
+kind = "site"
+name = "material loader: splits a track's word into its mode, word & 7, and its lerp mask, word >> 3"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10004cb0"
+kind = "function"
+name = "a lightmap texture by name from the lightmap library, refcounted; 'LightMap %s not found.'"
+read = true
+doc = "docs/07-objects/evidence/materials.md"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10005160"
+kind = "function"
+name = "PauseGameTime"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10005190"
+kind = "function"
+name = "ResumeGameTime"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10006e45"
+kind = "site"
+name = "the other caller of the module's rand()"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000a4e9"
+kind = "site"
+name = "tail jump at the offset of the landscape's slot 5 that forwards three words, ret 0xc; not a call of it"
+doc = "docs/07-objects/evidence/meshes.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1001749f"
+kind = "function"
+name = "rand(): the module's own copy of the C runtime's"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100174af"
+kind = "site"
+name = "rand() stores its new state"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100209f4"
+kind = "datum"
+name = "the material manager's vtable entry for slot 4, the one place its address is held"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10023610"
+kind = "datum"
+name = "the panic text that names GetMaterialPhase"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10026c60"
+kind = "datum"
+name = "rand()'s state, 1 in the file"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10029c88"
+kind = "datum"
+name = "the world clock, whose low dword is kept at 0x10032a38"
+doc = "docs/07-objects/evidence/materials.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100669f0"
+kind = "datum"
+name = "the loaded material array, 368 bytes a record"
+read = true
+doc = "docs/07-objects/"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1013eab0"
+kind = "datum"
+name = "the static block GetMaterialPhase fills and hands back: material at +4, texture at +0x48, cell at +0x4c"
+doc = "docs/07-objects/evidence/materials.md"
+read = true

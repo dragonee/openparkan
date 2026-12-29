@@ -1,6 +1,6 @@
 //! The help screen (`iron3d.dll:0x100672c0`, drawn by `0x10067bc0`): the mission's tips, the keys
 //! and every message so far, on three pages over the paused world. F1 opens and closes it. See
-//! `docs/35-hud.md`, "The help screen".
+//! `docs/35-hud/`, "The help screen".
 //!
 //! Here it is drawn in the game menu's place, over the same paused world: whatever closes the
 //! menu closes it.
@@ -167,7 +167,7 @@ impl Help {
     /// game's lines of five spaces: three after the pairs and four after the grey line and after
     /// each set.
     ///
-    /// STAND-IN: docs/35-hud.md#the-help-screen--read -- a set holds the engine's commands of
+    /// STAND-IN: docs/35-hud/evidence/screens.md#the-help-screen -- a set holds the engine's commands of
     /// *Customize controls* with every key each has, chords named whole. The game's holds every
     /// binding of the set's `.man` file in its order, one pair each, with the binding's key alone
     /// (`0x1006903d`–`0x10069094`, `0x1003b0d0`).
@@ -231,7 +231,7 @@ impl Help {
 
     /// The screen goes up (`0x10067820`) on the page it was last on.
     ///
-    /// DEPARTURE: docs/35-hud.md#the-help-screen--read -- with `asked`, a message in the box at the
+    /// DEPARTURE: docs/35-hud/evidence/screens.md#the-help-screen -- with `asked`, a message in the box at the
     /// top, it goes up on the end of the history, which the box says to press the key for. The
     /// game's goes up on the last page there too, the mission's at first.
     pub fn open(&mut self, asked: bool) {

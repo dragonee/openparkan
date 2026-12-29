@@ -1,4 +1,4 @@
-<!-- Phase R research note R2: Walking into the world. Where this note and docs/ disagree, docs/ wins: docs/24-motion.md#ground-and-collision--read-and-measured -->
+<!-- Phase R research note R2: Walking into the world. Where this note and docs/ disagree, docs/ wins: docs/24-motion/ -->
 
 > **Superseded since this note was written:**
 >

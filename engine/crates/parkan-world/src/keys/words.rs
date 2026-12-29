@@ -1,5 +1,5 @@
 //! What the game calls its keys and its commands: `ScanCode.dsc` and `Command.dsc`
-//! (docs/14-controls.md, "The descriptors").
+//! (docs/14-controls/, "The descriptors").
 
 use std::collections::BTreeMap;
 use std::path::Path;

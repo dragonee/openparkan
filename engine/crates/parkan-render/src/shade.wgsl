@@ -1,6 +1,6 @@
 // The game's own shade, one vertex at a time: `CShade::ShadeIndexedStrided`
 // (`Terrain.dll:0x1004df70`), which stands in for the device's lighting and fog while
-// `UseDXLighting` is off, as it ships (docs/10-sky.md, "The lit colour is the game's own").
+// `UseDXLighting` is off, as it ships (docs/10-sky/, "The lit colour is the game's own").
 // Prepended to the pipelines that light; `shade.rs` holds the same arithmetic, tested.
 //
 // Every colour here is the value the files and the frame hold: the game's device does its

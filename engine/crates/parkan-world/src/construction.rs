@@ -1,6 +1,6 @@
 //! Putting up a building: the site test a placement asks (`IsPlacementValid`), the build
 //! order a builder walks to its site with, the building it makes there, and the construction
-//! sphere the new building runs for 41 s. See `docs/32-builder.md`, "Placing a building",
+//! sphere the new building runs for 41 s. See `docs/32-builder/`, "Placing a building",
 //! "Building a building, tick by tick" and "The construction sphere".
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
@@ -472,9 +472,9 @@ impl Play {
 
     /// The model a building being placed is drawn with: the building at `path` without what of
     /// it is underground, under its ground plan's inner ring, which the ground comes up to once
-    /// it stands (docs/03-terrain.md, "A building is set down on the mean of its contour").
+    /// it stands (docs/03-terrain/, "A building is set down on the mean of its contour").
     ///
-    /// DEPARTURE: docs/32-builder.md#the-model-under-the-cursor -- the game draws the exterior's
+    /// DEPARTURE: docs/32-builder/evidence.md#the-model-under-the-cursor -- the game draws the exterior's
     /// footings, and the rooms the exterior's portals name, under the ground and all, the depth
     /// test being off.
     pub fn placement_shape(&mut self, store: &mut TextureStore, path: &str) -> anyhow::Result<Option<Model>> {

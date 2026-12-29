@@ -17,7 +17,7 @@ section 4's components, an 84-byte block, and section 5's reference groups.
 All of them are read.  Section 2 is channels -- a turret's yaw and pitch, a
 gun's barrels -- and the block is 21 section-5 group indices: entry 0 runs at
 load and entries 10..20 run when the ground's surface id changes.
-See ``docs/13-control.md`` and, for what the numbers do, ``docs/24-motion.md``.
+See ``docs/13-control/`` and, for what the numbers do, ``docs/24-motion/``.
 
 Everything below is re-derived by ``uv run openparkan verify``.
 """
@@ -62,7 +62,7 @@ CHANNEL_TURRET = 0x8
 #: Plays its node's material rather than posing it: the value is the fraction the
 #: material manager's slot 5 takes (``World3D.dll:0x10003680``), not a frame.  The 12
 #: channels that carry it are the tracked chassis's belts and nothing else
-#: (``docs/28-chassis.md``, "The belt is a material a channel plays").
+#: (``docs/28-chassis/``, "The belt is a material a channel plays").
 CHANNEL_MATERIAL = 0x10
 CHANNEL_FOLLOWS = 0x40
 
@@ -135,7 +135,7 @@ ACT_STOP = ACT_CALL
 ACT_PLACE_BUILDING = 20
 #: Action 12 sets the command, ``IControl`` slot 3, to v4..v6 x 0.001
 #: (``0x100034ac``): (0, 1000, 0) in the load group of the 14 missiles and
-#: rockets, which so thrust to their top speed (docs/29-weapons.md).
+#: rockets, which so thrust to their top speed (docs/29-weapons/).
 ACT_SET_COMMAND = 12
 COMMAND_SCALE = 0.001
 
@@ -462,7 +462,7 @@ SALVO = 0x2000000
 COMPONENT_GROUP_AT = 0x0C
 #: The section-5 groups an item's update runs as it starts and as it stops
 #: working (``Control.dll:0x10020951``, ``0x10020931``), or -1.  Set on the 24
-#: class-25 records, ``COMPONENT_WORK_CLASS``, and read in docs/13-control.md,
+#: class-25 records, ``COMPONENT_WORK_CLASS``, and read in docs/13-control/,
 #: "A building's load group".
 COMPONENT_STARTED_AT = 0x10
 COMPONENT_STOPPED_AT = 0x14
@@ -609,7 +609,7 @@ FIXED_STEP_REACH = 5.0
 NO_EDGE = 1_000_000.0
 #: The section-5 group entering the state runs (``0x1000c37c``), and the request
 #: code the state waits for, -1 for any (``0x10001140``).  A building's states
-#: answer the construction sphere's codes (docs/32-builder.md).
+#: answer the construction sphere's codes (docs/32-builder/).
 #: ``STATE_USES_AT`` is how many times the planner may still choose the state: -1
 #: is never spent, any other count goes down by one when the planner picks the state
 #: as its destination anchor (``0x1000530f``), and at 0 the state stops applying
@@ -658,7 +658,7 @@ LEAN_SOURCES = {1: ("turn", 0), 2: ("turn", 1), 3: ("turn", 2),
 #:   normal, and marks the carrier with node mask ``0x10``, which makes the pose
 #:   walk turn that node's world matrix by the rotation between them and put its
 #:   translation back.  The 12 contacts that carry it **as authored** are the
-#:   tracked chassis's belts and nothing else (``docs/28-chassis.md``, "The belt
+#:   tracked chassis's belts and nothing else (``docs/28-chassis/``, "The belt
 #:   lies along the ground").  ``CONTACT_PLANTED`` is set on the states whose
 #:   last pose holds the point within ``PLANTED_WITHIN`` of its rest height
 #:   (``0x1001a328``); ``CONTACT_SUPPORT_BY_POSE`` and
@@ -686,7 +686,7 @@ CONTACT_SUPPORT_BY_POSE = 0x10
 #: animation ends with it flat, and left alone mid-stride.  *Measured*: 2410 of
 #: the install's 2634 contacts carry it, every walking chassis's feet and
 #: nothing with a wheel or a belt, and the pose stands 2217 of them up
-#: (``docs/24-motion.md``, "A walker's feet lie flat where the animation lays
+#: (``docs/24-motion/``, "A walker's feet lie flat where the animation lays
 #: them").
 CONTACT_PLACE_BY_POSE = 0x20
 #: How close the posed axis's z must come to 1 for ``CONTACT_PLACE_BY_POSE`` to
@@ -783,7 +783,7 @@ FLT_MAX = 3.4028234663852886e38
 NO_LIMIT = -1.0
 
 #: Where the frame's float block lands in the live controller.  ``Control.dll``
-#: builds a 0x668- or 0x670-byte object whose initialiser at ``0x10006689``
+#: builds a 0x668- or 0x670-byte object whose constructor at ``0x10006bf0``
 #: writes a default into every one of these slots, and **the value it writes is
 #: the commonest value in the file** for all 27 of them.  So the frame from +20
 #: on is that object's parameter block: object offset = file offset + 0x45c.
@@ -1107,19 +1107,20 @@ class Controller:
     #: The six ``(x, y, z)`` triples at +20, +32, +44, +56, +68 and +80.
     triples: tuple[tuple[float, float, float], ...]
     #: +92: the ms a dead object lasts before it is deleted (``+0x4b8``, see
-    #: docs/26-damage.md); 0 on 324, then 5000, 1000, 2000.
+    #: docs/26-damage/); 0 on 324, then 5000, 1000, 2000.
     scale: int
     #: +96 and +100: zero on 512.
     pair: tuple[float, float]
-    #: +104: 0, 2 or 3.  2 brakes on slopes steeper than ``cone``; 3 takes a
-    #: branch of its own that is not read.
+    #: +104: 0, 2 or 3.  2 brakes on slopes steeper than ``cone``; 3 adds
+    #: gravity (docs/24-motion/).
     mode: int
     #: +108 and +120: -1.0 on 465 and 433, otherwise a positive bound.
     bounds: tuple[float, float]
     #: +112: the steepest slope a mode-2 machine climbs freely, in radians.
     #: The default 1.57079 on 509; 0.6 on every mode-2 controller.
     cone: float
-    #: +116: 0 on 342, then 3, 4, 16.  Unresolved.
+    #: +116: 0 on 342, then 3, 4, 12, 16.  On a round it says how the round
+    #: flies (docs/29-weapons/); on anything else it is not known.
     flags: int
     #: +124: the most the machine can carry, in kg; the stat panel shows it
     #: times 0.001 as tonnes.  ``FLT_MAX`` on 502 that carry nothing.

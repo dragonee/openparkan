@@ -42,7 +42,7 @@ The four fields are **the ground a unit stands on**: ``Control.dll``'s ground
 contact asks the material manager for them by the id of the face under the
 unit (``0x1001aaf5``).  The class byte is the surface id, the float a speed
 factor and the dword the hit points a second the ground takes -- 10000 on the
-two liquid beds.  See ``docs/24-motion.md``.
+two liquid beds.  See ``docs/24-motion/``.
 
 The entry
 ---------
@@ -63,7 +63,7 @@ multiplies only the **ambient** alpha by 0.01 (``World3D.dll:0x100046ba``).
 Not one of the 12572 alpha bytes exceeds 100, which no wrong offset survives.
 The ambient alpha is the only one the device sees, as the diffuse alpha, and
 the ambient colour plus the scene colour is the emissive; the entry's own
-emissive is never read.  See ``docs/07-objects.md``.  The longest shipped
+emissive is never read.  See ``docs/07-objects/``.  The longest shipped
 name is 12 characters and seven entries name nothing at all, which the engine
 reads as "no texture".
 
@@ -155,7 +155,7 @@ a caller asking for track 0 does.  Their entries differ in lighting: on 37 of
 the 43 the first carries a white diffuse over a black ambient and the second
 a black diffuse over a white ambient.  The landscape, though, takes only the
 twin's texture and multiplies it over the base at twice strength (below), so
-those colours are not what draws it.  See ``docs/03-terrain.md``.
+those colours are not what draws it.  See ``docs/03-terrain/``.
 
 The two eight-track materials, ``B_LBL_01`` and ``R_LBL_01``, are the same
 mechanism used for variants rather than frames: eight tracks of one key,

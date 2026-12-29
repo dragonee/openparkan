@@ -1,4 +1,4 @@
-//! `CTPT` control points: named points on a model. See `docs/07-objects.md`,
+//! `CTPT` control points: named points on a model. See `docs/07-objects/`,
 //! "CTPT — control points", and `openparkan/mesh.py`.
 //!
 //! Two parallel arrays: a count, `count` × nine float32, then `count` × a 32-byte

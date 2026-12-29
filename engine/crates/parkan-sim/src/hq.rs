@@ -1,7 +1,7 @@
 //! The commander's order rows in command mode: `iron3d.dll`'s HQ table (`0x10104f98`), which
 //! rows a selection is offered (`0x1007aaa0`, `0x1007bbb0`), and the order a row gives
-//! straight away (`0x10079230`). See `docs/31-packages.md`, "The commander's menus", and
-//! `docs/41-commander.md`, "The order menu".
+//! straight away (`0x10079230`). See `docs/31-packages/`, "The commander's menus", and
+//! `docs/41-commander/`, "The order menu".
 
 use crate::orders::{CAPTURE_TYPES, Order, RELOAD, SEARCH, STAYGROUND, Target};
 

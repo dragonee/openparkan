@@ -1,6 +1,6 @@
 //! The walker's local path: the points a walker takes from where its last leg ended to the next
 //! place of its global path, inside the areal it walks across and round the holes cut out of it.
-//! See `docs/24-motion.md`, "The local path".
+//! See `docs/24-motion/`, "The local path".
 //!
 //! Everything here is across the ground: the caller gives the points their heights.
 

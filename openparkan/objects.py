@@ -46,7 +46,7 @@ node, holding that node's durability and the explosion it plays when it is
 destroyed -- ``explode_tree.exp`` for a tree, ``explode_frt_b.exp`` for a big
 fortification, ``selfexp_anl_01b.exp`` for an animal.  Parkan lets you shoot a
 building apart piece by piece, and this is the table that says what each piece
-costs and what it looks like going up.  See ``docs/07-objects.md``.
+costs and what it looks like going up.  See ``docs/07-objects/``.
 """
 
 from __future__ import annotations

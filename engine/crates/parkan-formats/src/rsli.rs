@@ -1,4 +1,4 @@
-//! RsLi, the other archive: `gamefont.rlb` and `sprites.lib`. See `docs/12-rsli.md`.
+//! RsLi, the other archive: `gamefont.rlb` and `sprites.lib`. See `docs/12-rsli/`.
 //!
 //! A 32-byte header, then an entry table whose every byte is XORed with a
 //! keystream from two bytes of state, then the members. The shipped data stores

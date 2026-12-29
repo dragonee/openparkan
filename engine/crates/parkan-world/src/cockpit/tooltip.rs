@@ -2,7 +2,7 @@
 //! manager's text (`0x10060aac`), a widget whose rectangle holds the cursor hands it its own
 //! as the interface pass draws it, and after the pass, unless the objectives screen is up, its
 //! timer (`0x1009bc20`) draws the one handed last once the cursor has rested (`0x1009b970`).
-//! See `docs/37-designer.md`, "A tooltip".
+//! See `docs/37-designer/`, "A tooltip".
 
 use std::cell::Cell;
 

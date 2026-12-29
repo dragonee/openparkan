@@ -1,6 +1,6 @@
 //! A warbot design, as the robot constructor offers, fits, rates, names, writes and prices
-//! one. The port of `openparkan/designs.py`; see `docs/38-designs.md`. The screen that shows
-//! it is `docs/37-designer.md`'s.
+//! one. The port of `openparkan/designs.py`; see `docs/38-designs/`. The screen that shows
+//! it is `docs/37-designer/`'s.
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
@@ -53,13 +53,13 @@ pub const BUILDING_TAG: &str = "FORT";
 pub const UNKNOWN_WORD: u32 = 6205;
 /// What an unbuilt design numbers itself (`0x100765e0`).
 pub const UNBUILT: &str = "X";
-/// The armour component class (docs/26-damage.md, "Armour").
+/// The armour component class (docs/26-damage/, "Armour").
 pub const ARMOUR_TYPE: i32 = 27;
-/// A gun's firing values: energy a shot and interval (docs/29-weapons.md).
+/// A gun's firing values: energy a shot and interval (docs/29-weapons/).
 pub const GUN_SHOT_ENERGY: usize = 2;
 pub const GUN_INTERVAL: usize = 3;
 
-/// The six tabs of both panels (docs/37-designer.md, "The tabs").
+/// The six tabs of both panels (docs/37-designer/, "The tabs").
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Tab {
     Chassis,
@@ -676,7 +676,7 @@ impl Designer {
     }
 
     /// A round's damage, range and blast: its nodes' hit points and their explosions' damage,
-    /// its controller's first bound, and the reach of its blasts (docs/29-weapons.md).
+    /// its controller's first bound, and the reach of its blasts (docs/29-weapons/).
     ///
     /// The blast is what a gun keeps at `+0x178` from the round it makes as it links, the
     /// round's property `0xa5` (`Control.dll:0x1002983a`, `0x100136c0` with 1): node 0's
@@ -1121,7 +1121,7 @@ impl Weigher {
 
     /// The design put together as `AniMesh.dll` and `Control.dll` load it: the root brings
     /// every node and record, a turret or gun its nodes but its node 0 and its records, and an
-    /// internal part or clip replaces the record at its slot (docs/28-chassis.md). None
+    /// internal part or clip replaces the record at its slot (docs/28-chassis/). None
     /// without a root controller.
     pub fn assemble(
         &mut self,

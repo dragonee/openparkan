@@ -1,4 +1,4 @@
-//! The hit test: `docs/26-damage.md`, "The hit test", and `engine/design/r1-hit.md`.
+//! The hit test: `docs/26-damage/`, "The hit test", and `engine/design/r1-hit.md`.
 //!
 //! Every test is a segment or a swept sphere over the frame, so nothing tunnels:
 //! a round's segment against the ground, against the map box, and against the

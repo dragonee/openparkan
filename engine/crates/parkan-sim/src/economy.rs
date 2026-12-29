@@ -1,6 +1,6 @@
 //! Ore and power as `Behavior.dll` moves them: a building's batteries and the level its
 //! efficiency is served at, a mine's digging, and the distribution step's shares. See
-//! `docs/23-economy.md`, "A power shortage lowers efficiency", "How ore reaches a consumer"
+//! `docs/23-economy/`, "A power shortage lowers efficiency", "How ore reaches a consumer"
 //! and "Mission 03's economy, tick by tick".
 
 use serde::{Deserialize, Serialize};

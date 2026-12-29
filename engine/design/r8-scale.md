@@ -36,7 +36,7 @@ Labels: **read**, **measured**, **guess**, **unknown**.
 ## Sim (hit test, collision, damage)
 
 - **Hit test (read):** `SetScale` recomposes every node's matrices with the scale. The mesh
-  test walks nodes in their own frames (`AniMesh.dll:0x10013ef0`, docs/26-damage.md), so
+  test walks nodes in their own frames (`AniMesh.dll:0x10013ef0`, docs/26-damage/), so
   rounds strike the scaled geometry. The engine's ray test must use the same scaled instance
   matrix as the renderer, not the unscaled model.
 - **Bounds (read):** `SetScale` scales both bounding boxes (8 corners each), the bounding

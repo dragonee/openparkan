@@ -160,7 +160,7 @@ pub const CLASS_ROBOT: u32 = 0x0100_0000;
 /// orders").
 pub const CLASS_ANIMAL: u32 = 0x2000_0000;
 
-/// A view mode on the interface's stack (docs/39-boarding.md, "The game view keeps a stack
+/// A view mode on the interface's stack (docs/39-boarding/, "The game view keeps a stack
 /// of modes"): the hero on foot, or a building's screen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Mode {
@@ -427,7 +427,7 @@ pub struct Play {
     pub says: Vec<Say>,
     /// While a briefing plays, every unit but the hero is paused (property `0x20a`, set on the
     /// queue's list of class 4, `iron3d.dll:0x100a1cb8`) and the clan scripts wait; the
-    /// buildings' behaviours run on (docs/21-briefing.md, "The world meanwhile").
+    /// buildings' behaviours run on (docs/21-briefing/, "The world meanwhile").
     pub paused: bool,
     /// Once the hero is lost, the level's second camera the world is drawn from (view
     /// state 4, [`Play::fallen_eye`]).
@@ -753,7 +753,7 @@ fn aim_and_fire(
         robot.rig.rest();
         return;
     }
-    // STAND-IN: docs/29-weapons.md#the-lead-is-the-turrets-fastest-gun--read-and-measured -- the
+    // STAND-IN: docs/29-weapons/evidence/ai-fire.md#the-lead-is-the-turrets-fastest-gun -- the
     // turret traces the point where the target stands; the game's takes, at `0x10028933`, the
     // place where a target moving at its velocity meets a round at the turret's lead speed, its
     // fastest gun's round speed.
@@ -761,7 +761,7 @@ fn aim_and_fire(
     if target.is_none() {
         return;
     }
-    // DEPARTURE: docs/29-weapons.md#how-the-ai-fires--read -- the read's floor stands about 4°
+    // DEPARTURE: docs/29-weapons/evidence/ai-fire.md#how-the-ai-fires -- the read's floor stands about 4°
     // under the lowest a turret's pitch channel looks, where the gap its channel cannot close
     // first costs its θ ([`parkan_sim::turret::Rig::aim_theta`]); this one stands at that lowest.
     // A building's turret keeps tracing a target lower than that (−15° on the Small Bunker's),
@@ -1186,7 +1186,7 @@ fn flight_box_centre(part: &parkan_sim::combat::Part, standing: &[usize], parent
 
 /// The wear entry a segment from `p0` to `p1` strikes on `part`: the struck triangle's
 /// batch, in its node's level-0 slot, names it by its material byte
-/// (`docs/11-effects.md`, "What an explosion plays").
+/// (`docs/11-effects/`, "What an explosion plays").
 ///
 /// The **wear base** the material byte is ORed with (`AniMesh.dll:0x100135c8`) is the
 /// mesh's wear list in the material manager, shifted into the high 16 bits
@@ -2204,7 +2204,7 @@ impl Play {
     /// where its own control has set its object down by then ([`Play::hero_set_down`]): the
     /// records' walk comes after the calculation and before the frame's write (`0x1005eaae`).
     ///
-    /// STAND-IN: docs/35-hud.md#the-panel-in-the-cockpit--read-and-seen -- a unit its AI runs is
+    /// STAND-IN: docs/35-hud/evidence/screens.md#what-the-map-marks -- a unit its AI runs is
     /// asked by two callers for two class masks, and each ask throws the other's answer away
     /// (`Control.dll:0x100243c9`), so its list is also made again at the AI's own asks, every
     /// 0.45 to 1.9 s by the game's random stream: here every list holds its 750 ms out.
@@ -2582,7 +2582,7 @@ impl Play {
         {
             self.acknowledge(class);
         }
-        // DEPARTURE: docs/27-ownership.md#a-neutral-unit-is-taken-by-the-hero--read-and-measured
+        // DEPARTURE: docs/27-ownership/evidence.md#a-neutral-unit-is-taken-by-the-hero
         // -- the game's capture changes only the unit's clan, SuperAI and areal map and gives
         // it no order, so it engages a hostile within 500 on its own; with
         // `capture_standby` it is given Standby, and holds until the player orders it.
@@ -2640,7 +2640,7 @@ impl Play {
 
     /// The class of the material `round` struck on part `part` of target `target`: an
     /// agent with no outer object answers for its own material, so a strike on a unit
-    /// plays the slot for the struck batch's material class (`docs/11-effects.md`, "What
+    /// plays the slot for the struck batch's material class (`docs/11-effects/`, "What
     /// an explosion plays"). Scenery is built by the same agent loader with no outer
     /// object (`docs/22-settings.md`), and answers the same way.
     ///
@@ -3711,7 +3711,7 @@ impl Play {
     /// and only at its end holds the death time against the clock (`Control.dll:0x1000c7f5`,
     /// `0x1000c93f`).
     ///
-    /// STAND-IN: docs/13-control.md#critical-damage-block-entries-6-and-7--read-and-measured -- the
+    /// STAND-IN: docs/13-control/evidence.md#critical-damage-block-entries-6-and-7 -- the
     /// game runs a control system's life update and its power tick one after the other on one clock
     /// (`Control.dll:0x1000c7f5`, `0x1000c7fd`); here each keeps a clock of its own at the same pace,
     /// and both run at every tick for the unit the player looks out of ([`Play::look_out`]).
@@ -3776,7 +3776,7 @@ impl Play {
     /// Whether the mission is won and out of the player's hands: until Esc the world plays on
     /// under the panel, and takes no key and no mouse of theirs.
     ///
-    /// DEPARTURE: docs/34-progression.md#after-the-outcome--read-and-measured -- in the game the
+    /// DEPARTURE: docs/34-progression/evidence/objectives.md#after-the-outcome -- in the game the
     /// player goes on driving under the panel, and can walk back out of the teleport they have
     /// just won by.
     pub fn over(&self) -> bool {
@@ -3830,7 +3830,7 @@ impl Play {
     /// Each building's shield's power level for the frame: the share its batteries serve it at
     /// (docs/23). A unit's is set on its own power tick ([`Play::tick_power`]).
     ///
-    /// STAND-IN: docs/26-damage.md#power--read -- a building's shield and deflector draws are not
+    /// STAND-IN: docs/26-damage/evidence/shields.md#power -- a building's shield and deflector draws are not
     /// taken from its batteries, which serve its efficiency, its repair system and its guns.
     fn power_shields(&mut self) {
         for t in 0..self.battle.combat.targets.len() {
@@ -4246,7 +4246,7 @@ impl Play {
     /// a contact of a nature or neutral clan from both its lists (`0x10023240`), so neither is
     /// hostile.
     ///
-    /// STAND-IN: docs/25-sensors.md#what-the-ai-does-with-it--read -- the radar module reads its
+    /// STAND-IN: docs/25-sensors/evidence.md#what-the-ai-does-with-it -- the radar module reads its
     /// machine's list on a timer of its own, every 0.45 to 1.9 s, into lists it keeps between;
     /// here the list is read afresh each takt.
     fn seen_by(&self, t: usize, seen: &[Sighting], sensed: &[i32]) -> Vec<Seen> {
@@ -4302,7 +4302,7 @@ impl Play {
     /// Every standing dummy's tick: its ground contact rests it on the ground, and its target in
     /// the battle and its faces go with it.
     ///
-    /// STAND-IN: docs/24-motion.md#collision-between-objects--read -- the collision pass is not
+    /// STAND-IN: docs/24-motion/evidence/collision.md -- the collision pass is not
     /// run for it, so nothing that walks into one pushes it.
     fn tick_dummies(&mut self, dt_ms: f64) {
         let mut moved = Vec::new();
@@ -4335,7 +4335,7 @@ impl Play {
     /// Every machine's clock, every gun's and every round's goes by the computer's uptime, as the
     /// effects' does ([`crate::fx::Fx::uptime_ms`]). On one just switched on there is nothing to do.
     ///
-    /// STAND-IN: docs/24-motion.md#the-state-clock-is-a-single--read-measured-and-heard -- what
+    /// STAND-IN: docs/24-motion/evidence/states.md#the-state-clock-is-a-single -- what
     /// is drawn between two steps goes on the play's own clock, so nothing hops by the clock's
     /// steps; the devices, a unit's and a building's, and a construction's states keep their
     /// lengths. A building's items are 0.4% off at the most on any clock to 32 ms, its states 2.4%;

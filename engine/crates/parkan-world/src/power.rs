@@ -1,7 +1,7 @@
 //! A unit's batteries and what draws on them, on the unit's power tick: its engines, its repair
 //! system, its detection shield and every device that idles at its power figure, together with
-//! its fight shield and its guns. See `docs/23-economy.md`, "Bots spend power through the same
-//! code, priced by part", and `docs/26-damage.md`, "Repair".
+//! its fight shield and its guns. See `docs/23-economy/`, "Bots spend power through the same
+//! code, priced by part", and `docs/26-damage/`, "Repair".
 
 use parkan_formats::control::{self, BATTERY_CAPACITY, Component};
 use parkan_sim::damage::Life;

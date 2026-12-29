@@ -1,0 +1,1737 @@
+# Every address of the game's code that docs/30-turrets/ cites.  Format: analysis/README.md.
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10002ab0"
+kind = "site"
+name = "a slot 11 that returns class 1"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100031b2"
+kind = "site"
+name = "agent build: a WPNS tag makes the class +0x6d8 2"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10008a80"
+kind = "function"
+name = "behaviour profile by Type (+0xafc): 0x1004000 prof_bld, 0x1002000 prof_trn, 0x1008000 prof_war, 0x1010000 prof_hq, 0x1020000 prof_hero, 0x20000000 prof_animal, 0x8000xxxx buildings"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10031da0"
+kind = "function"
+name = "a slot 11 that returns class 1"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10003fac"
+kind = "site"
+name = "frame about one direction: the up = look x side"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10003fc3"
+kind = "site"
+name = "frame about one direction: the bottom row (0, 0, 0, 1)"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10004350"
+kind = "function"
+name = "vector cross product: ecx = edx x [stack]"
+doc = "docs/30-turrets/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10004491"
+kind = "site"
+name = "IControl slot 4: the pending-turn byte +0x35d cleared"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10004551"
+kind = "site"
+name = "SetNormAngle: the pending-turn byte +0x35d set"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100059a0"
+kind = "function"
+name = "control takt: body update, then turret aim; with +0x65c set and no pending turn, turret yaw = +0x1ec - (1 - s) x +0x1f0"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10005b13"
+kind = "site"
+name = "control takt, turret-led: turret aim x = +0x1ec - (1 - s) x +0x1f0"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10005b29"
+kind = "site"
+name = "control takt: the turret's aim x written to +0x9c from the gap and the step's phase"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10005bb0"
+kind = "function"
+name = "one vector less another"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10007281"
+kind = "site"
+name = "machine constructor: the turret lock +0x65c cleared"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100072d4"
+kind = "site"
+name = "has a control system: an object's class asked for 4, then 3, then 10"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000c6e7"
+kind = "site"
+name = "machine tick: every camera component is handed (previous velocity - velocity) / step seconds"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000e76c"
+kind = "site"
+name = "property get 179 (0xb3): the turret lock +0x65c, through a static"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000ea66"
+kind = "site"
+name = "value setter: +0x65c = (agent kind +0x50 == 4) and the value is non-zero"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10014297"
+kind = "site"
+name = "motion body constructor: the turret's gap +0x38 starts at 0.5"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10014858"
+kind = "site"
+name = "attitude integrator: the pending turn is negated, spin = clamp(-(v - 0.5) x 2pi / (rate x dt))"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10014a54"
+kind = "site"
+name = "attitude integrator: no normalised turn pending (+0x1a9 clear), the pending triple back to 0.5"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10014a96"
+kind = "site"
+name = "attitude integrator, turret-led (+0x65c, no pending turn): spin z = clamp(-(body +0x38 - 0.5) x 2pi / (rate z x dt), +-0.7)"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10014b56"
+kind = "site"
+name = "attitude integrator: the step's turn = (spin + veer) x live turn x dt per axis -- the spin is a fraction of the live rate"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10014bc3"
+kind = "site"
+name = "turret-led: the hull's yaw step paid out of body +0x38 (wrapped) and kept in turns at +0x3c"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10014bff"
+kind = "site"
+name = "turret-led: the hull's yaw step kept in turns at body +0x3c"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10015f20"
+kind = "function"
+name = "a point brought into the unit's frame through the body's matrix, by g_FastProc +0x84"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10015fe0"
+kind = "function"
+name = "dot product of two vectors"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10016540"
+kind = "function"
+name = "static init: 2pi (pi + pi) into 0x10043988"
+doc = "docs/30-turrets/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10016550"
+kind = "function"
+name = "static init: 1/2pi (1/pi x 0.5) into 0x10043a64"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100233d0"
+kind = "function"
+name = "class-4 (camera) constructor, vtable 0x1003c720"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100234c0"
+kind = "function"
+name = "camera slot 11: eye = CameraCenter position + shake x 0.02, look = TargetDirect vector, up = CameraCenter vector; free look; set on the view"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10023566"
+kind = "site"
+name = "camera shake ring-down: offset x cos(pi/2 x +0xa8 x t) / (t + 1)^+0xa4"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10023603"
+kind = "site"
+name = "camera: CameraCenter's position and vector"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10023618"
+kind = "site"
+name = "camera: TargetDirect's vector, the look"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10023646"
+kind = "site"
+name = "camera: shake offset longer than 1 is normalised"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10023677"
+kind = "site"
+name = "camera: shake offset clamped to unit length, times 0.02"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002368b"
+kind = "site"
+name = "camera: the shake's offset added to the eye's position"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100236bc"
+kind = "site"
+name = "camera: side = CameraCenter vector x look"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100236d0"
+kind = "site"
+name = "camera: the side's length compared with 0.0; exactly zero takes the frame about the look alone"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100236eb"
+kind = "site"
+name = "camera: up = look x side"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10023741"
+kind = "site"
+name = "camera: frame matrix with columns look, side, up, eye (CameraCenter position + shake)"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10023769"
+kind = "site"
+name = "camera: look-only frame when the side vanishes"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10023788"
+kind = "site"
+name = "camera free look (mode 0x200): pitch (0.5 - y) x pi about the side axis, yaw (0.5 - x) x 2pi about the up axis, roll 0"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100238b0"
+kind = "function"
+name = "camera (slot 1): creates a view and hands it values 0, 1, 2 (0.1, 1000, 1.3 on every camera)"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10023ab0"
+kind = "function"
+name = "camera shake impulse: |v|^2 >= 0.3 blends toward 0.5 v over +0xac; a smaller one during a blend starts the ring-down"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10023bc0"
+kind = "function"
+name = "a vector divided by a scalar"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100243dd"
+kind = "site"
+name = "radar: a value asked for by a literal id through slot 4, a control for the camera's unread values 3 to 5"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10024445"
+kind = "site"
+name = "radar: a second value asked for by a literal id, a control for the camera's unread values 3 to 5"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10026f6e"
+kind = "site"
+name = "the trace's angle: negative where the two directions' cross product points against the axis"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10027050"
+kind = "function"
+name = "class-1 (turret) constructor: 0xf4 bytes, vtable 0x1003caf8; the factory keeps it at +0x5c8"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10027170"
+kind = "function"
+name = "turret slot 1: aim triple +0x9c/+0xa0 from the initial value (+0xc) of its two channels' section-2 records; upright mounting stores 1 - v"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100271a0"
+kind = "site"
+name = "turret start: the aim triple's x written from the yaw channel's first value"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100271c7"
+kind = "site"
+name = "turret init: record +8 bit 0x4000000 (upright) set -> the aim triple +0x9c kept as 1 - v"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10027204"
+kind = "site"
+name = "turret start: the aim triple written, 1 - v on an upright turret"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10027470"
+kind = "function"
+name = "turret message handler (vtable slot 11): tests the upright bit at +8"
+doc = "docs/30-turrets/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10027531"
+kind = "site"
+name = "turret takt: asks for the yaw channel's two points, +0x10 for position and direction, +0x14 for position"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100275c2"
+kind = "site"
+name = "turret takt: g_FastProc +0x84, the body matrix's transpose with the translation off, on the traced point"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100275df"
+kind = "site"
+name = "turret takt: the yaw asked = the channel's first value + the angle / its span"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10027619"
+kind = "site"
+name = "turret takt: the yaw's step, made after both angles have taken their points"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10027625"
+kind = "site"
+name = "turret takt, CIS_POINTTRACE: the trace called first"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002763b"
+kind = "site"
+name = "turret takt: a trace with no point steps to the channels' first values, ahead"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10027673"
+kind = "site"
+name = "turret takt: a turret at rest holds the channels' first values in +0x9c"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100276ed"
+kind = "site"
+name = "turret handler: upright bit set -> 1 - v on the aim triple"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10027765"
+kind = "site"
+name = "turret handler: dt = (owner +0xdc - +0xd8) x 0.001 s"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10027779"
+kind = "site"
+name = "turret handler: steps channel 0 toward aim x and channel 1 toward aim y"
+doc = "docs/30-turrets/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10027a02"
+kind = "site"
+name = "turret takt: the gap between what each channel has and is asked, the greater kept, doubled on a wrapping yaw"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10027aad"
+kind = "site"
+name = "turret takt: the share of the aim +0xf0 never below 0"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10027fb2"
+kind = "site"
+name = "turret takt: relinks the guns when the pair is not the one they were linked with (+0xb0, +0xb4)"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100280a0"
+kind = "site"
+name = "turret restore: the aim triple +0x9c written back"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002865f"
+kind = "site"
+name = "turret trace: a target that is the turret's own unit is given up"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10028679"
+kind = "site"
+name = "turret trace: asks where its target's node is, 0x10028c40"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100286b0"
+kind = "site"
+name = "turret trace: a target whose owner word reads 0xfffe is given up"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002874d"
+kind = "site"
+name = "turret trace: the traced point written to the aim triple +0x9c, past the setter"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10028933"
+kind = "site"
+name = "turret trace: the point where a moving target meets a round at the lead speed, written to +0x9c"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10028990"
+kind = "function"
+name = "turret: strafe offset z / yaw span into +0xe8, negated when not upright (called at 0x10005afa)"
+doc = "docs/30-turrets/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100289b5"
+kind = "site"
+name = "turret: upright bit clear (b, hung under a flyer) -> multiply by -1"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100289f0"
+kind = "function"
+name = "channel step: move a channel's value toward its target by at most section-2 rate x dt, the short way round on a wrapping channel"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10028b90"
+kind = "function"
+name = "turret: aim stage +0xec to 3 and share +0xf0 to 0, on a new target or a set triple"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10028bd7"
+kind = "site"
+name = "turret property 0xf00: the share x 1.1"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10028cb4"
+kind = "site"
+name = "turret target lookup: a pair with no id, or a node of -1 or -2, goes to the default request"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002b7bb"
+kind = "site"
+name = "control system query 13: the turret's record +8 bit 0x8000000 -- set on every HQ turret"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002d53c"
+kind = "site"
+name = "component factory, type 1: the turret kept at +0x5c8; also: factory: turret pointer +0x5c8 overwritten by every class-1 record"
+doc = "docs/30-turrets/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002e8db"
+kind = "site"
+name = "interface 0x202 value 117: 1 when the control system's query 13 (the turret carries 0x8000000) is true"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002eb70"
+kind = "function"
+name = "interface 0x202 slot 14, set a component's angles: turret triple +0x9c (x change also into object +0x1ec), camera triple +0x94"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002ec23"
+kind = "site"
+name = "component setter, turret: the change in the target's x added into object +0x1e4 (body +0x38, the gap) and wrapped"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100319ed"
+kind = "site"
+name = "machine message handler, message 7: +0x618 = (argument == 2), then the turret lock +0x65c = kind 4 and argument 1"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10031a38"
+kind = "site"
+name = "second writer of +0x65c: agent kind 4 and state 1"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10031a58"
+kind = "site"
+name = "machine message 7 with 0: strafe angle zeroed through IControl slot 20, the spin left as it was"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003bdd0"
+kind = "datum"
+name = "float 0.7 (and -0.7 at 0x1003bdd4): the turret-led spin's bounds"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003bdd4"
+kind = "datum"
+name = "float -0.7: the turret-led spin's lower bound"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003c720"
+kind = "datum"
+name = "camera class vtable"
+doc = "docs/30-turrets/"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003caf8"
+kind = "datum"
+name = "turret class vtable: slot 1 0x10027170, slot 11 0x10027470 (message handler)"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003cb3c"
+kind = "datum"
+name = "float 1.1: what a turret's share of the aim is multiplied by with no network session"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10048000"
+kind = "datum"
+name = "the default sphere request, the object's node sphere; asked only for a pair with no id or a node of -1 or -2"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10033417"
+kind = "site"
+name = "building record update: the same zoom step as the unit record's"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10035c60"
+kind = "function"
+name = "clears flag 0x20, infrared, on a view"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10036d40"
+kind = "function"
+name = "outer camera's view put on"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100384d0"
+kind = "function"
+name = "outer camera line: eye + d x record +0x94 to camera + 0.5 d through IWorld slot 7 (0x41a, 0x208); met point + 0.75 x the answer's +8"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10038649"
+kind = "site"
+name = "outer camera line: the query [0x41a, 0, 0, 0, 0, 0x208, 0, 0x24] put to IWorld slot 7"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100386a7"
+kind = "site"
+name = "outer camera line: asks GetWorldFace with 2, for the normal"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100386b2"
+kind = "site"
+name = "outer camera line: the struck face's normal read through +8 of GetWorldFace's answer"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10038720"
+kind = "function"
+name = "outer camera frame: eye - (cos, sin)(atan2 look + angle) x r(+0x98) x back, z - r x drop; the move t = 1.25 s until 0.8 of 0.5 s (0.3 back), then off in the eye"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10038799"
+kind = "site"
+name = "outer camera frame: the place = eye less (cos, sin)(heading + angle) x r x back, z less r x drop"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10038819"
+kind = "site"
+name = "outer camera frame: the move, while +0x60 is set"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100388b9"
+kind = "site"
+name = "outer camera: back in the eye, view state 1 and the view handed back"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10038920"
+kind = "function"
+name = "outer camera next place, not while moving: (0.4, 2.5) (0.2, 4.5) (-0.2, 4.5) (-0.4, 2.5) then back; drop 0.15, -0.45 on a flyer; place 0 sets view state 3"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003895c"
+kind = "site"
+name = "outer camera, place 0: the game view's infrared flag 0x20 carried over to the outer view"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10038ab4"
+kind = "table"
+name = "outer camera place jump table, five cases on +0x58"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10038b30"
+kind = "function"
+name = "outer camera press: another record makes the view (700, 0.5, 1.3), takes its camera component and starts at place 0; the same record goes on"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100482f2"
+kind = "site"
+name = "gun page: the last two letters of the socket's label found from its length; an r opens cannons, then launchers"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10048925"
+kind = "site"
+name = "a design screen asks the research reader for an item's part id"
+doc = "docs/30-turrets/"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10048b21"
+kind = "site"
+name = "chassis page: its prefixes by the factory's grade, r_t, then r_l, r_m and r_b added"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004ca24"
+kind = "site"
+name = "designer destination panel: the layout's kind string copied to the panel's Chassis tab, +0x370"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004ebca"
+kind = "site"
+name = "designer layout: hands the kind string (r, r_, fr_ or a_) to one of the two panels"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004ebd6"
+kind = "site"
+name = "designer layout: hands the same kind string to the other panel"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100544b0"
+kind = "function"
+name = "unit assembly writer: magic 0xf0f1, then a class word, then the component records; also: design writer: 0xf0f1, Type, the design tree's components"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10054505"
+kind = "site"
+name = "unit writer: class word 0x20000000 for a chassis named a..., else the Type of the design's base part (+0x39c), or of its turret (+0xd240) when the base is kind 9"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10054551"
+kind = "site"
+name = "unit writer: the class word kept for the file"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10054767"
+kind = "site"
+name = "unit writer: a part's attach node from its design slot record +4"
+doc = "docs/30-turrets/"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10054877"
+kind = "site"
+name = "unit writer: a second slot array's attach node from its record +4"
+doc = "docs/30-turrets/"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10054f5f"
+kind = "site"
+name = "unit writer: the 0xf0f1 magic"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005a5cc"
+kind = "site"
+name = "names of the cursor's modes (docs/39-boarding), not of CState's"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060779"
+kind = "site"
+name = "game message router: the default, for classes 2, 5, 6, 8, 9 and 10"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060840"
+kind = "table"
+name = "jump table by object class for a game message: 1, 3, 4, 7 and 11 have cases"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060858"
+kind = "table"
+name = "byte table by object class for a game message, into the jump table at 0x10060840"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100617dc"
+kind = "site"
+name = "Iron_3D.ini at load: MOUSE_SENS x 0.01 kept at the level's +0xe0"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10062bc0"
+kind = "function"
+name = "enter a CState mode for an object; mode 3 needs IsHQ"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10062c2e"
+kind = "site"
+name = "enter CState mode: mode 3, an HQ's command view, only for an object that passes IsHQ"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10063a20"
+kind = "function"
+name = "CState handler 1 -> 3: IsHQ; camera at the HQ, yaw pi/2, following it; HQ driven; view state 2; HQ let go (0); page 0"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100647e0"
+kind = "function"
+name = "CState handler 4 -> 3: IsHQ; selection the HQ alone; camera at it following; HQ let go (0), driven; view state 2; keyboard cleared"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10064900"
+kind = "function"
+name = "CState handler 3 -> 3: IsHQ; select the new HQ; camera at it following; old and new HQ let go (0); driven; view state 2"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10067df0"
+kind = "site"
+name = "a string id that is also 0xb3, not the turret lock's property"
+doc = "docs/30-turrets/evidence.md"
+read = false
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10071f4e"
+kind = "site"
+name = "CMD_ENTER_STATE (730) case: with mode 2 in front, push mode 3 when the driven unit passes IsHQ"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10072244"
+kind = "site"
+name = "command 736, CMD_JAMES_OUTER_CAMERA: its case"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10072294"
+kind = "site"
+name = "CMD_JAMES_OUTER_CAMERA case: front mode 0, 1 or 2 with a driven record hands it to the outer camera (0x10038b30)"
+doc = "docs/30-turrets/"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10072428"
+kind = "site"
+name = "CMD_JAMES_ZOOM_MODE case: view state 2 the command camera, 1 the driven record, 6 the building record; toggles +0xa3 only at an end, then 0x100a4fc0"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10074de9"
+kind = "site"
+name = "record binding: the hero's property 179 (turret lock) set to 0"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100750fd"
+kind = "site"
+name = "takeover: property 179, the turret lock, = 1 unless the unit is the hero or its auto-driver level +0x9c is set"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075504"
+kind = "site"
+name = "a removed unit record that is the driven one, in view state 3: the outer camera off"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075985"
+kind = "site"
+name = "unit record's first update: the camera view's field (interface 0x12 slot 17) into +0x10 and +0x14"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075c51"
+kind = "site"
+name = "unit record frame, player's clan: zoom on and above 0.2 minus 0.1, off and below +0x10 plus 0.1; the field to view slot 10"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075ca8"
+kind = "site"
+name = "unit record frame: the zoomed field handed to the view, interface 0x12 slot 10"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10076f50"
+kind = "function"
+name = "IsHQ(unit): value 117 of the unit's first class-1 component"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007ae52"
+kind = "site"
+name = "order table walk: an order is offered when (mask & Type) == Type"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007d6e0"
+kind = "function"
+name = "unit record list update: each record's 0x10075680, from the game frame (0x1005eaae) and the level's load"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007e2b3"
+kind = "site"
+name = "unit record constructor: zoom off, +0xa3 cleared"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007e532"
+kind = "site"
+name = "unit record binding: a slot 14 call that hands over at most a string, not a component's angles"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007e6f8"
+kind = "site"
+name = "unit record's camera view: a slot 14 call that hands over at most a string, not a component's angles"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100847d5"
+kind = "site"
+name = "unit panel click: IsHQ, then enter CState mode 3"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10085b5e"
+kind = "site"
+name = "unit panel: for Type 0x1010000 the button at +0x588..+0x598 is white when IsHQ, grey 0xff808080 when not"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008a480"
+kind = "function"
+name = "research reader slot 3 wrapper: the part id of an item, or 0"
+doc = "docs/30-turrets/"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008a875"
+kind = "site"
+name = "catalogue collector: a part id that does not match the page's prefix is passed over"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008a884"
+kind = "site"
+name = "catalogue collector: the part's state asked, IResearch slot 3"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008a896"
+kind = "site"
+name = "catalogue collector: kept only if researched, bit 2"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1008a89e"
+kind = "site"
+name = "catalogue collector: kept only if in the tree, bit 4"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a2a3c"
+kind = "site"
+name = "mission load: the hero taken as the level starts, which puts his turret at the middle"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a355f"
+kind = "site"
+name = "save loader: the hero taken, which puts his turret at the middle"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a3d9d"
+kind = "site"
+name = "the other mission set-up: the hero taken, which puts his turret at the middle"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a55f4"
+kind = "site"
+name = "level frame, view state 3: the outer camera's frame"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e5c68"
+kind = "datum"
+name = "float 0.2: the narrowest field a zoom steps to"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e5c70"
+kind = "datum"
+name = "float 0.1: the zoom's step"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e5d0c"
+kind = "datum"
+name = "float 0.75: how far off the struck face the outer camera stands"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e5d10"
+kind = "datum"
+name = "float 1.25: the outer camera's t for each second since the press"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e5d14"
+kind = "datum"
+name = "float 0.8: the share of its time at which the outer camera's move ends"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e5d18"
+kind = "datum"
+name = "float 0.15: the outer camera's drop, in the record's radii"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e5d1c"
+kind = "datum"
+name = "float -0.45: the outer camera's drop on a flyer"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10104b18"
+kind = "datum"
+name = "CState handlers, 8 states x 8 modes"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10104f98"
+kind = "datum"
+name = "commander order table: 22 x {order, Type mask, 2 words, string id} -- Standby..Refit for all, Transport minerals for transports, Search minerals/Build/Upgrade for builders"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10105150"
+kind = "datum"
+name = "second order table: 7 x the same record -- Standby, Follow me, Search and capture, Seek and destroy, Attack, Capture building, Refit"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "MisLoad.dll"
+at = "0x10002d80"
+kind = "function"
+name = "research reader slot 11: item byte +0x24, the part sub-kind"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "MisLoad.dll"
+at = "0x10002db0"
+kind = "function"
+name = "research reader slot 17: item byte +0x26, the size"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "MisLoad.dll"
+at = "0x10002de0"
+kind = "function"
+name = "research reader slot 18: item byte +0x25"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "MisLoad.dll"
+at = "0x10002e10"
+kind = "function"
+name = "research reader slot 14: item byte +0x22, the role"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Net.dll"
+at = "0x10004a57"
+kind = "site"
+name = "network object built: +0x3858 set to -1, no session"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Net.dll"
+at = "0x10004ac0"
+kind = "function"
+name = "network slot 12: +0x3858, -1 with no session, 1 the one who opened it, 0 one who joined"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Net.dll"
+at = "0x10005e3b"
+kind = "site"
+name = "network object: +0x3858 back to -1 as opening a session fails"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Net.dll"
+at = "0x10005e5d"
+kind = "site"
+name = "network object: +0x3858 set to 1 for the player who opens a session"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Net.dll"
+at = "0x10005f75"
+kind = "site"
+name = "network object: +0x3858 back to -1 as joining a session fails"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Net.dll"
+at = "0x10005f91"
+kind = "site"
+name = "network object: +0x3858 set to 0 for a player who joins a session"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Net.dll"
+at = "0x10005fef"
+kind = "site"
+name = "network object: +0x3858 back to -1 as a session ends"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10003bc6"
+kind = "site"
+name = "g_FastProc +0x44 installed as 0x10014630"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10003d1a"
+kind = "site"
+name = "g_FastProc +0x98 installed as 0x10020000"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x100040c6"
+kind = "site"
+name = "g_FastProc +0x44 installed again, by a CPU-specific build whose routine is not read"
+doc = "docs/30-turrets/evidence.md"
+read = false
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10014630"
+kind = "function"
+name = "g_FastProc +0x44, generic build: shortest-arc quaternion slerp, linear within 1e-5 of parallel"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x10020000"
+kind = "site"
+name = "g_FastProc +0x98: a vector normalised in place, its old length returned"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10018dd0"
+kind = "site"
+name = "landscape constructor: the normal's pointer set to its buffer, this + 0x7c48 into this + 0x170"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001a649"
+kind = "site"
+name = "landscape slot 4, flag 2: the face's three int16 scaled into its normal at +0x7b0c"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001a6e6"
+kind = "site"
+name = "landscape slot 4: the plane's constant, the normal dotted with the first vertex and negated"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001a6ec"
+kind = "site"
+name = "landscape slot 4: the normal's pointer +0x34 read, its one use there"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001b0f5"
+kind = "site"
+name = "landscape slot 4: returns its record, this + 0x18"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100202be"
+kind = "site"
+name = "landscape slot 5: the word handed on to slot 4"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10020389"
+kind = "site"
+name = "landscape slot 5: the normal's pointer copied from +0x1c of the slot-4 record, under no flag"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100205af"
+kind = "site"
+name = "landscape slot 5: returns its record, this + 0xd4"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10022793"
+kind = "site"
+name = "static init: 1.0 / 32767.0 into 0x100a5a0c"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10024dd9"
+kind = "site"
+name = "GetWorldFace: the word asked handed on to the struck object's interface 0x18 slot 5"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10024fad"
+kind = "site"
+name = "GetWorldFace: the record's +4, the face's flags, from the first word of the slot-5 record"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10024fbe"
+kind = "site"
+name = "GetWorldFace: the record's +8, the face's normal, from +4 of the slot-5 record"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10024fc1"
+kind = "site"
+name = "GetWorldFace: returns its record, this + 0x10"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100415a1"
+kind = "site"
+name = "camera: +0x98 = tan(field of view +0x58 x 0.5)"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10077982"
+kind = "site"
+name = "camera viewport: +0x94 = height / width"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007f190"
+kind = "function"
+name = "camera viewport set: centre, 2/width, and 2/height x (height/width) -- the field of view spans the width"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1008c1d0"
+kind = "function"
+name = "camera: screen point to view ray, x by tan(fov/2), y by tan(fov/2) x height/width"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a1398"
+kind = "datum"
+name = "'CWorld::GetWorldFace()', the name in its panic"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100a5a0c"
+kind = "datum"
+name = "float 1/32767, written as the module loads: the scale of a face's normal"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Wizard.dll"
+at = "0x10001d63"
+kind = "site"
+name = "wizard takt: +0x1f6, a mirror's mode, stops it"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Wizard.dll"
+at = "0x10002ee1"
+kind = "site"
+name = "wizard with no points left: a segment from the hull's forward axis to itself, velocity 0, flags 0x3331"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "Wizard.dll"
+at = "0x10003c4a"
+kind = "site"
+name = "wizard refresh: +0x1f7 set, so it follows from its next takt"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100052a6"
+kind = "site"
+name = "queue: the Net.dll object made and kept, handed out by slot 36"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100055e0"
+kind = "function"
+name = "queue slot 36: the Net.dll object the queue was built with"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10007860"
+kind = "function"
+name = "queue slot 11, GetIGObject: the object by its runtime id, 0 for none"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000ee71"
+kind = "site"
+name = "permission method, a turret told bit 1: the triple (0.5, 0.5, 0) built for the take"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000ee8e"
+kind = "site"
+name = "permission method: the take's (0.5, 0.5, 0) sent through the component setter, interface 0x202 slot 14"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000fcbf"
+kind = "site"
+name = "MCMD_LOCK: toggles property 0xb3, the turret lock, through interface 0x16"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000fd49"
+kind = "site"
+name = "MCMD_LOCK on the key going down: property 179 written back negated"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000fe77"
+kind = "site"
+name = "MCMD_ROTATE_Z: the row's value becomes the spin triple's z, handed to IControl slot 4 (Control.dll:0x10004440)"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100101aa"
+kind = "site"
+name = ".tbl row handler: a component's index and triple handed to interface 0x202 slot 14"
+doc = "docs/30-turrets/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10013a1c"
+kind = "site"
+name = "DirectInput mouse state copied as it comes: lX, lY, lZ into 0x107951d4..dc"
+doc = "docs/30-turrets/evidence.md"
+read = true

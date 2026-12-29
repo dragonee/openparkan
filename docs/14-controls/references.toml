@@ -1,0 +1,1121 @@
+# Every address of the game's code that docs/14-controls/ cites.  Format: analysis/README.md.
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000178a"
+kind = "site"
+name = "the agent sends a message on to its input manager at +0x184"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10001b4c"
+kind = "site"
+name = "the agent sends a message on to its input manager at +0x184, message 4"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10007248"
+kind = "site"
+name = "the agent's control-system load: the two calls that message 20 makes as well"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10007277"
+kind = "site"
+name = "agent message 20: re-initialise, then the load's two follow-up calls (0x10009510, 0x1000af10)"
+read = true
+doc = "docs/14-controls/evidence.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000729b"
+kind = "site"
+name = "agent message 21: switch on a sub-code 2..9 (table 0x100073a8)"
+read = true
+doc = "docs/14-controls/evidence.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100180bd"
+kind = "site"
+name = "IDeviceManager get 1 (battery fill) after QI 0x204"
+read = true
+doc = "docs/14-controls/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10007d0f"
+kind = "site"
+name = "control message 21: sub-code 5 with a matching time runs the control takt 0x100059a0"
+read = true
+doc = "docs/14-controls/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10007d58"
+kind = "site"
+name = "control message 20: re-initialise -- 0x10009420, node reset, weights, speed limits"
+read = true
+doc = "docs/14-controls/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10007d8c"
+kind = "table"
+name = "jump table of messages 20 to 28 in the control's message dispatcher, 9 entries"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10009420"
+kind = "function"
+name = "re-initialises the control, called by message 20 with its argument"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000e00c"
+kind = "site"
+name = "control property 0x35: nodes' hit points plus their explosions' damage, by 0x10013620 at a level ratio of 1"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100295e8"
+kind = "site"
+name = "gun constructor: +0x174, the damage of its last round, to 0"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10029816"
+kind = "site"
+name = "gun slot 1: stores the round's property 0x35, its damage, at +0x174"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002986c"
+kind = "site"
+name = "a gun, on the round it fires: IDeviceManager get 10 (the round's seeker value 1)"
+read = true
+doc = "docs/14-controls/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002b595"
+kind = "site"
+name = "IDeviceManager get 5/6: guns (5 skips state 1) sum +0x174 x 1000 / max(value 3, 1)"
+read = true
+doc = "docs/14-controls/"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002b5c1"
+kind = "site"
+name = "IDeviceManager get 5: passes over a gun whose slot 2 answers 1"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002b5d1"
+kind = "site"
+name = "IDeviceManager get 5: adds the gun's +0x174 x 1000 / max(1, value 3) (to 0x1002b613)"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002b652"
+kind = "site"
+name = "IDeviceManager get 6: adds the gun's +0x174 x 1000 / max(1, value 3) (to 0x1002b69e)"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002b6ae"
+kind = "site"
+name = "IDeviceManager get 7: fight shield's six sector fills x 1/6"
+read = true
+doc = "docs/14-controls/"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002b738"
+kind = "site"
+name = "IDeviceManager get 10-12: the seeker (+0x5d8) values 1, 0, 2"
+read = true
+doc = "docs/14-controls/"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002b7d3"
+kind = "site"
+name = "IDeviceManager get 14-16: fight shield and deflector products"
+read = true
+doc = "docs/14-controls/"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002b9e8"
+kind = "table"
+name = "IDeviceManager slot 4's 16-entry id table -- once read as MCMD_ 1..16"
+read = true
+doc = "docs/14-controls/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003b4fc"
+kind = "datum"
+name = "IDeviceManager (0x204) vtable at control system +0xc: slot 4 get 0x1002b410, slot 5 set 0x1002ba30"
+read = true
+doc = "docs/14-controls/evidence.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003cbdc"
+kind = "datum"
+name = "slot 1 of a gun's vtable, its link, 0x100296f0"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003cc8c"
+kind = "datum"
+name = "the float 1000.0, milliseconds in a second, in a gun's shots a second"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10004310"
+kind = "function"
+name = "the Customize controls page's .man files: its four sets, and hero, table_1, table_2 and addition"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100074a0"
+kind = "function"
+name = "getIShell: returns [0x1010b5fc]"
+read = true
+doc = "docs/14-controls/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100090f8"
+kind = "site"
+name = "the shell's loop: with the active flag clear, sleeps 100 ms and begins again"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1002a64d"
+kind = "site"
+name = "Iron_3D.ini MOUSE_SENS read as an integer x 0.01 into settings +0x724"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10039254"
+kind = "site"
+name = "a call at +0x2c, the one receiver that comes near an input manager and is not one"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003ac20"
+kind = "function"
+name = "the writer handed a .man file and the name of a .tbl, M1.TBL, M2.TBL or HERO.TBL (body not followed)"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005b570"
+kind = "function"
+name = "the CreateGameSettings object iron3d keeps at 0x1010b60c"
+doc = "docs/14-controls/"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005b610"
+kind = "function"
+name = "deleteShell: releases the shell (slot 4 with 1) and clears [0x1010b5fc]"
+read = true
+doc = "docs/14-controls/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005b621"
+kind = "site"
+name = "deleteShell clears 0x1010b5fc"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005d033"
+kind = "site"
+name = "mission load: table_1, table_2 and hero.man read and handed to the writer with their tables' names"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005e713"
+kind = "site"
+name = "the mission loop's pass starts here and ends at 0x1005ef9e, with no cap and Sleep(0)"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ed41"
+kind = "site"
+name = "mission loop: tests the active flag before rendering, and passes on to the clans' scripts"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ed55"
+kind = "site"
+name = "mission loop: sleeps 100 ms in place of rendering when the render flag is clear"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10061310"
+kind = "function"
+name = "Iron_3D.ini apply at load: RENDER_QUALITY, EMBOSS_BUMP, EMBM, REFLECTIONS, MOUSE_REV_Y, JOY_REV_Y, FORCE_SOFTWARE_CURSOR, MOUSE_SENS, JOY_SENS, then the World3D settings; also: Iron_3D.ini display keys: RENDER_QUALITY to preset 3/2/1, REFLECTIONS, EMBOSS_BUMP to World3D setting 109"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100617c0"
+kind = "site"
+name = "Iron_3D.ini apply: MOUSE_SENS x 0.01 sent to World3D settings as group 10, setting 0x66"
+doc = "docs/14-controls/"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10061810"
+kind = "site"
+name = "Iron_3D.ini apply: JOY_SENS x 0.01 sent as group 10, setting 0x67"
+doc = "docs/14-controls/"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10061a50"
+kind = "function"
+name = "set mouse sensitivity (0x66) to the handler's slot-4 0.5 when the argument is set, else back to the ini value kept at +0xe0"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10071217"
+kind = "site"
+name = "the character listener's keys once the mission is over: L and R"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007267f"
+kind = "site"
+name = "command 753, F7: refused in training and network games, and unless the state word is 4"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100726a6"
+kind = "site"
+name = "command 754, F8: refused in training and network games"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a0bf0"
+kind = "function"
+name = "window procedure: WM_ACTIVATEAPP (0x1c) through the jump table (0x100a0d1c, 0x100a0d08) to 0x100a0d60"
+read = true
+doc = "docs/14-controls/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a0d60"
+kind = "function"
+name = "WM_ACTIVATEAPP handler: with no shell and a game, stdSetApplicationState(wParam)"
+read = true
+doc = "docs/14-controls/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a0d6f"
+kind = "site"
+name = "WM_ACTIVATEAPP handler: fetches the game's object to write the active flag"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a0d74"
+kind = "site"
+name = "WM_ACTIVATEAPP handler: the active flag into the game object's +0x10"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a0e1f"
+kind = "site"
+name = "push the active flag, call stdSetApplicationState through thunk 0x100cd186"
+read = true
+doc = "docs/14-controls/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a4fc0"
+kind = "site"
+name = "zoom state by view state +0x710: 2 the command camera +0x34, 1 and 6 the record +0xa3, else 0, to 0x10061a50"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a5030"
+kind = "function"
+name = "quick save: slot 6 named and marked full, written, and 'Game saved...' posted"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a50aa"
+kind = "site"
+name = "quick save: string 6245, 'Quick Save', for the slot's name"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a50ce"
+kind = "site"
+name = "quick save: sets the slot's name, which writes saveslots.cfg"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a50d8"
+kind = "site"
+name = "quick save: sets the slot's empty flag to FALSE, which writes saveslots.cfg"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a512c"
+kind = "site"
+name = "quick save: posts string 6246, 'Game saved...', as a message of kind 2 (to 0x100a5188)"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a51e0"
+kind = "function"
+name = "quick load: exits with code 4 if the quick slot's file is there, else nothing"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a52cb"
+kind = "site"
+name = "quick load: the exit with code 4, the only place that code comes from"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100c8330"
+kind = "function"
+name = "asks GetFileAttributesA whether a path is a file"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100cd186"
+kind = "function"
+name = "import thunk for World3D.dll's stdSetApplicationState"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1010b5fc"
+kind = "datum"
+name = "the shell object, 0 while a mission runs"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "iron_3d.exe"
+at = "0x40128f"
+kind = "site"
+name = "WinMain: deleteShell after the shell's run, before createGame"
+read = true
+doc = "docs/14-controls/"
+
+[[entry]]
+module = "Wizard.dll"
+at = "0x10001cc5"
+kind = "site"
+name = "Wizard hands message 1 on to the input manager it keeps at +0x64"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "Wizard.dll"
+at = "0x10003aa6"
+kind = "site"
+name = "the AI pokes a key into the input manager, slot 5"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "Wizard.dll"
+at = "0x10003beb"
+kind = "site"
+name = "the AI pokes a key into the input manager, slot 5"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10009e40"
+kind = "function"
+name = "takes a game time out of a buffer it is handed and writes the clock's offset: the load's side (inferred)"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000a3b0"
+kind = "site"
+name = "game settings slot 2: pass (group low word, setting high word, value) to the group's registered handler, its slot 2"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000a640"
+kind = "site"
+name = "game settings slot 9: register a handler for a settings group (at most 0x80)"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000a820"
+kind = "function"
+name = "settings group 10 handler slot 2: switch on setting 0x5a..0x6e through the table at 0x1000aae0; also: render settings page (id 0xa) set: ids 90..110; 100 texture format, 109 skin alpha (0x100234e8)"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000aa1d"
+kind = "site"
+name = "setting 0x66 (group 10): the mouse sensitivity float 0x100234d0, Iron_3D.ini MOUSE_SENS x 0.01"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000aa31"
+kind = "site"
+name = "setting 0x67: the joystick sensitivity 0x100234d4 (JOY_SENS x 0.01)"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000aa6a"
+kind = "site"
+name = "setting 0x6a (MOUSE_REV_Y): mouse Y sign 0x100234f0 = -1 when set, then falls through into 0x6b's joystick X sign 0x100234f4"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000aaa9"
+kind = "site"
+name = "setting 0x6c (JOY_REV_Y): joystick Y sign 0x100234f8"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000aae0"
+kind = "table"
+name = "group 10 setting switch: 0x66 -> 0x1000aa1d mouse sensitivity, 0x67 -> joystick, 0x6a -> mouse Y sign (falls through to 0x6b, joystick X sign), 0x6c -> joystick Y sign"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000adf0"
+kind = "site"
+name = "group 10 handler slot 4: 0.5 for settings 0x66 and 0x67 (slot 5 gives 2.0)"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000aed0"
+kind = "site"
+name = "group 10 handler slot 5: 2.0 for settings 0x66 and 0x67"
+doc = "docs/14-controls/"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000b230"
+kind = "function"
+name = "CreateManManager: the 0x170-byte input manager, returned at +4; also: CreateManManager: the manual controller; its interface 0x19 is the inner object, vtable 0x10020b14"
+doc = "docs/14-controls/"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000b299"
+kind = "site"
+name = "input manager constructor: installs the vtable 0x10020b14"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000b2d1"
+kind = "site"
+name = "input context constructor: the second walk ramp off (+0x3d)"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000b2d4"
+kind = "site"
+name = "input context constructor: the second turn ramp off (+0x3e)"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000b380"
+kind = "site"
+name = "input manager slot 11: set the context's walk (kind 1: +0x3d/+0x44/+0x4c/+0x50) or turn (kind 2: +0x3e/+0x40/+0x48/+0x54) ramp"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000b3e0"
+kind = "function"
+name = "input manager slot 3: loads a .tbl, M1.TBL when none is named"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000b47a"
+kind = "table"
+name = "table load: the second walk ramp off (+0x3d)"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000b47d"
+kind = "table"
+name = "table load: the second turn ramp off (+0x3e)"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000b601"
+kind = "site"
+name = ".tbl reader: format '%s %s %d %s %s %f %d %s %f %d'; 0x88-byte row, key +0x5c, pressed +0x60, class +0x64, command +0x68, magnitude +0x6c, index +0x70, state +0x74, ramp +0x78, ramp ms +0x7c, active +0x80, start +0x84"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000bd31"
+kind = "table"
+name = "table load: each modifier's code added to the plain rows of the same key (to 0x1000beb9)"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000c080"
+kind = "table"
+name = "table load: a row with a modifier is entered in the list of modifiers"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000ec80"
+kind = "function"
+name = "input manager slot 2, its message handler: message 1 runs the update"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000ecb7"
+kind = "site"
+name = "more than one stdCalculateGame gone by since the last update: stdClearKeyboard"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000ecd5"
+kind = "site"
+name = "input manager's message 1 calls its own slot 4, the update, while +0x32 is set"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000f100"
+kind = "function"
+name = "input manager update (vtable 0x10020b14 slot 4): mouse filter, active rows, then key events"
+doc = "docs/14-controls/"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000f24b"
+kind = "site"
+name = "mouse filter: m = counts x sensitivity x 0.95 + 0.05 x previous m, Y also x 1.2; zeroed when the mouse stops"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000f2be"
+kind = "site"
+name = "input update calls the pass that re-decides a modifier's rows"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000f2f0"
+kind = "site"
+name = "input update: the same modifier test over the rows already active, first of three"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000f39e"
+kind = "site"
+name = "input update: the same modifier test over the rows already active, second of three"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000f3e5"
+kind = "site"
+name = "input update: the same modifier test over the rows already active, third of three"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000f477"
+kind = "site"
+name = "input update: every row of the three tables with +0x80 == 1 is run through the row handler again"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000f5a4"
+kind = "site"
+name = "input update, key events (12 bytes: pressed, key, table): the matching row goes active with start = game time, the other is cleared"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000f5ee"
+kind = "site"
+name = "key event: matches a row by key, press or release, and modifier (to 0x1000f6d9)"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000f634"
+kind = "site"
+name = "key event: a row with a modifier goes active only while that modifier is held"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000f682"
+kind = "site"
+name = "key event: a plain row goes active only while no modifier in its own list is held"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000f774"
+kind = "site"
+name = "input update, mouse-button events: the row goes active and runs at once"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000f950"
+kind = "function"
+name = "a modifier going down or up re-decides the rows that use it"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000f9c3"
+kind = "site"
+name = "the event's pressed word into the modifier's held flag"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000fa12"
+kind = "site"
+name = "a modifier's row made active, its key being held"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000fa39"
+kind = "site"
+name = "a modifier's row cleared"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000fb40"
+kind = "function"
+name = ".tbl row handler: MCMD dispatch; ANGLE_X/Y/Z edit component 0/1/2 of the target's normalised triple, then IControl slot 18 (class 0) or interface 0x202 slot 14 (class, index)"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000fcac"
+kind = "site"
+name = "the MCMD dispatcher: lea eax, [ebp - 1]; cmp eax, 0x14"
+read = true
+doc = "docs/14-controls/evidence.md"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000fee1"
+kind = "site"
+name = "row handler: MCMD_ANGLE_X edits component 0 of the angle triple"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000ffcc"
+kind = "site"
+name = "row handler: MCMD_ANGLE_Y edits component 1 of the angle triple"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100100b7"
+kind = "site"
+name = "MCMD_ANGLE_Z: mouse (0x1fe/0x1ff) and joystick (0x24e-0x253) rows add to the current value, other rows set it; MAN_WRAP wraps into [0,1), MAN_NOTWRAP clamps"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100101b2"
+kind = "site"
+name = "the handler MCMD 7, 8, 19 and 20 share"
+read = true
+doc = "docs/14-controls/evidence.md"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1001059b"
+kind = "site"
+name = "the same range trick for MCMD_UP and MCMD_DOWN"
+read = true
+doc = "docs/14-controls/evidence.md"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100109a2"
+kind = "site"
+name = "row handler: the ramp time taken from the second walk ramp while it is on"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100109c4"
+kind = "site"
+name = "row handler: the ramp time taken from the second turn ramp while it is on"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100109e7"
+kind = "site"
+name = "row handler's last step: a row with no ramp time (or the context's walk/turn ramp's for its press rows) has +0x80 cleared, so it runs once"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100109f8"
+kind = "table"
+name = "the MCMD jump table, 21 entries"
+read = true
+doc = "docs/14-controls/evidence.md"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10010a50"
+kind = "function"
+name = "axis delta of a row: mouse = clamp(filtered counts x 0.006, +-1) x invert sign x magnitude; joystick = counts x invert x joy sensitivity x 0.01 x magnitude"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10010bda"
+kind = "site"
+name = "axis function: is the second walk ramp on"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10010c21"
+kind = "site"
+name = "axis function: is the second turn ramp on"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10010e10"
+kind = "function"
+name = "SetInverseMotion: four axis signs (0x100234ec mouse X, 0x100234f0 mouse Y, 0x100234f4, 0x100234f8), -1 where the argument is set"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1001111b"
+kind = "site"
+name = "key handler: held byte and the queued event's pressed word from one register, then code and kind"
+read = true
+doc = "docs/14-controls/evidence.md"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100139c4"
+kind = "site"
+name = "stdCalculateGame advances its count of calls (0x107951a8)"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100145f0"
+kind = "function"
+name = "stdSetApplicationState: on a change, Acquire/Unacquire [0x10795138] and every held key byte (0x1002a490) cleared and queued with pressed 0"
+read = true
+doc = "docs/14-controls/evidence.md"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10014621"
+kind = "site"
+name = "stdSetApplicationState: the DirectInput mouse acquired"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10014629"
+kind = "site"
+name = "stdSetApplicationState: the DirectInput mouse unacquired"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10014688"
+kind = "site"
+name = "stdSetApplicationState: the walk of codes below 700 queuing {0, code, kind 1 at 0x1fe-0x203, 2 at 0x204-0x28a}"
+read = true
+doc = "docs/14-controls/evidence.md"
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10014cca"
+kind = "site"
+name = "World3D registers its own settings handler (vtable 0x10020ae0) as group 10; also: registers the render settings page as id 0xa"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10020ae0"
+kind = "datum"
+name = "settings group 10 handler vtable: slot 2 0x1000a820 set, slot 4 0x1000adf0, slot 5 0x1000aed0"
+doc = "docs/14-controls/"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10020b14"
+kind = "datum"
+name = "input manager (CreateManManager 0x1000b230, 0x170 bytes) vtable: slot 3 load table, slot 4 update 0x1000f100, slot 11 ramp 0x1000b380; also: manual controller vtable: slot 5 the permission method 0x1000ed20"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100234d0"
+kind = "datum"
+name = "mouse sensitivity multiplier on raw counts, 1.0 by default"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100234d4"
+kind = "datum"
+name = "joystick sensitivity, JOY_SENS x 0.01"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100234e0"
+kind = "datum"
+name = "settings group 10, 0x65: iron3d sends 1"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100234e8"
+kind = "datum"
+name = "settings group 10, 0x6d: Iron_3D.ini's EMBOSS_BUMP"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100234ec"
+kind = "datum"
+name = "mouse X invert sign, 1.0 or -1.0 (not a sensitivity)"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100234f0"
+kind = "datum"
+name = "mouse Y invert sign, 1.0 or -1.0, from MOUSE_REV_Y"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100234f4"
+kind = "datum"
+name = "joystick X invert sign, set by MOUSE_REV_Y as well"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100234f8"
+kind = "datum"
+name = "joystick Y invert sign, from JOY_REV_Y"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10023500"
+kind = "datum"
+name = "the application's active state, as last told to stdSetApplicationState"
+doc = "docs/14-controls/evidence.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1002a490"
+kind = "datum"
+name = "the held byte of each key, by scan code"
+doc = "docs/14-controls/evidence.md"
+read = true

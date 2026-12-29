@@ -1,6 +1,6 @@
 //! Selecting and ordering with the cursor in command mode: the pick under the cursor and the
 //! cursor it shows, a left click in the world or on the satellite map, the band, the right
-//! button, and the picks an order row leaves open. See `docs/42-selection.md`.
+//! button, and the picks an order row leaves open. See `docs/42-selection/`.
 
 use glam::{Mat4, Vec3};
 use parkan_formats::mission::{KIND_BUILDING, KIND_UNIT};

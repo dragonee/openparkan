@@ -1,5 +1,5 @@
 //! Drawing the ground built by `parkan_world::terrain`, and the water reflecting the world
-//! above it (docs/03-terrain.md, "Water reflects").
+//! above it (docs/03-terrain/, "Water reflects").
 
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec3, Vec4};
@@ -206,7 +206,7 @@ struct WaterUniform {
 /// landscape's shared buffer hands them 4 outright (`Terrain.dll:0x1003e6fc`, `0x1003ee66`), and
 /// a landscape item is built with flags `0x414` (`0x10044627`), the water's own surface with
 /// those less `0x400` (`0x1002cd82`). Nothing sets the cull mode for the mirror, which has none
-/// to change (docs/03-terrain.md, "Nothing is culled").
+/// to change (docs/03-terrain/, "Nothing is culled").
 fn ground_primitive() -> wgpu::PrimitiveState {
     wgpu::PrimitiveState {
         topology: wgpu::PrimitiveTopology::TriangleList,
@@ -217,7 +217,7 @@ fn ground_primitive() -> wgpu::PrimitiveState {
 }
 
 /// What a liquid shows, by `UseReflections` and `UseEMBMReflections`, which the game takes from
-/// `Iron_3D.ini`'s `REFLECTIONS` and `EMBM` as they stand (docs/03-terrain.md, "Water reflects").
+/// `Iron_3D.ini`'s `REFLECTIONS` and `EMBM` as they stand (docs/03-terrain/, "Water reflects").
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Reflections {
     /// Its own material, and its microtexture over it.
@@ -650,7 +650,7 @@ impl TerrainRenderer {
     /// Draw each square of the landscape at the level the game's draw picks for it from `eye`,
     /// through a camera of field of view `field`: level 1 from three squares off the eye's,
     /// level 0 nearer, under a field of 0.5 and where a building's patch has reached
-    /// (`Terrain.dll:0x1001c024`–`0x1001c29e`, docs/11-effects.md, "Bolts, streams and fades").
+    /// (`Terrain.dll:0x1001c024`–`0x1001c29e`, docs/11-effects/, "Bolts, streams and fades").
     /// The landscape's indices are written again only when a square's level changes; the
     /// footings' stand after them, where they were made.
     pub fn choose_levels(&mut self, queue: &wgpu::Queue, eye: Vec3, field: f32) {

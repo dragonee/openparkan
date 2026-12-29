@@ -1,0 +1,4033 @@
+# Every address of the game's code that docs/15-behaviour/ cites.  Format: analysis/README.md.
+
+[[entry]]
+module = "ai.dll"
+at = "0x10001265"
+kind = "site"
+name = "SuperAI constructor: CreateSuperAI's seventh argument, the game level, on its way to fDifficulty"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000128a"
+kind = "site"
+name = "the first of 73 function-table stores, slots +0x0..+0x120, one per function id"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x100014fc"
+kind = "site"
+name = "the last of the 73 function-table stores: function 72's handler at slot +0x120"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10001535"
+kind = "site"
+name = "SuperAI constructor: resolves dCurrentProblem, dCurrentSender and ten more variables by name"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10001545"
+kind = "site"
+name = "SuperAI constructor: keeps the pointer to dCurrentProblem at +0x868"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10001560"
+kind = "site"
+name = "SuperAI constructor: keeps the pointer to dCurrentSender at +0x86c"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100017b0"
+kind = "site"
+name = "SuperAI takt: the deadline +0x860 tested; the heap's fill reads as negative, so the first takt is at once"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100017df"
+kind = "site"
+name = "SuperAI takt: rand for the jitter on its 7000 ms"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100018d8"
+kind = "site"
+name = "SuperAI slot 4: an id already on the list is not filed again"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10001964"
+kind = "site"
+name = "SuperAI slot 4, event 2: the first of seven per-type counts of what was ever filed stepped up"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100019fa"
+kind = "site"
+name = "SuperAI slot 4, event 2: a building filed has the base radius taken again"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10001a9d"
+kind = "site"
+name = "SuperAI slot 4: each object filed takes 1.4 s off the takt's deadline"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10001afc"
+kind = "site"
+name = "SuperAI slot 5: the latch +0x8a8 that lets Init run once"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10001bf0"
+kind = "function"
+name = "the _Start pass: runs the heaviest problems neither solving nor solved, weight by weight"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10001bf8"
+kind = "site"
+name = "_Start pass: clears its flag, once, on entry"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10001c04"
+kind = "site"
+name = "_Start pass: head of the loop, one round for each weight"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10001c82"
+kind = "site"
+name = "_Start pass: the strict comparison that finds the largest weight, from 0"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10001d6f"
+kind = "site"
+name = "_Start pass: a round whose largest weight is still 0 runs nothing"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10001da4"
+kind = "site"
+name = "_Start pass: writes the problem's index into dCurrentProblem"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10001dcb"
+kind = "site"
+name = "_Start pass: no handler is run while another is running, the SuperAI's byte +0x78"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10001e07"
+kind = "site"
+name = "_Start pass: sets the flag when a handler returns with the state neither 2 nor 1 (to 0x10001e22)"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10001e37"
+kind = "site"
+name = "_Start pass: another round while the flag is clear"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10001e50"
+kind = "function"
+name = "the _Continue pass: runs the handler of every problem in ST_SOLVING, in list order"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10001ea0"
+kind = "site"
+name = "_Continue pass: writes the problem's index into dCurrentProblem"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10001f90"
+kind = "function"
+name = "SuperAI slot 10: hands the clan's research tree back"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10001fa0"
+kind = "function"
+name = "SuperAI slot 21: takes the clan's research tree and stores it in the design store"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000214b"
+kind = "site"
+name = "AI state's writer: keeps only problems of code 14, PBM_BUILDING_INF_CAPTURE (the count)"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000228f"
+kind = "site"
+name = "AI state's writer: keeps only problems of code 14, PBM_BUILDING_INF_CAPTURE (the records)"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10002399"
+kind = "site"
+name = "SuperAI slot 19, the AI state's writer: the seconds clock, +0x854"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10002400"
+kind = "function"
+name = "SuperAI slot 20: reads the AI state back"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10002469"
+kind = "site"
+name = "AI state's reader: raises a saved problem again, its life the reload"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10002493"
+kind = "site"
+name = "AI state's reader: takes the script's variables when their count is the script's"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10002510"
+kind = "site"
+name = "SuperAI slot 20, the AI state's reader: the seconds clock, +0x854"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10002552"
+kind = "site"
+name = "AI state's reader: a saved reservation's id looked up on the new list, its problem word 0xfffe again"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10002d30"
+kind = "function"
+name = "varset: variable by index, 0x30-byte records"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x100036e0"
+kind = "function"
+name = "a variable's type tag"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10003fc0"
+kind = "function"
+name = "an entry lost from the clan's list: its id set to -1"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10003ffc"
+kind = "site"
+name = "a unit lost: writes -1 into the entry's id and type (to 0x10004003)"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10004010"
+kind = "function"
+name = "a unit leaves its problem: its entry becomes a hole, and +0x30 is set if it was critical"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10004080"
+kind = "function"
+name = "writes a unit's critical mark, the +0xc of its record; called by script function 6 alone"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10004be0"
+kind = "function"
+name = "problem record: makes it blank, its two lists, id -1 at +0x10 and the rest 0"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10004c50"
+kind = "function"
+name = "the raise's duplicate test: a problem standing with the same code, p1 and p2"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10004e50"
+kind = "function"
+name = "problem record, 0x64 bytes: code, p1..p3, weight +0x14, state +0x18, units +0x1c"
+read = true
+doc = "docs/15-behaviour/evidence/functions.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10004ee0"
+kind = "function"
+name = "the drain's step on one problem: its units, its life less the drain, its actions, its critical unit"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10004efa"
+kind = "site"
+name = "drain's step: a solving problem with no unit, or an unstarted one with one, is retired"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10004f1a"
+kind = "site"
+name = "drain's step: the life counter less the drain, retired at 0 or below"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10004f32"
+kind = "site"
+name = "drain's step: the walk over the problem's actions (to 0x10004fbd)"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10004f67"
+kind = "site"
+name = "drain's step: the evaluator's one call"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10004f96"
+kind = "site"
+name = "drain's step: with +0x48 at 0 the first action come true retires the problem"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10004fd8"
+kind = "site"
+name = "drain's step: with +0x48 at 1 the problem retires only when every action has come true"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10005040"
+kind = "function"
+name = "retires a problem as 0x10005010 does, but leaves the third parameter"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10005070"
+kind = "function"
+name = "raise: adds the standing problem's reload, +0x28, to its life counter, +0x24"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100050b2"
+kind = "site"
+name = "attach a unit: allocates the problem's array of 100 units at the first one"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100050f0"
+kind = "function"
+name = "lets a problem's units go: each one's problem word cleared, the array freed, the groups cleared"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10005180"
+kind = "function"
+name = "evaluator of a problem's action: five arms, one for each ACTION_*"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100051df"
+kind = "site"
+name = "evaluator: ACTION_DESTROY, true when no object answers the id"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100052b6"
+kind = "site"
+name = "evaluator: ACTION_CAPTURE_BUILDING, the object's owner against the clan's number"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100052b9"
+kind = "site"
+name = "object slot 17 compared with the clan brain's clan number"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10005325"
+kind = "site"
+name = "evaluator: ACTION_GROUP_DESTROY, a group that lists no unit passes"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10005510"
+kind = "table"
+name = "jump table of the action evaluator, by ACTION_*, five arms"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10005530"
+kind = "function"
+name = "pushes a record on the problem's action list at +0x34"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100055b0"
+kind = "function"
+name = "releases a problem's group: each unit it lists leaves its problem, with no order, and the group stands empty"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000561e"
+kind = "site"
+name = "group's release: the problem's unit count down by one for each unit listed"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10005650"
+kind = "function"
+name = "whether a problem that lost a critical unit has none left marked critical"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100056c0"
+kind = "function"
+name = "whether a problem's unit count is above 0 and every entry it counts is a hole"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10005710"
+kind = "function"
+name = "problem: set state; ST_SOLVED and ST_UNSOLVED release its units first"
+read = true
+doc = "docs/15-behaviour/evidence/planner.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x100057ff"
+kind = "site"
+name = "clan brain constructor: makes the clan's list empty"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10005814"
+kind = "site"
+name = "clan brain constructor: the seven counts of what was ever filed set to 0"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000583e"
+kind = "site"
+name = "clan brain constructor: the range the base radius is taken within starts at 700"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10005914"
+kind = "site"
+name = "head of the clan's takt: the base radius taken again"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100059b0"
+kind = "site"
+name = "head of the clan's takt: the one call of the drain's step"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100059f0"
+kind = "function"
+name = "raise a problem: resolve <name>_Start/_Continue, skip a duplicate (code, p1, p2)"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10005a3b"
+kind = "site"
+name = "raise: a code whose _Start is already cached looks up neither name again"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10005aa1"
+kind = "site"
+name = "raise: abandoned when the script has no <code>_Start"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10005aff"
+kind = "site"
+name = "raise: abandoned when the script has no <code>_Continue"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10005bbd"
+kind = "site"
+name = "raise: compares the standing problem's weight with the new one's"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10005bdf"
+kind = "site"
+name = "raise: the standing problem takes the new weight"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10005bf7"
+kind = "site"
+name = "raise: the standing problem takes the new p3"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10005c10"
+kind = "function"
+name = "clan brain: unit record by logical id, 0x20-byte records at +0x10"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10005d00"
+kind = "function"
+name = "writes fDifficulty from the game level: 0, 0.5 or 1 out of a six-float table"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10005d17"
+kind = "site"
+name = "the one reference to the name fDifficulty"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10005d7c"
+kind = "site"
+name = "event dispatcher: writes the sender's id into dCurrentSender before it tests anything"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100060e0"
+kind = "function"
+name = "counts the entries of a clan's list with exactly a type and an id"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10006130"
+kind = "function"
+name = "the strength standing within f of a point: every unit the areal map lists inside that circle and no building (the record's +0xc and +0x10, never +4 and +8), and with no clan named (-1) the enemy's alone, summed through 0x1000fc70 -- what functions 35, 36, 37, 40, 44, 64, 67 and 71 score a candidate by"
+read = true
+doc = "docs/15-behaviour/evidence/functions.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x100061ab"
+kind = "site"
+name = "strength of a place: reads the count of units, the areal record's +0xc"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100061ca"
+kind = "site"
+name = "strength of a place: reads the list of units, the areal record's +0x10"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100061d8"
+kind = "site"
+name = "strength of a place: the clan filter, -1 any hostile clan and never the asker's, a number that clan's alone"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100062d0"
+kind = "function"
+name = "an object's own place by logical id, through the clan areal map's slot 7"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100065e0"
+kind = "function"
+name = "a unit's strength: IControl property 0x36 and interface 0x204's +4 through 0x1000fc70; 0x10034280 without a control"
+read = true
+doc = "docs/15-behaviour/evidence/functions.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10006700"
+kind = "function"
+name = "clan brain: base radius from the buildings within a range of the base"
+read = true
+doc = "docs/15-behaviour/evidence/functions.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10006757"
+kind = "site"
+name = "base radius counts only logical ids with the top bit, the buildings"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000676e"
+kind = "site"
+name = "base radius: asks an id's place and never tests the answer"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100067ca"
+kind = "site"
+name = "base radius: 100 added to the farthest building's distance"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100067f2"
+kind = "site"
+name = "base radius: written only where it is larger than the one standing"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10006820"
+kind = "function"
+name = "the size of the largest factory on the clan's list, property 0x201 of each BUILDING_PLANT"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100068b0"
+kind = "function"
+name = "whether a building of the clan's can be upgraded: place, Type, sphere, owner, level and research"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000690e"
+kind = "site"
+name = "upgrade test: no further from the base's centre than its radius"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10006923"
+kind = "site"
+name = "upgrade test: refuses eight Types"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000698d"
+kind = "site"
+name = "object slot 17 compared with 0xfffe"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x100069ab"
+kind = "site"
+name = "upgrade test: the level below its Type's scheme's count less one"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10006d00"
+kind = "function"
+name = "constructor of a clan's list: empty"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100073e0"
+kind = "function"
+name = "files a new problem in the first free slot, code, p1 and p2 all 0, or at the list's end"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10007fd0"
+kind = "function"
+name = "script function 1: reads a float operand and discards it, a stub"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10008034"
+kind = "function"
+name = "script function 0: sets the result to 1 and reads nothing, a stub"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10008054"
+kind = "function"
+name = "script function 15: give a unit an order packet; result 1 taken, 0 refused, 5 no such unit; also: script fn15 handler entry (slot 15 of the handler table): AddOrder on the unit, result +0x50 = 1 if accepted, 0 refused, 5 no unit"
+read = true
+doc = "docs/15-behaviour/evidence/functions.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000809c"
+kind = "site"
+name = "function 15: a SuperAI started as the local player's (+0x380 not 2) gives orders only if its clan is number 0"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000866a"
+kind = "site"
+name = "script function 15: the order's parameter, the type, handed to the design pick"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10008671"
+kind = "site"
+name = "script function 15: the TARGET_BY_NAME target, the SELECT_*, handed to the design pick"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10008678"
+kind = "site"
+name = "script function 15: reaches the design store, +0x7c and then +0x390"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000867e"
+kind = "site"
+name = "script function 15, a TARGET_BY_NAME target: asks for a design by type and SELECT_*"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100086fb"
+kind = "function"
+name = "script function 13: pick a unit: free of a type, a free capturer, or one busy on a lighter problem"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x100089a5"
+kind = "site"
+name = "function 13: a busy unit's problem weight compared with the running problem's; only a lighter one gives it up"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10008a99"
+kind = "function"
+name = "script function 14: pick a unit: any of a type, any capturer, or the capturer soonest at a target"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10008cfb"
+kind = "site"
+name = "function 14: a capturer is exactly Type 0x1008000, ROBOT_BATTLEUNIT (one of three tests)"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10008db9"
+kind = "site"
+name = "function 14: a capturer is exactly Type 0x1008000, ROBOT_BATTLEUNIT (second of three tests)"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10009050"
+kind = "site"
+name = "function 14: a capturer is exactly Type 0x1008000, ROBOT_BATTLEUNIT (third of three tests)"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10009248"
+kind = "function"
+name = "script function 48: a capture-capable battle unit of the current problem; unused"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x100093aa"
+kind = "function"
+name = "script function 20: set problem p's action"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x100094f1"
+kind = "function"
+name = "script function 27: set the current problem's action and its target"
+read = true
+doc = "docs/15-behaviour/evidence/planner.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10009610"
+kind = "function"
+name = "script function 2: raise a problem: code, weight, two numbers, three parameters; handlers <name>_Start/_Continue"
+read = true
+doc = "docs/15-behaviour/evidence/planner.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10009a6c"
+kind = "function"
+name = "script function 5: set problem p's state"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10009b0d"
+kind = "function"
+name = "script function 8: set the current problem's state; 2 and 3 release its units"
+read = true
+doc = "docs/15-behaviour/evidence/planner.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10009b86"
+kind = "function"
+name = "script function 9: does nothing"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10009b99"
+kind = "function"
+name = "script function 3: the clan's power available minus power demanded, the distributor's totals"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10009bea"
+kind = "site"
+name = "function 3: the clan's power stored in the result slot as a float's word, no _ftol"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10009bf1"
+kind = "function"
+name = "script function 12: the current problem's weight"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10009c29"
+kind = "site"
+name = "function 12: the running problem's weight stored in the result slot as a float's word, no _ftol"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10009c30"
+kind = "function"
+name = "script function 34: the running SuperAI's list (+0x8c) entries of exactly that type with a logical id; buildings included"
+read = true
+doc = "docs/15-behaviour/evidence/functions.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10009ced"
+kind = "function"
+name = "script function 16: free space for a resource, summed over the clan's buildings of a type"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10009e39"
+kind = "function"
+name = "script function 17: a resource held, summed over the clan's buildings of a type"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10009fb6"
+kind = "function"
+name = "script function 6: attach a unit to the current problem, normal or critical"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000a05d"
+kind = "site"
+name = "function 6: a unit id not on the clan's list attaches nothing"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000a0a3"
+kind = "function"
+name = "script function 4: release every unit of problem p"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000a107"
+kind = "function"
+name = "script function 7: release every unit of the current problem"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000a148"
+kind = "function"
+name = "script function 18: a building site clear of objects near the base, into two variables"
+read = true
+doc = "docs/15-behaviour/evidence/functions.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000a1de"
+kind = "site"
+name = "function 18: gathers the points a site must keep off"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000a273"
+kind = "site"
+name = "function 18: walks an areal record's buildings, +4, to keep a site off them"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000a40a"
+kind = "site"
+name = "function 18: the spiral, its own pi 3.1415"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000a6ed"
+kind = "site"
+name = "function 18: the four corners' mean height against the first corner's, within 20"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000a7f6"
+kind = "site"
+name = "function 18: a site stands at least 250 off every point it keeps off, in whole numbers"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000a96f"
+kind = "site"
+name = "function 18: the result is 1 whether or not a site was found"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000a97a"
+kind = "function"
+name = "script function 10: the first areal-map entry that is not the clan's"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000a9ef"
+kind = "site"
+name = "function 10: walks an areal record's units, +0xc"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000aa38"
+kind = "function"
+name = "script function 19: the clan's base x, y and clan number, written into its three operands"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000ab1b"
+kind = "function"
+name = "script function 22: open a group in problem p"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000ab85"
+kind = "function"
+name = "script function 25: form a group in the current problem: all free, battle units, or nearest to a strength"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000b717"
+kind = "function"
+name = "script function 21: release group g of problem p"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000b7c2"
+kind = "function"
+name = "script function 24: release group g of the current problem"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000b845"
+kind = "function"
+name = "script function 23: add a unit to group g of problem p"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000b937"
+kind = "function"
+name = "script function 26: add a unit to group g of the current problem"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000ba01"
+kind = "function"
+name = "script function 28: give every unit of a group the same order packet"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000ba49"
+kind = "site"
+name = "function 28: the same test as function 15's of who is asking, the local player's clan being number 0"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000c0f5"
+kind = "function"
+name = "script function 42: writes a field of the current problem; unused"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000c14d"
+kind = "site"
+name = "function 42: stores its operand at the problem's +0x48 only when it is 0"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000c168"
+kind = "site"
+name = "script function 42: the one write of a problem's +0x48, how its actions combine"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000c182"
+kind = "function"
+name = "script function 29: the current problem's parameter 0, 1 or 2; ERROR when it has none"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000c266"
+kind = "function"
+name = "script function 30: a mission message: kind and value to iron3d.dll's callback on channel 0; also: entry of the script handler stored at +0x78 (packed, no padding): two operands, then the game callback (0, a, b)"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000c2ee"
+kind = "site"
+name = "function 30: pushes channel 0 to the game's callback"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000c2fd"
+kind = "function"
+name = "script function 31: count clan c's units whose type shares a bit with a class mask"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000c42a"
+kind = "site"
+name = "script function 31: the unit's type and the class mask"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000c530"
+kind = "function"
+name = "script function 33: make handler Problems<n> the clan's problem handler"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000c5e7"
+kind = "function"
+name = "script function 11: 1 when the clan holds as many of a type as its dMax variable allows"
+read = true
+doc = "docs/15-behaviour/evidence/functions.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000c62e"
+kind = "site"
+name = "function 11: the limit starts at 0xffffffff"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000c733"
+kind = "site"
+name = "function 11: the first of its seven reads of the counts of what was ever filed"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000c825"
+kind = "site"
+name = "function 11: any other type answers 0 and skips the compare"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000c837"
+kind = "site"
+name = "function 11: the count compared with the limit, unsigned"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000c847"
+kind = "function"
+name = "script function 35: an enemy building with no PBM_BUILDING_CAPTURE raised, generators first, the least held against it of its rank; that strength out"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000c85f"
+kind = "site"
+name = "function 35: the best to beat starts at 1e12, written out when nothing is picked"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000c96d"
+kind = "site"
+name = "function 35: walks an areal record's buildings, +4"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000cc5d"
+kind = "site"
+name = "function 35: the strength it picked by, through _ftol"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000cc94"
+kind = "site"
+name = "function 35: that strength into its 'out' operand through the DWORD setter"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000cc9e"
+kind = "function"
+name = "script function 38: summed strength of clan c's battle units, free or all"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000cd8a"
+kind = "site"
+name = "function 38 without ALL_UNITS: only units of Type 0x1008000 whose problem word is -1 are summed"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000ce4a"
+kind = "site"
+name = "function 38: its summed strength through _ftol into the result slot"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000ce59"
+kind = "function"
+name = "script function 39: 1 when a logical id names an object"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000cedf"
+kind = "function"
+name = "script function 37: the clan's building with the least of the clan's own units' strength within 250 of it; that strength out"
+read = true
+doc = "docs/15-behaviour/evidence/functions.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000cef6"
+kind = "site"
+name = "function 37: the best to beat starts at 1e12, written out when nothing is picked"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000cf61"
+kind = "site"
+name = "script function 37: and 0x80000000 on a logical id picks the buildings"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000cf9d"
+kind = "site"
+name = "function 37: asks for the strength within 250 of a building, of the clan's own number alone"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000d030"
+kind = "function"
+name = "script function 40: the unclaimed place on the system areal map's list with the least strength about it: x, y and that strength out"
+read = true
+doc = "docs/15-behaviour/evidence/functions.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000d08e"
+kind = "site"
+name = "script function 40: reaches the design store, +0x7c and then +0x390"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000d120"
+kind = "site"
+name = "function 40, a lode unclaimed: answers ERROR, the nearest unclaimed lode's x and y, the enemy's strength within 350"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000d26e"
+kind = "site"
+name = "function 40: the second pass, over the enemy's mines, only when every lode is claimed"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000d2a0"
+kind = "site"
+name = "function 40, second pass: only mines whose owner is another clan the clan table holds hostile"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000d35d"
+kind = "site"
+name = "function 40: answers the least defended enemy mine's id, its strength truncated in the third operand"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000d3a7"
+kind = "site"
+name = "function 40: nothing found, 0 in x and y and ERROR"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000d4a3"
+kind = "function"
+name = "script function 41: a test of a unit through the object at +0x40c"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000d524"
+kind = "site"
+name = "script function 41: refreshes the may-build bytes, then orders the research"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000d54a"
+kind = "function"
+name = "script function 43: load the files in UNITS\\UNITS\\AI\\ into the object at +0x40c"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000d561"
+kind = "site"
+name = "script function 43: the SuperAI's +0x40c, the design store, handed to its loader"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000d575"
+kind = "site"
+name = "script function 43: refreshes the may-build bytes once the store is loaded"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000d57e"
+kind = "function"
+name = "script function 44: the strength standing within f of a place or logical id, through 0x10006130"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000d744"
+kind = "site"
+name = "function 44: its strength through _ftol into the result slot"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000d753"
+kind = "function"
+name = "script function 45: summed strength of the current problem's units"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000d78c"
+kind = "site"
+name = "function 45: its summed strength through _ftol into the result slot"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000d79b"
+kind = "function"
+name = "script function 47: an enemy near the base with no PBM_BASE_DEFENCE raised, the hero else the strongest"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000d891"
+kind = "site"
+name = "function 47: walks an areal record's units, +0xc"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000d90f"
+kind = "site"
+name = "function 47: the range it is passed added to the base radius"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000d940"
+kind = "site"
+name = "function 47: a unit is kept when the whole part of its distance is below that sum"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000da1a"
+kind = "site"
+name = "function 47: the best to beat starts at 0"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000da78"
+kind = "site"
+name = "function 47: the pick of the strongest, taken only when larger than the best, which starts at 0"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000db07"
+kind = "function"
+name = "script function 46: the base radius"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000db2e"
+kind = "function"
+name = "script function 49: the clan's free minds"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000db98"
+kind = "function"
+name = "script function 36: the enemy unit with the least strength held against it; that strength out"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000dbbf"
+kind = "site"
+name = "function 36: the best to beat starts at 1e12, written out when nothing is picked"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000dcea"
+kind = "site"
+name = "function 36: walks an areal record's units, +0xc"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000de40"
+kind = "function"
+name = "script function 50: a unit of the current problem running a given order"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000e00c"
+kind = "function"
+name = "script function 51: reserve a unit from every problem (0xfffe), or free it"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000e0be"
+kind = "site"
+name = "function 51: frees a reserved unit, -1 into its problem word"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000e0d9"
+kind = "site"
+name = "function 51: reserves a unit, 0xfffe into its problem word and nothing else"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000e0e4"
+kind = "function"
+name = "script function 52: the owner word of a logical id, object slot 17; ERROR if no object"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000e172"
+kind = "function"
+name = "script function 53: an entry of clan c's +0x40c place list with its second byte set; unused"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000e23c"
+kind = "function"
+name = "script function 54: a unit's current order; unused"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000e31a"
+kind = "function"
+name = "script function 55: 1 when an object lies inside a stored rectangle; unused"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000e430"
+kind = "function"
+name = "script function 56: the byte at SuperAI +0x431"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000e468"
+kind = "function"
+name = "script function 57: two values to iron3d.dll's callback on channel 2"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000e4f0"
+kind = "site"
+name = "function 57: pushes channel 2 to the game's callback"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000e4ff"
+kind = "function"
+name = "script function 58: walks the clan's buildings for one that can be upgraded; the script scream calls it"
+read = true
+doc = "docs/15-behaviour/evidence/functions.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000e643"
+kind = "function"
+name = "script function 59: now plus a delay, in whole seconds"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000e6a0"
+kind = "function"
+name = "script function 60: 1 once a time has passed, else ERROR; the unsigned test is strict"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000e70f"
+kind = "function"
+name = "script function 61: an object's type word, object slot 14; ERROR if no object"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000e79d"
+kind = "function"
+name = "script function 62: set the current problem's weight"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000e811"
+kind = "function"
+name = "script function 63: 1 when an object stands inside the base radius"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000e8e7"
+kind = "function"
+name = "script function 64: the enemy building inside the base radius with the least strength about it; that strength out"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000e8ff"
+kind = "site"
+name = "function 64: the best to beat starts at 1e12, written out when nothing is picked"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000ea1c"
+kind = "site"
+name = "function 64: walks an areal record's buildings, +4"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000ec32"
+kind = "function"
+name = "script function 65: a flag of the object at +0x40c"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000ec72"
+kind = "function"
+name = "script function 66: an object's type word, and a float weight by building type out"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000ed90"
+kind = "site"
+name = "function 66: its 0.04 or 0.05 written through the float setter, the first of six such calls"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000eec7"
+kind = "function"
+name = "script function 67: the clan's first factory and the clan's own units' strength within 250 of it"
+read = true
+doc = "docs/15-behaviour/evidence/functions.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000eed7"
+kind = "site"
+name = "function 67: its strength starts at 0, written out when the clan has no factory"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000ef7a"
+kind = "site"
+name = "function 67: asks for the strength within 250 of the factory, of the clan's own number alone"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000efe1"
+kind = "function"
+name = "script function 68: recompute the base radius from the clan's buildings within r"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000f02b"
+kind = "site"
+name = "function 68: the result is 1 whatever it is given"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000f035"
+kind = "site"
+name = "function 68: acts only for a range above 0"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000f063"
+kind = "site"
+name = "function 68: takes the base radius afresh"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000f06c"
+kind = "function"
+name = "script function 69: store a count at SuperAI +0x41c"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000f0c9"
+kind = "site"
+name = "script function 69: the one write of the design store's spread, SuperAI +0x41c"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000f0d3"
+kind = "function"
+name = "script function 70: a random number below n"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000f11a"
+kind = "site"
+name = "script function 70: its rand"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000f12e"
+kind = "function"
+name = "script function 71: the enemy building of exactly a type with the least strength held against it; that strength out"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000f146"
+kind = "site"
+name = "function 71: the best to beat starts at 1e12, written out when nothing is picked"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000f28d"
+kind = "site"
+name = "function 71: walks an areal record's buildings, +4"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000f477"
+kind = "function"
+name = "script function 72: an object's property 0x201"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000f4d7"
+kind = "function"
+name = "the function after the last script-function handler, 72, where their run ends"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = false
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000f6d0"
+kind = "function"
+name = "the name of the variable an operand is, which fn2 raises a problem by"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000f7a0"
+kind = "function"
+name = "upgrade test: every part of the scheme's next .dat researched in the clan's tree"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000f9a2"
+kind = "site"
+name = "clears the ring of recent sites, by the first SuperAI built after a level is set up"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000f9d0"
+kind = "function"
+name = "takes the world box's size, as a SuperAI is built"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000fa80"
+kind = "function"
+name = "the ground's height at a point: IWorld slot 8 along z from 1000, the landscape's class, 0 for nothing met"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000fb00"
+kind = "function"
+name = "whether a point lies strictly between 0 and the map's box size on both axes"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000fb60"
+kind = "function"
+name = "the ring of recent sites: lets go every site over a minute old, stamps a new one in the first free slot"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000fb8a"
+kind = "site"
+name = "the ring of recent sites: an age of more than 60,000 ms lets a site go"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000fc30"
+kind = "function"
+name = "distance across the ground between two points"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000fc70"
+kind = "function"
+name = "an object's strength: (q + 0.8) * p * 1e-05, over the two floats an areal-map entry caches at +0x20 and +0x24"
+read = true
+doc = "docs/15-behaviour/evidence/functions.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x100102c0"
+kind = "function"
+name = "scheme file into a tree of nodes: 0xf0f1, the Type, then each component and its child count"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010480"
+kind = "function"
+name = "design store's constructor"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010493"
+kind = "site"
+name = "design store's constructor: clears the spread, +0x10"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100104e0"
+kind = "function"
+name = "design store's loader: preload.lda, or every .dat of the directory, then writes preload.lda"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010686"
+kind = "site"
+name = "design store's loader: every *.dat FindFirstFileA lists, with no test of the name"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100106ff"
+kind = "site"
+name = "design store's loader: calls the fill (0x10010c30) and drops its answer"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1001071b"
+kind = "site"
+name = "design store's loader: writes preload.lda with no directory in front"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010780"
+kind = "function"
+name = "design store: a new record, the scheme's path copied in and +0x104 cleared"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100107c0"
+kind = "function"
+name = "design pick: scores and sorts the store's designs, then draws one within the spread of the best"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010833"
+kind = "site"
+name = "design pick: a candidate's Type must equal the order's"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010837"
+kind = "site"
+name = "design pick: a candidate's may-build byte, +0x104, must be set"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1001083d"
+kind = "site"
+name = "design pick: a candidate's Type must not carry CLASS_BUILDING"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010895"
+kind = "site"
+name = "SELECT_BEST_WEAPON: scores a design by its guns, +0x114"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100108d7"
+kind = "site"
+name = "SELECT_BEST_RANGE: scores a design by +0x11c, which the store's fill never writes"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010919"
+kind = "site"
+name = "SELECT_BEST_ARMOR: scores a design by its hit points, +0x110"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1001095b"
+kind = "site"
+name = "SELECT_FASTEST: scores a design by its top speed, +0x118"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1001099d"
+kind = "site"
+name = "SELECT_BEST_COMBAT: scores a design by the strength formula (0x1000fc70)"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100109eb"
+kind = "site"
+name = "SELECT_SMALLEST: scores a design by the strength formula (0x1000fc70)"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010a37"
+kind = "site"
+name = "design pick: a selection sort of the designs by score, largest first"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010a5c"
+kind = "site"
+name = "design pick's sort: a score must be strictly more than any before it"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010aab"
+kind = "site"
+name = "design pick: SELECT_SMALLEST, 6, skips the draw"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010abc"
+kind = "site"
+name = "design pick: the draw, (rand() + timeGetTime()) % (spread + 1)"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010ac3"
+kind = "site"
+name = "design pick: the draw's rand"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010ade"
+kind = "site"
+name = "design pick: the draw's sum divided signed, so its remainder can be negative"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010af1"
+kind = "site"
+name = "design pick: the draw tested signed against the count; at or past it, index 0"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010af5"
+kind = "site"
+name = "design pick: overwrites the largest factory's size with -1, so no size limit applies"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010b02"
+kind = "site"
+name = "design pick: reads the ranking at the drawn index, before its first entry for a negative one"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010b0f"
+kind = "site"
+name = "design pick: a design's size class against that -1, unsigned, which always passes"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010b65"
+kind = "site"
+name = "SELECT_SMALLEST: starts from the last of the ranking, which stands if no design is small"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010b73"
+kind = "site"
+name = "SELECT_SMALLEST: from the best down, the first design of size class 2 or less"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010bbc"
+kind = "table"
+name = "jump table: design pick's six scores, SELECT_* 1 to 6"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010be0"
+kind = "function"
+name = "design by an order's type and SELECT_*: calls the pick (0x100107c0); none for an answer of -1"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010c30"
+kind = "function"
+name = "design store: fills a record from an object built from the scheme and deleted again"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010c4e"
+kind = "site"
+name = "design store's fill: the arguments of CreateObjectFromScheme, a matrix of 1.0s, clan 0, flags 0"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010ce3"
+kind = "site"
+name = "design record's fill: CreateObjectFromScheme"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010d18"
+kind = "site"
+name = "design record's fill: the hit points at full, IControl property 54, to +0x110"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010d38"
+kind = "site"
+name = "design record's fill: the live top speed, property 145, to +0x118"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010d67"
+kind = "site"
+name = "design record's fill: the Type word, IGameObject slot 14, to +0x108"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010d7c"
+kind = "site"
+name = "design record's fill: the size class, variable 0x201, to +0x10c"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010d93"
+kind = "site"
+name = "design record's fill: the gun total, variable 0x204's +4, to +0x114"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010daa"
+kind = "site"
+name = "design store's fill: first of three calls to a compiled-out trace, a stub that returns"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010db4"
+kind = "site"
+name = "design store's fill: second call to the compiled-out trace, after the strength"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010dcd"
+kind = "site"
+name = "design store's fill: third call to the compiled-out trace"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010dd8"
+kind = "site"
+name = "design record's fill: DeleteGameObject"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010e00"
+kind = "function"
+name = "design store: takes the clan's research tree, +0x20"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010e12"
+kind = "site"
+name = "design store: refreshes its may-build bytes as the tree is handed over, if loaded"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010e40"
+kind = "function"
+name = "fills the place list: the system areal map's mineral lodes, each with the mine that claims it"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010f0c"
+kind = "site"
+name = "place list: a mine within 150 of the lode in x claims it; x compared twice and y never"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010f90"
+kind = "function"
+name = "design store's refresh: sets a design's may-build byte by the clan's own research tree"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010fe9"
+kind = "site"
+name = "design store's refresh: a record whose byte is already set is passed over"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10011083"
+kind = "site"
+name = "design store's refresh: the may-build byte takes the researched walk's answer"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100110a0"
+kind = "site"
+name = "design store's refresh: the cheapest open design not yet researched, remembered at +0xc"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100111d0"
+kind = "function"
+name = "script function 65's test: may the clan build a medium or larger design of 105,000 guns or more"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1001126b"
+kind = "site"
+name = "script function 65's routine: marks a PBM_BUILDING_CAPTURE solved as it latches"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10011510"
+kind = "function"
+name = "a constructor that returns at once, so the brain's point keeps what the heap left there"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10011530"
+kind = "function"
+name = "is every part of a scheme researched and in the clan's research tree"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100115f0"
+kind = "function"
+name = "is every part of a scheme available and in the clan's research tree"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10011b20"
+kind = "function"
+name = ".scr loader: function-table length, handlers of 0x14 bytes, nodes of 0x20"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10011e70"
+kind = "function"
+name = "copy the constructor's function table into interpreter +0xc"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10011f10"
+kind = "function"
+name = "run a handler, following handler switches until one returns"
+read = true
+doc = "docs/15-behaviour/"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10011f2f"
+kind = "site"
+name = "run a handler: one that ended on node 0xffffff is run again from node 0, whichever is now current"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10011f40"
+kind = "function"
+name = "find a handler by name, -1 if absent"
+read = true
+doc = "docs/15-behaviour/evidence/planner.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10011fb0"
+kind = "function"
+name = "step a handler's nodes from 0; node index 0xffffff means switch handler"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10011ffd"
+kind = "site"
+name = "step of a handler's nodes: node index 0xffffff ends the handler"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10012020"
+kind = "function"
+name = "node executor: jump on head[3] + 1"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10012032"
+kind = "site"
+name = "executor: a node kind outside -1..6 jumps past the condition test and runs as a statement"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1001203f"
+kind = "site"
+name = "kind 0, if: relation 0..5 as < == > <= >= !=, DWORD or float by the first operand"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1001211a"
+kind = "site"
+name = "executor: an if on two floats, compared by the x87; an unordered pair passes <, == and <="
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1001219f"
+kind = "site"
+name = "kind 0, if: pushes its result, forced to 0 where the enclosing block's condition is 0"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100121c4"
+kind = "site"
+name = "kind 1, end: condition depth - 1, clamped at 0"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x100121cb"
+kind = "site"
+name = "kind 1, end: the open-block count clamped at 0"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100121e2"
+kind = "site"
+name = "kind 6, constant: written with no condition test"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x100121f7"
+kind = "site"
+name = "executor: a constant goes through the DWORD setter for a DWORD destination, else its bits as a float"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10012225"
+kind = "site"
+name = "kind 4: switch to the handler the operand names, depth reset"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10012258"
+kind = "site"
+name = "kind 3: continue at the node the operand names, depth reset"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1001226e"
+kind = "site"
+name = "kind 3, goto: sets the open-block count to 0"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10012285"
+kind = "site"
+name = "kind 5: return, when the innermost condition holds"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x100122b5"
+kind = "site"
+name = "a statement: call table[head[0]], result from +0x48 into head[1] as its type wants; also: statement without the condition test: where a kind outside -1..6 lands"
+read = true
+doc = "docs/15-behaviour/evidence/functions.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x100122c9"
+kind = "site"
+name = "node executor, a call: the function table's slot head[0], with nothing on the stack"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100122e5"
+kind = "site"
+name = "executor: a call's destination set through the float setter when it is a float, else the DWORD setter"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100122ea"
+kind = "site"
+name = "a call's result: a float destination takes the slot's bits as a float, others as a DWORD"
+read = true
+doc = "docs/15-behaviour/evidence/functions.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10012343"
+kind = "site"
+name = "statement with neither function nor variable: evaluate formula[trailer], set as float"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1001235f"
+kind = "site"
+name = "statement: its destination set from the local the formula evaluator was to fill"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10012376"
+kind = "site"
+name = "kind 2, label: pops the frame and returns 1, doing nothing"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10012380"
+kind = "table"
+name = "node executor's jump table, eight kinds -1..6"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x100123a0"
+kind = "site"
+name = "interpreter +0x3c <- the SuperAI every handler runs on"
+read = true
+doc = "docs/15-behaviour/evidence/functions.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10012c00"
+kind = "function"
+name = "a variable set from a float by its type: _ftol into int and DWORD, != 0.0 into BOOL"
+read = true
+doc = "docs/15-behaviour/evidence/functions.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10012fe0"
+kind = "function"
+name = "a variable set from a DWORD by its type: unsigned into a float, != 0 into BOOL"
+read = true
+doc = "docs/15-behaviour/evidence/functions.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10013190"
+kind = "function"
+name = "variable as float, switching on the type tag"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10013570"
+kind = "site"
+name = "variable as DWORD, switching on the type tag"
+read = true
+doc = "docs/15-behaviour/evidence/functions.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10013650"
+kind = "function"
+name = "variable set from a float"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10013770"
+kind = "function"
+name = "variable set from a DWORD"
+read = true
+doc = "docs/15-behaviour/evidence/functions.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x100137f0"
+kind = "function"
+name = "varset: gives a variable its default, minimum and maximum from text, by its type"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100138eb"
+kind = "site"
+name = "variable default, BOOL: the text compared whole with TRUE"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10013917"
+kind = "site"
+name = "variable default, BOOL: the text compared whole with FALSE"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10013938"
+kind = "site"
+name = "variable default, BOOL: neither TRUE nor FALSE is reported, and the value left unwritten"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10013a64"
+kind = "table"
+name = "jump table: how a variable's default is converted from text, types 1 int to 5 DWORD"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10013a80"
+kind = "function"
+name = "variable record assignment: the destination takes the source's type and value"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x100152a0"
+kind = "function"
+name = "formula parser: a shunting-yard into a list of 20-byte tokens"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10015349"
+kind = "site"
+name = "formula parser: after N, S, B or A the next token must be ("
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100153e8"
+kind = "site"
+name = "formula parser: walks the operator table's symbols"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1001541e"
+kind = "site"
+name = "formula parser: Subtraction becomes Sign change where no operand stands before it"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10015435"
+kind = "site"
+name = "formula parser: tests an operator's flag, set on N, S, B and A"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1001543b"
+kind = "site"
+name = "formula parser: N, S, B and A pushed onto the operator stack, popping nothing"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100154a4"
+kind = "site"
+name = "formula parser: reads an operator's priority"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100154c4"
+kind = "site"
+name = "formula parser: pops every stacked operator whose priority is at least the new one's"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10015972"
+kind = "site"
+name = "formula parser: a name holding TRUE anywhere is the literal 1.0"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100159a5"
+kind = "site"
+name = "formula parser: a name holding FALSE anywhere is the literal 0.0"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100159f0"
+kind = "site"
+name = "formula parser: a number, atof's value stored as a 4-byte float"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10015ab5"
+kind = "site"
+name = "formula parser: at the end every operator left goes to the output, an unclosed ( with them"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10015b30"
+kind = "function"
+name = "formula evaluator: a stack machine over the parsed tokens"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10015b62"
+kind = "site"
+name = "formula evaluator: its stack, 50 four-byte floats"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10015cba"
+kind = "site"
+name = "formula evaluator: reads an operator's arity, op x 0x110 into the operator table"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10015d1e"
+kind = "site"
+name = "formula evaluator: a binary operator's first operand; a short stack leaves it at its last value"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10015d77"
+kind = "site"
+name = "formula evaluator: a binary operator's second operand; a short stack leaves it at its last value"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10016025"
+kind = "site"
+name = "formula evaluator: answers only when one value is left on the stack"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10016064"
+kind = "table"
+name = "formula evaluator's jump table, the 13 operators' arms"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x100160a0"
+kind = "function"
+name = "formula tokeniser: numbers, names and one-character tokens"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100160cf"
+kind = "site"
+name = "formula tokeniser: a point at the start counts as already seen, so .5 is an empty token"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100174a0"
+kind = "function"
+name = "varset.var's loader: cuts a declaration into its fields"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1001cd10"
+kind = "function"
+name = "C runtime: a substring search"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1001d6a0"
+kind = "function"
+name = "allocates a block from ai.dll's debug heap"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1001d6d0"
+kind = "function"
+name = "C runtime rand: x 214013 + 2531011, bits 16 to 30; never seeded"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1001d6d3"
+kind = "site"
+name = "rand: reads its state"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1001d6e3"
+kind = "site"
+name = "rand: writes its state"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1001d6e8"
+kind = "site"
+name = "rand: reads the new state back for its answer"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1001df70"
+kind = "function"
+name = "_ftol: a float to a 64-bit whole number, truncated; what every strength goes through before a script reads it"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1001df7f"
+kind = "site"
+name = "_ftol: the x87's rounding set to truncate"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1001e9b0"
+kind = "function"
+name = "the debug heap's allocation (dbgheap.c), as 0x1001d6a0 calls it"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1001ecf1"
+kind = "site"
+name = "debug heap: fills a new block with 0xcd"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10020af0"
+kind = "function"
+name = "C runtime atof: text to a double"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10020b70"
+kind = "function"
+name = "C runtime atol: white space, one sign, decimal digits, wrapping with no test of overflow"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10020c70"
+kind = "function"
+name = "C runtime: the way into atol (0x10020b70)"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10020cb0"
+kind = "function"
+name = "C runtime strtoxl: text to a word, base 16 after 0x, 8 after any other leading 0, else 10"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10020fe0"
+kind = "function"
+name = "C runtime strtoul: calls strtoxl (0x10020cb0) with the unsigned flag"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10021030"
+kind = "function"
+name = "C runtime pow"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10030c60"
+kind = "function"
+name = "C runtime decimal scanner under atof: sign, digits, point, digits, exponent after e, E, d or D"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100316ba"
+kind = "table"
+name = "byte table: the decimal scanner's character classes, where e, E, d and D begin an exponent"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10034128"
+kind = "datum"
+name = "import WINMM timeGetTime"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10034280"
+kind = "datum"
+name = "float 0.0, which the _Start pass compares the largest weight with"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10034570"
+kind = "datum"
+name = "75.0, how far off the site in x and y function 18 tests its four corners"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10034688"
+kind = "datum"
+name = "float 105000, the gun total that marks a winged missile's carrier"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1003470c"
+kind = "datum"
+name = "float 1.0, the formula evaluator's"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10034718"
+kind = "datum"
+name = "float 0.5, the formula evaluator's: N's (x + 1) x 0.5"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10037000"
+kind = "datum"
+name = "start of the C runtime's data at the front of .data"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = false
+
+[[entry]]
+module = "ai.dll"
+at = "0x100371c0"
+kind = "datum"
+name = "string 'UNITS//tempbld.dat'; the nine pointers into the stretch from 0x10037000 all land before it"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = false
+
+[[entry]]
+module = "ai.dll"
+at = "0x10037688"
+kind = "datum"
+name = "type-name table: 0 void, 1 int, 2 BOOL, 3 float, 4 char*, 5 DWORD"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10037c90"
+kind = "datum"
+name = "the count, 13, in front of the dead copy of the formula operator table; nothing points at it"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10037c98"
+kind = "datum"
+name = "a second, byte-identical copy of the operator table that nothing points at"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10038a68"
+kind = "datum"
+name = "string 'ai.dll: Check clan base place !'"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = false
+
+[[entry]]
+module = "ai.dll"
+at = "0x1003d770"
+kind = "datum"
+name = "'_Start' and '_Continue', appended to a raised problem's variable name"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x1003d778"
+kind = "datum"
+name = "the suffix '_Continue', appended to a raised problem's variable name"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1003d784"
+kind = "datum"
+name = "the name fDifficulty"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10047c68"
+kind = "datum"
+name = "the count, 13, in front of the live formula operator table"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10047c70"
+kind = "datum"
+name = "formula operator table: 13 records of name[0x100], arity, symbol, flag, priority"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ai.dll"
+at = "0x10047d70"
+kind = "datum"
+name = "formula operator table: the arity field of record 0"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10048a40"
+kind = "datum"
+name = "string 'TRUE', the formula parser's"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10048a48"
+kind = "datum"
+name = "string 'FALSE', the formula parser's"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100519d8"
+kind = "datum"
+name = "rand's state, 1 in the file and written by rand alone"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10051a6e"
+kind = "datum"
+name = "the byte the debug heap fills a new block with, 0xcd"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10054ac8"
+kind = "datum"
+name = "table: the _Start pass's list of the problems at the largest weight"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10054c74"
+kind = "datum"
+name = "_Start pass's flag: a handler of this round left its problem unstarted"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10054f30"
+kind = "datum"
+name = "the point the base radius's walk has each building's place written into; an id no object answers leaves it"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10055228"
+kind = "datum"
+name = "ring of 20 building sites given in the last minute, 16 bytes each: x, y, the time, a flag"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x100012c0"
+kind = "function"
+name = "areal map slot 6: an areal's record of what stands in it, its buildings at +4 (count) and +8, its units at +0xc and +0x10, 0x28 bytes each"
+read = true
+doc = "docs/15-behaviour/evidence/functions.md"
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10001a57"
+kind = "site"
+name = "areal map slot 8 answers only a logical id with the top bit set"
+read = true
+doc = "docs/15-behaviour/evidence/scripts.md"
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10006e40"
+kind = "function"
+name = "fills a clan areal map's snapshot, an areal's buildings and units in two lists by the top bit of the Type"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10006fed"
+kind = "site"
+name = "clan areal map snapshot: a destroyed building copied as a record of -1 at (0, 0)"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10007226"
+kind = "site"
+name = "clan areal map snapshot: the units' count and list, the record's +0xc and +0x10"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10015df3"
+kind = "site"
+name = "CreateObjectFromScheme: a building gets order 18, the construction sphere, only with create flag bit 1"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1001fd5c"
+kind = "site"
+name = "system areal map: files an object in its areal's building list when its id has the top bit"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10002f40"
+kind = "function"
+name = "CreateBehaviour"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004fb5"
+kind = "site"
+name = "behaviour's first takt after a load: gives the saved orders back through AddOrder"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100050bf"
+kind = "site"
+name = "behaviour takt: the one call of the unit takt, slot 56"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10008f11"
+kind = "site"
+name = "MBehaviour::Capture: with 0x10008f26 empties a building's order list and task stack"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10008f26"
+kind = "site"
+name = "MBehaviour::Capture: with 0x10008f11 empties a building's order list and task stack"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10008f87"
+kind = "site"
+name = "MBehaviour::Capture: event 7, sent while +0x4c still holds the old clan's SuperAI"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10008fa0"
+kind = "site"
+name = "MBehaviour::Capture: writes the new clan's SuperAI at +0x4c, after the event"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000a7b1"
+kind = "site"
+name = "variable getter, id 0x204: hands back MBehaviour +0x674 after recomputing the guns' sum at +0x678"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000d580"
+kind = "function"
+name = "MBehaviour vtable +0xcc: hands an event to the SuperAI at +0x4c, and to the game play"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10015290"
+kind = "site"
+name = "building collector: reads the areal record's buildings, +4"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10015346"
+kind = "site"
+name = "unit collector: reads the areal record's units, +0xc"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10017936"
+kind = "site"
+name = "task stack insert: an order to the end joins the list behind the running task"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10017948"
+kind = "site"
+name = "task stack insert: started at once only if it is the list's one entry"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001b50c"
+kind = "site"
+name = "gun row filled: value 6, the round's damage, taken once into +0x0c (to 0x1001b51b)"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001b53c"
+kind = "site"
+name = "gun row filled: the magazine, query 0x800, converted as an unsigned word into +0x28"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001c306"
+kind = "site"
+name = "weapon table refresh: the rounds left, query 0x700, unsigned, into +0x3c"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001c33a"
+kind = "site"
+name = "weapon table refresh: value 6 again into +0x40, zeroed for a gun whose node is dead (to 0x1001c376)"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001ccb0"
+kind = "function"
+name = "the unit's guns, summed: round's damage / magazine x rounds left, over the guns not empty"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001dfa3"
+kind = "site"
+name = "CreateObjectFromScheme, Behavior.dll's copy: the same test of create flag bit 1"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10029268"
+kind = "site"
+name = "M_Task_Build::CreateBuilding: passes create flag 2, so the building gets its sphere"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10009f5d"
+kind = "site"
+name = "scale change: rescales the summed life at +0x590 (and +0x58c with it)"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000e002"
+kind = "site"
+name = "base property getter: the default, returns 0 and leaves the out-pointer untouched; ids 38 and 54 end here"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000e875"
+kind = "site"
+name = "derived property getter: hands an id it does not answer down to the base's"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000fa42"
+kind = "site"
+name = "node loader: adds the node's life to +0x590, the life the nodes have left"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000fa7c"
+kind = "site"
+name = "node loader: copies the summed life to +0x58c, the maximum, while everything is whole"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10010218"
+kind = "site"
+name = "damage routine: takes the armour at +0x5b4 for its linear and square factors"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100138b0"
+kind = "function"
+name = "life and shield helper behind properties 54 and 38: nodes' life / armour's linear factor + the shield"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100138e6"
+kind = "site"
+name = "life and shield helper: divides the summed life by the armour's +4"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001391c"
+kind = "site"
+name = "life and shield helper: answers FLT_MAX for an armour that keeps nothing"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100139b0"
+kind = "site"
+name = "unit box's defence: reads the armour's +4, its linear factor"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10017b30"
+kind = "function"
+name = "change of life: node lives come back through it on a load, and the live limits are worked out again"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002d7b1"
+kind = "site"
+name = "component factory: class 27, the armour, handled from here"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10031490"
+kind = "function"
+name = "constructor of the derived control system, 0x670 bytes, for every agent kind but 9"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10032290"
+kind = "site"
+name = "LoadControlSystem: compares the agent kind with 9, the one kind that gets the base class"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003d298"
+kind = "datum"
+name = "table: vtables of the derived control system, whose ILifeSystem slot 5 is the second dispatcher"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100333f6"
+kind = "site"
+name = "a building record's first step: files the building with its SuperAI again"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10039170"
+kind = "function"
+name = "makes a clan's SuperAI, through ai.dll's CreateSuperAI"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100391ad"
+kind = "site"
+name = "hands the game level on as CreateSuperAI's seventh argument"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100391d2"
+kind = "site"
+name = "the one call of ai.dll's CreateSuperAI"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003c8dd"
+kind = "site"
+name = "formats the key script%d for a line of mission.cfg"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003ca50"
+kind = "function"
+name = "debug console's dispatcher: cuts a line at ( and ) and matches the first piece against the command table"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003d54e"
+kind = "site"
+name = "console command create: asks the new object for interface 0x10, without testing that it was made"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003d560"
+kind = "site"
+name = "console command create: files the unit with its clan's SuperAI, slot 4's event 1"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003d590"
+kind = "function"
+name = "console command delete"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = false
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003d6a0"
+kind = "function"
+name = "console command bcreate: makes a building standing finished"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003dad8"
+kind = "site"
+name = "console command bcreate: files the building with its clan's SuperAI, slot 4's event 2"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1003db10"
+kind = "function"
+name = "console command death: kills the scenery in a sphere"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005c75a"
+kind = "site"
+name = "the game object's byte +0xe5 set when the game's mode word reads 3"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060204"
+kind = "site"
+name = "pushes the game level, +0x150, for the maker of a SuperAI (first of four ways in)"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006021e"
+kind = "site"
+name = "pushes the game level, +0x150, for the maker of a SuperAI (second of four ways in)"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060233"
+kind = "site"
+name = "pushes the game level, +0x150, for the maker of a SuperAI (third of four ways in)"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006023e"
+kind = "site"
+name = "pushes the game level, +0x150, for the maker of a SuperAI (fourth of four ways in)"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006024a"
+kind = "site"
+name = "game message 1, the landscape's case: calls the maker of a clan's SuperAI, whatever the start"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006025b"
+kind = "site"
+name = "game message 1: on a load each SuperAI is started at once through slot 5"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100603cb"
+kind = "site"
+name = "game message 1, a building: nothing is done for one whose owner word is 0xfffe"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100603e3"
+kind = "site"
+name = "game message 1, a building: filed with its owner's SuperAI as slot 4's event 2, always so on a load"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060531"
+kind = "site"
+name = "game message 1, a unit: filed with its owner's SuperAI as slot 4's event 1"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100605fc"
+kind = "site"
+name = "mission's objects made: a clan's IResearch handed to its SuperAI, slot 21"
+doc = "docs/15-behaviour/evidence/designs.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060ce0"
+kind = "function"
+name = "the message callback ai.dll's CreateSuperAI is handed: channel, kind, value; also: the game callback: kind 0 switches on varset's Messages code; 1 MESSAGE_INFO plays message value"
+read = true
+doc = "docs/15-behaviour/evidence/functions.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060d15"
+kind = "site"
+name = "message callback: a channel neither 0 nor 2 falls straight out"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10060d28"
+kind = "site"
+name = "message callback, channel 2: runs a line of mission.cfg's script block, by its first value only"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10061038"
+kind = "table"
+name = "message kinds 0..5 on channel 0: system, info, hero killed, objective complete, failed, progress; also: the callback's switch: 0 mission result, 1 message, 2 nothing, 3 done, 4 failed, 5 reopened"
+read = true
+doc = "docs/15-behaviour/evidence/functions.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100760db"
+kind = "site"
+name = "LEVEL_RATIO: reads the game level, the +0x150 of the object at the game's +4"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100774a7"
+kind = "site"
+name = "the mission's unit placer stands a unit 1 over the surface"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10077520"
+kind = "function"
+name = "unit placer for the console's create: the surface + 2, a heading, a free mind of the clan"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10077562"
+kind = "site"
+name = "the console's create stands its unit 2 over the highest surface"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1007765a"
+kind = "site"
+name = "the console's create: create flag 8, a free mind needed, unless the game is the auto-demo"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a2ef4"
+kind = "site"
+name = "save loader: makes the clan records"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a2ff4"
+kind = "site"
+name = "save loader: hands the saved world to World3D.dll's queue"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a347a"
+kind = "site"
+name = "save loader: the clans' AI states read last, SuperAI slot 20"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100be600"
+kind = "function"
+name = "_stricmp"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100c1a60"
+kind = "function"
+name = "a field's text through the C library's atol"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e5c0c"
+kind = "datum"
+name = "2.0, how far over the surface the console's create stands a unit"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100e5d70"
+kind = "datum"
+name = "0.0, the second angle the console's create turns its unit by"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10103bf0"
+kind = "datum"
+name = "table of the debug console's ten commands, names and help text"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10103ef4"
+kind = "datum"
+name = "units/auto/, the folder a console command's file is looked for in"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10103f00"
+kind = "datum"
+name = "the characters a console command's fields are cut at: comma, space and )"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10009be7"
+kind = "site"
+name = "world writer: skips a unit whose owner word is 0xfffe"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true

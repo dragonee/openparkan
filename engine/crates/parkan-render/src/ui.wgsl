@@ -39,7 +39,7 @@ fn vs_main(v: VertexIn) -> VertexOut {
     out.colour = v.colour;
     // Held to the cell's outer texel centres: the game starts a sprite's coordinates half a
     // texel in, so its samples stay on its own cell of the page and take nothing of the art
-    // beside it (docs/35-hud.md, "The stage sets, and how a page is sampled").
+    // beside it (docs/35-hud/, "The stage sets, and how a page is sampled").
     let lo = (v.cell.xy + vec2<f32>(0.5)) / screen.page;
     let hi = max((v.cell.zw - vec2<f32>(0.5)) / screen.page, lo);
     out.held = vec4<f32>(lo, hi);

@@ -1,5 +1,5 @@
 //! A clan brain's relations: the word, the attitude behind it, and the takt that re-reads one
-//! from the other. See `docs/25-sensors.md`, "Clan relations".
+//! from the other. See `docs/25-sensors/`, "Clan relations".
 //!
 //! Each clan's SuperAI keeps one 16-byte record per clan (`ai.dll`, the array at the object's
 //! `+0x43c`, 64 of them): the attitude, a pending decrease, a pending increase and the word.
@@ -160,7 +160,7 @@ impl Relations {
         moved
     }
 
-    /// STAND-IN: docs/25-sensors.md#clan-relations-the-files-words-straight-through--read-and-measured
+    /// STAND-IN: docs/25-sensors/evidence.md#clan-relations-the-files-words-straight-through
     /// -- the takt's jitter comes off `ai.dll`'s one `rand`, never seeded and stepped by every
     /// clan's takt (docs/34); here a 32-bit xorshift. 0..1.
     fn random(&mut self) -> f32 {

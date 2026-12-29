@@ -15,7 +15,7 @@ pub struct Picture {
     pub reflections: bool,
     /// `EMBM`: the reflection goes through the bump map, from a small texture of its own. Off,
     /// the mirrored world is drawn into the frame at the screen's size, under the liquid's own
-    /// texture (docs/03-terrain.md, "Water reflects").
+    /// texture (docs/03-terrain/, "Water reflects").
     pub embm: bool,
     /// `SUBTITLES`.
     pub subtitles: bool,
