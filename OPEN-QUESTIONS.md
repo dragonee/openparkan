@@ -43,9 +43,8 @@ The two Part 10 raised on 2026-12-24, the hero's breath and the ground a lamp le
 [24-motion](docs/24-motion.md#not-established), [13-control](docs/13-control.md#not-established),
 [14-controls](docs/14-controls.md), [28-chassis](docs/28-chassis.md#not-established)
 
-- [ ] What becomes of a unit hung on a building that is taken out of the world. *Raised 2026-12-28 from the flyer's line.* openparkan gives it back to the landscape, which is
-  a guess its code says in a comment (`Walker::hang`). A building is never deleted for dying ([27-ownership](docs/27-ownership.md)), so first whether it can happen at all in single play: a
-  construction refused or called off, a building taken down. `World3D.dll:DeleteGameObject` (`0x100087e0`) and the object's slot 1 are where to look.
+Nothing open since 2026-12-29, when what becomes of a unit on a building that is taken away closed: it is deleted with it, and the upgrade's dome has killed whoever was there. What is left of it, two builders
+sent to sites that overlap, is under [AI, scripts, packages and economy](#ai-scripts-packages-and-economy).
 
 Before it, the two of 2026-12-28 closed the same day: which speeds read off a recording carry its computer's clock, and whether a flyer goes down with the building it
 flies over. Before those, nothing was open since 2026-12-24, when the flyer beside the pod room's wall and the seam under Mission 04's
@@ -73,7 +72,14 @@ Before these, nothing was open since 2026-12-23, when what folds the Transformer
 [15-behaviour](docs/15-behaviour.md#what-is-not-read-here), [31-packages](docs/31-packages.md#not-established),
 [23-economy](docs/23-economy.md#not-established), [32-builder](docs/32-builder.md#not-established)
 
-Nothing open since 2026-12-28, when whether a turret follows its lost target or the place it was last in reach closed; before it, since 2026-12-23, when what function 3 answers a
+- [ ] Whether a second builder can be sent to a site that overlaps the one another builder is still on its way to. *Narrowed 2026-12-29 from what becomes of a unit on a building that is taken away.* As read it can:
+  the site's test asks only about buildings that stand, and the menu takes away only the Type the first builder was sent for. The later of the two is then refused, its ore is spent, and nothing is said
+  ([32-builder](docs/32-builder.md#one-building-at-a-time--read-and-measured)). The player remembers the game taking no builder's input until a construction is done, and is to try it in the original. The place to try is
+  *The third party* (`Single.02`): one builder, and the Mine, Warehouse, Factory and Res. Center open from the start. Build the Mine and the Factory, make a second builder there, then send one for the Warehouse and the other
+  at once for the Res. Center beside it, the two sites overlapping. **What to look for**: whether the second builder's menu still offers its row, whether the second site is green, and what the later builder does, its ore
+  before and after. If the row or the click is refused, the rule is one the read has missed, and the engine lacks it.
+
+Before it, nothing was open since 2026-12-28, when whether a turret follows its lost target or the place it was last in reach closed; before that, since 2026-12-23, when what function 3 answers a
 clan at its first takt closed
 ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#ai-scripts-packages-and-economy)).
 

@@ -5192,6 +5192,14 @@ clippy 1.98 with `-D warnings`.
   and the collision pass. Mission 04's helicopter, 121 m over its generator as its 20 s run out, is never put down on the hall way now, where it was on 98 draws of 150.
   *Coordinator re-read*: the spheres' two words, the difference, the square and the branch
   ([26-damage](docs/26-damage.md#hit-points--read-and-measured), "What hangs on a node").
+- [x] ~~What becomes of a unit hung on a building that is taken out of the world.~~ — closed 2026-12-29, raised 2026-12-28 from the flyer's line: **it is deleted with the building, and nobody is left there to be.**
+  An agent's destructor begins with its children and calls `DeleteGameObject` on each (`AniMesh.dll:0x100011b0` → `0x100174a0`), and a building's destructor with its agent (`Terrain.dll:0x10056da0`), so such a unit
+  goes at once and without dying. openparkan gives it back to the landscape. It can happen in single play, where the line doubted it: an upgrade deletes the old building at 50 s (`Behavior.dll:0x10033703`).
+  But the dome kills every unit in the construction sphere every 250 ms until then, but for an invulnerable one; the builder at work, which is one, waits 20 to 70 m outside; and **0 of the 697 units** the 29
+  missions place are, where the control, their 167 buildings, has one. The other calls that delete a building take one just made and refused. *The player says the same of the dome*, and that an overlap should not come up,
+  as the game takes no builder's input until a construction is done. For one builder the read agrees; for two it does not, and that remainder is in the queue under AI, scripts, packages and economy.
+  *Corrected with it*: a refused build is not told to the player, where [32-builder](docs/32-builder.md#building-a-building--read) had the game told; its callback is filed as 0 (`iron3d.dll:0x10075c0d`)
+  ([24-motion](docs/24-motion.md#finding-the-ground--read), step 7; [32-builder](docs/32-builder.md#upgrading-a-building--read)).
 
 ## Turrets, weapons and camera
 
