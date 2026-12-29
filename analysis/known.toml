@@ -30363,3 +30363,59 @@ kind = "site"
 name = "unit record bound: let go to the AI (0x10074ff0 with 0), whose Wizard's words reset the fight module"
 doc = "docs/29-weapons.md"
 read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100174a0"
+kind = "function"
+name = "CGameObject: DeleteGameObject on every child, last first, at once"
+doc = "docs/24-motion.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x100011b0"
+kind = "function"
+name = "agent destructor: its children first (0x100174a0), then its interfaces"
+doc = "docs/24-motion.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10056da0"
+kind = "function"
+name = "CBuilding destructor: slot 1 of its agent (+0x34) first"
+doc = "docs/24-motion.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10033703"
+kind = "site"
+name = "M_Task_Upgrade: DeleteGameObject on the old building, at once"
+doc = "docs/32-builder.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001da6c"
+kind = "site"
+name = "CreateObjectFromScheme: DeleteGameObject on a building whose sphere meets another's"
+doc = "docs/32-builder.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001db51"
+kind = "site"
+name = "CreateObjectFromScheme: DeleteGameObject on an object its behaviour rejects"
+doc = "docs/32-builder.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000c9b0"
+kind = "function"
+name = "MBehaviour slot 48: callback 3 (+0xa58), 'failed to build', which iron3d.dll files as 0"
+doc = "docs/32-builder.md"
+read = true

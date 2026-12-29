@@ -659,8 +659,8 @@ Every first building but the mine fits in the 2,000 a builder carries
 5. **Wait**, then **create the building** (`0x10029240`) through
    `CreateObjectFromScheme` (`0x1001d440`) with the scheme, the matrix and the
    builder's clan — refused if its bounding sphere hits another building —
-   and take the cost out of the builder's ore. On failure the game is told
-   "Builder … failed to build" (`0x1000c9d1`). A building made this way is
+   and take the cost out of the builder's ore. A refusal is message `0x103`, and
+   the player is not told of it (below). A building made this way is
    created in build mode, and `CreateObjectFromScheme` gives it **order 18 with
    parameter 0** at once (`0x1001e007`): the construction sphere below. The
    builder itself does nothing more.
@@ -685,9 +685,13 @@ Three things follow from the code as written:
   building after it but a mine is a trip to a mine or a storage first
   ([One building at a time](#one-building-at-a-time--read-and-measured)).
 - **It pays even when the building is refused** (*read*). `CreateBuilding`
-  (`0x10029240`) returns nothing to test. On a refusal it reports "failed to
-  build", and the takt (`0x10028e9a`) takes the cost and ends the task
-  regardless.
+  (`0x10029240`) returns nothing to test. On a refusal it sends message `0x103`,
+  and the takt (`0x10028e9a`) takes the cost and ends the task regardless.
+- **The player is not told of a refusal** (*read* 2026-12-29). The notice every unit's record
+  files (`iron3d.dll:0x1007e730`) answers message 2, minerals found, and `0x104`, too little ore,
+  and leaves without a word on any other (`0x1007e781`–`0x1007e79e`). The log's "GamePlay notified
+  that Builder … failed to build" (`Behavior.dll:0x1000c9b0`) stands behind a callback, number 3,
+  that the record files as 0 (`iron3d.dll:0x10075c0d`).
 - *Measured*: builders start with 200 or 2,000 ore, and 11 of the 12 schemes'
   first buildings cost more than 200. So a builder placed with 200 goes into
   debt on any building but a generator.
@@ -846,6 +850,16 @@ That is as a player of the original remembers this map.
 
 Two builders are held to nothing: with 200 each, they had two going up at once.
 
+**So two builders could be sent to sites that overlap** (*derived*, and not seen). The site's test
+asks about buildings that stand, and one a builder is still on its way to is none; the row test
+takes away only the Type that builder was sent for (`iron3d.dll:0x10033ea0`, re-read 2026-12-29:
+head order 7, its parameter the row's Type). So a second builder's site for another Type should be
+green over the first's until the first has arrived; the later of the two would then be refused,
+pay, and end with no order. A player of the original remembers builders taking no input until a
+construction is done. For one builder the read comes to that: an upgrade refuses every order, and
+an order given as the last site clears waits. Whether it holds for a second builder is open
+([below](#not-established)).
+
 **For an engine.**
 1. On a build order for anything but a mine, a builder holding under 100 first goes
    to its clan's nearest mine or storage with more than 150, and loads there at 100 a
@@ -917,6 +931,22 @@ by `Behavior.dll`'s own tasks and systems:
 it. None of these is on an upgrade's path but `M_Task_Upgrade`. If the
 building changes hands on the way, or reads `0x20c` = 1 before the builder
 arrives, the builder drops its invulnerability and stops.
+
+**A unit on the old building would be deleted with it, and none is left there** (*read*
+2026-12-29, and *measured*). The swap is a `DeleteGameObject` at once (`Behavior.dll:0x10033703`),
+and what hangs on a building goes with it ([24-motion.md](24-motion.md#finding-the-ground--read),
+step 7). But the dome's code 8 kills every unit in the construction sphere every 250 ms until then
+([The construction sphere](#the-construction-sphere--read-and-measured)) and passes over an
+invulnerable one alone. The builder at work is one, and waits 20 to 70 m outside that sphere; and
+**0 of the 697 units** the 29 missions place are, where the control, their buildings, has one in 167.
+openparkan gives such a unit back to the landscape, which is not as read and which nothing reaches.
+
+No other call read takes a standing building away in play. `Behavior.dll`'s other two delete what
+`CreateObjectFromScheme` has only just made, a building whose sphere meets another's (`0x1001da6c`)
+and an object its behaviour rejects (`0x1001db51`). `iron3d.dll`'s are the placement's model, the
+panels' previews and a mission's end, and `Control.dll`'s the timer of a dead unit, which no building
+has. *Not followed*: `World3D.dll`'s own three (`0x10005716`, `0x10005c01`, `0x10005cc9`), and the
+landscape's on the broadcast (5, 3) (`Terrain.dll:0x1001f127`).
 
 **The old building's dome holds whole until the upgrade removes it** — *read*, and
 *seen*. `B_Sphere_Main`'s header carries flags `0x14`, without 2, so its instance is
@@ -1407,6 +1437,9 @@ laser (`e_gun_lc_03`, `e_gun_mc_20`).
 
 ## Not established
 
+- Whether a second builder can be sent to a site that overlaps the one another builder is still on
+  its way to. As read it can, and the later of the two is refused
+  ([One building at a time](#one-building-at-a-time--read-and-measured)); it has not been seen.
 - ~~Whether anything charges for an upgrade outside `M_Task_Upgrade`.~~ Nothing
   does.
 - ~~What the ore setter does when a building's cost exceeds what the builder

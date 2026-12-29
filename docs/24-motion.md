@@ -1998,6 +1998,17 @@ and that group picks the step by surface
      ancestor that answers `0x203` (`0x1001f585`, `0x1001fe40`); with 7 it only
      leaves. That the reparenting sends message 21 is a *guess*. The code that
      sends it was not found.
+   - **It is deleted with what it hangs on** (*read* 2026-12-29). `DeleteGameObject`
+     (`World3D.dll:0x100087e0`) has the object's parent let it go and calls its slot 1. A
+     building's (`Terrain.dll:0x10057490` → `0x10056da0`) calls slot 1 of the agent it was made
+     with (`+0x34`, set at `0x10056064`), whose destructor (`AniMesh.dll:0x100011b0`) begins with
+     its children: `0x100174a0` walks the list `AttachChild` fills (`+0x10`, its count at `+0x14`)
+     from the last and calls `DeleteGameObject` on each, at once and whatever it is. So a unit on
+     a deleted building goes without dying: no kill, no explosion. Dying is another matter, as a
+     destroyed building stays in the world
+     ([26-damage.md](26-damage.md#hit-points--read-and-measured)). When a building is deleted, and
+     who can still be on it, is in
+     [32-builder.md](32-builder.md#upgrading-a-building--read).
 
 ### Holding the body on the ground — *read*, and *measured*
 
