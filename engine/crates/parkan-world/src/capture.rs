@@ -312,10 +312,11 @@ impl Play {
         if robot.flyer && robot.trail.on.is_none() {
             return None;
         }
+        let corners = !robot.trail.onward;
         let over = self.search_over(t)?;
         let Play { graph, walk_seed, .. } = self;
-        let found =
-            graph.as_ref()?.route(from, goal, &over.ways, over.on, over.size, &mut || xorshift(walk_seed));
+        let random = &mut || xorshift(walk_seed);
+        let found = graph.as_ref()?.route_by(from, goal, &over.ways, over.on, over.size, corners, random);
         Some(found.map(|places| over.named(places)))
     }
 
@@ -330,13 +331,13 @@ impl Play {
         from: Vec3,
         goal: Vec3,
     ) -> Option<Result<Vec<Place>, Refusal>> {
+        let corners = !self.robots.of(t).is_some_and(|r| r.trail.onward);
         let over = self.search_over(t)?;
         let Some((way, vertex)) = over.vertex_near(b, goal) else { return Some(Err(Refusal::Goal)) };
         let Play { graph, walk_seed, .. } = self;
-        let found =
-            graph
-                .as_ref()?
-                .route_into(from, way, vertex, &over.ways, over.on, over.size, &mut || xorshift(walk_seed));
+        let random = &mut || xorshift(walk_seed);
+        let (ways, on, size) = (&over.ways, over.on, over.size);
+        let found = graph.as_ref()?.route_into_by(from, way, vertex, ways, on, size, corners, random);
         Some(found.map(|places| over.named(places)))
     }
 

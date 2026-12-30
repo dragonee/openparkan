@@ -156,6 +156,12 @@ really stands. On a building the limit is the unit's own radius, but at least
 2.5 m. A unit that is shoved, held up or simply late therefore keeps getting a
 fresh route.
 
+**A fresh route can turn a unit back.** It may start at a corner behind the unit,
+and coming out of the turn there the unit is late again, plans again from the same
+place, and can drive to and fro for minutes. By the rules read the game should do this
+too. openparkan does not: the second time a unit plans from about the same place, it
+goes straight on round what stands in its way.
+
 **A second miss with no new plan in between is a reset.** This is rare. The machine
 is stopped and everything it had planned is thrown away. If it is in a building
 other than a bridge, it is moved at once to the nearest point of the passages

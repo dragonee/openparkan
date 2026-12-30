@@ -700,9 +700,26 @@ vertex the reset writes the place held before the points just dropped over the l
 (kept at `0x1003c65c`, written back at `0x1003c9a3`–`0x1003c9ec`), so a unit on the ground, on a bridge
 or on a node with no vertex plans again from where it last was, not from a point it never came to.
 
+**A walk so planned can turn a unit back over and over** (*measured* on openparkan's engine, 2026-12-30;
+*derived* for the game). A leg's time has no term for the turn at its start
+([A leg's points](#a-legs-points-and-their-times)), so out of a U-turn at its top speed a wheeled
+unit comes some 20 m late to the next point over 120 m, and plans again. Where the new way starts
+with [the walk round a sub-areal's corners](routes.md#the-walk-round-a-sub-areal), whose sum can
+favour the far corner behind the unit, it turns back again, and again from the same place. *The
+Third Party*'s builder, loaded at a mine turned 60° and bound for a site past it, went to and fro
+between (1196, 400) and (1290, 438) and was not there after 200 s on 15 of 16 draws of the
+search's random factor, and on 4 of 32 at a mine turned 45° or 52°; only a lucky draw lets it out.
+A player's recording of openparkan has it so east of the mine for over a minute, between y 426 and
+556 at x 1377 to 1405, and one at a mine turned 195° went between y 402 and 552 at x 1385 to 1405. Both parts are as
+read, so the game should do it too, and no recording is known to show it.
+
 **The engine** does both as read, with the bar of a unit on a building its node sphere's
 radius, and the place taken back. An animal plans again too
-([What lets a medusa climb](#what-lets-a-medusa-climb)).
+([What lets a medusa climb](#what-lets-a-medusa-climb)). It departs in one thing: a walk planned
+again within 40 m of a place it was planned again at before leaves out the walks round corners, each
+leg going round what stands in its way by the local path alone. On the same 48 draws no builder
+then went to and fro
+(`single_02s_builder_leaves_a_turned_mine_for_its_next_site_and_does_not_go_to_and_fro_before_it`).
 
 ## Through a building
 

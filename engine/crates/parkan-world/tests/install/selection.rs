@@ -573,3 +573,40 @@ fn mission_03s_command_view_marks_the_factory_selected_or_pointed_at_and_no_buil
     unseen[plant] = false;
     assert!(marked(&play, Some(plant), &unseen).is_empty());
 }
+
+/// A builder that has loaded at a mine turned a sixth round, bound for a site past it, goes there.
+///
+/// The way out leads round the mine's far side. The game walks round the corners of the ground's
+/// piece first (`Behavior.dll:0x10041a00`), from the nearest the way that is the shorter by its
+/// own sum, which there is back west, to the piece's far corner; out of the turn at it the builder
+/// comes more than 10 m late to its next point and plans again, from the same place (docs/24,
+/// "Dropping the points a unit has passed"). So it went to and fro before the mine for minutes, as a
+/// player saw it do, on 15 of 16 draws of the walks' random over four sites. A walk planned again
+/// near where it was before goes round no corners.
+#[test]
+#[ignore = "needs the game install"]
+fn single_02s_builder_leaves_a_turned_mine_for_its_next_site_and_does_not_go_to_and_fro_before_it() {
+    // Two draws of the walks' random on which it was still going to and fro after 200 s.
+    for seed in [2, 3] {
+        let (mut play, builder, lode) = single_02_with_its_lode_found();
+        play.select_unit_alone(builder);
+        let act = play.hq_command(ROW_MINE).unwrap();
+        play.open_pick(act);
+        let down = Aim::Ray { eye: lode.with_z(500.0), direction: -glam::Vec3::Z };
+        play.update_ghost(down);
+        play.commander.ghost.as_mut().expect("a ghost").yaw = std::f32::consts::FRAC_PI_3;
+        play.update_ghost(down);
+        assert!(play.commit_placement(), "the mine, turned");
+        let mine = made_within(&mut play, 0x8000_0004, 120.0).expect("the mine is put up");
+        play_for(&mut play, 60.0, |_| {});
+        assert!(!play.building_itself(mine));
+        let held = play.economy.held(builder);
+        play.economy.take_ore(builder, held);
+        play.economy.add_ore(mine, 1000.0);
+        play.walk_seed = seed;
+        assert!(build_by_row(&mut play, builder, ROW_WAREHOUSE, glam::Vec3::new(1479.0, 881.0, 0.0)));
+        let store = made_within(&mut play, 0x8000_0008, 200.0);
+        let at = play.battle.combat.targets[builder].position;
+        assert!(store.is_some(), "seed {seed}: no warehouse in 200 s, and the builder is at {at}");
+    }
+}

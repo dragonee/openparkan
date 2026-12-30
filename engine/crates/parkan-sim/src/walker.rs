@@ -5,7 +5,7 @@
 
 use std::collections::VecDeque;
 
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 use serde::{Deserialize, Serialize};
 
 use crate::wizard::{GROUND_POINT, MIN_WALK_SPEED, Point, STOP_AFTER_MS, Wizard};
@@ -40,6 +40,12 @@ pub const ON_VERTEX: f32 = 1.0;
 /// A flyer waiting at a door drops back over the vertex it counts itself at, 2 under it, when it
 /// is more than 1.5 from the point 1 under it (`0x10040086`-`0x10040174`).
 pub const DOOR_HOVER: (f32, f32, f32) = (1.0, 1.5, 2.0);
+/// A walk planned again this near a place it was planned again at before goes round no corners.
+///
+/// DEPARTURE: docs/24-motion/evidence/driving.md#dropping-the-points-a-unit-has-passed -- the game
+/// plans it as it did the first time, and by the read a unit whose plan turns it back shuttles
+/// between two corners until a lucky draw lets it out.
+pub const AGAIN_NEAR: f32 = 40.0;
 /// The walker's two takt timers (behaviour `+0x938` and `+0x948`, both 7 and 7): the next is due
 /// 7 × 64 ms on and a random byte × 7 × 64 ÷ 256 more.
 pub const TAKT_MS: (f64, f64) = (448.0, 448.0);
@@ -184,6 +190,14 @@ pub struct Trail {
     /// [`Place::local`] ones it will queue before itself.
     #[serde(default)]
     queued: usize,
+    /// Where this walk was planned again for a point passed too far off, since its task gave it.
+    /// Not saved: a walk taken up from a save may go round once more.
+    #[serde(skip)]
+    again: Vec<Vec2>,
+    /// Whether it was last planned again within [`AGAIN_NEAR`] of one of them: that plan leaves out
+    /// the walks round a piece's corners ([`crate::path::Graph::route_by`]).
+    #[serde(skip)]
+    pub onward: bool,
 }
 
 /// The points the Wizard has passed since the walker last looked: where the last of them stood,
@@ -255,6 +269,19 @@ impl Trail {
         self.emptied = true;
         self.off = 0;
         self.due[0] = 0.0;
+    }
+
+    /// A new walk is given: what is remembered of the last one's plans goes.
+    pub fn anew(&mut self) {
+        self.again.clear();
+        self.onward = false;
+    }
+
+    /// The walk in hand is about to be planned again from `at`, a point passed too far off.
+    pub fn plan_again(&mut self, at: Vec3) {
+        let at = at.truncate();
+        self.onward = self.again.iter().any(|p| p.distance(at) <= AGAIN_NEAR);
+        self.again.push(at);
     }
 
     /// The queues emptied (`0x1003c540`, and a goal refused): the machine is stopped.
@@ -590,6 +617,25 @@ impl Trail {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A walk planned again where it was before is one that turns its unit back; one planned again
+    /// further on, or a new walk, is planned as the first was.
+    #[test]
+    fn a_walk_planned_again_near_where_it_was_before_goes_round_no_corners() {
+        let mut trail = Trail::default();
+        let mut onward = |x: f32| {
+            trail.plan_again(Vec3::new(x, 0.0, 5.0));
+            trail.onward
+        };
+        assert!(!onward(0.0), "the first time");
+        assert!(!onward(100.0), "further on");
+        assert!(onward(100.0 + AGAIN_NEAR), "near the second");
+        assert!(onward(-30.0), "near the first");
+        assert!(!onward(300.0), "well past them");
+        trail.anew();
+        trail.plan_again(Vec3::ZERO);
+        assert!(!trail.onward, "a new walk");
+    }
 
     /// A world whose points stand 15 up, with one door, on the link from vertex 1 to vertex 2 of
     /// building 7.

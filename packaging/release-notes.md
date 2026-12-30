@@ -16,7 +16,7 @@ On a Mac or Linux, where the stores do not install it as it is for Windows: copy
 **Your saved games from alpha.1 and alpha.2 do not load in this version.** The missions you have won, your settings, your keys and your warbot designs are kept.
 
 - **Enemies fight more as they do in the original.** Gun towers hold their fire until you are in their range. A unit that is hit calls others of its clan to help. Warbots, animals and flyers turn, aim and choose their targets by the original's rules.
-- **Builders** finish an upgrade once they have begun it, fetch the ore for each building, and find minerals. A builder needs its beam: shoot the beam off and it cannot build.
+- **Builders** finish an upgrade once they have begun it, fetch the ore for each building, and find minerals. They no longer drive to and fro in front of a mine for minutes. A builder needs its beam: shoot the beam off and it cannot build.
 - **A damaged building works more slowly.** Shoot at a factory and it takes longer to make each warbot.
 - **In command mode** the building you select, or point at, is marked as units are. You are told when no unit is free to take an order.
 - **The ground meets a building in a clean line.** The edge was jagged.

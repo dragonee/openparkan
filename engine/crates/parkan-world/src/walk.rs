@@ -183,6 +183,7 @@ impl Play {
             self.put_on_way(r, b, part, node);
         }
         if let Some(walk) = self.robots[r].1.walk {
+            self.robots[r].1.trail.plan_again(at);
             self.set_target(r, walk);
         }
     }
@@ -210,6 +211,7 @@ impl Play {
                 }
             }
             _ => {
+                robot.trail.anew();
                 robot.walk = Some(walk);
                 self.set_target(r, walk);
                 set = true;
@@ -217,7 +219,11 @@ impl Play {
         }
         if !set && due.is_some() && self.robots[r].1.trail.off > 0 && !self.robots[r].1.walking_out {
             match self.robots[r].1.walk {
-                Some(walk) => self.set_target(r, walk),
+                Some(walk) => {
+                    let robot = &mut self.robots[r].1;
+                    robot.trail.plan_again(robot.walker.body.position);
+                    self.set_target(r, walk);
+                }
                 None => self.robots[r].1.trail.off = 0,
             }
         }

@@ -1310,6 +1310,23 @@ impl Graph {
         size: u8,
         random: &mut dyn FnMut() -> f32,
     ) -> Result<Vec<Place>, Refusal> {
+        self.route_by(from, goal, ways, on, size, true, random)
+    }
+
+    /// [`Graph::route`], with `corners` whether the walks round a piece's corners are in it
+    /// ([`Graph::round_whole`], [`Graph::round_piece`]). Without them each leg has its local path
+    /// alone, which goes round what stands in its way by the shorter side.
+    #[allow(clippy::too_many_arguments)]
+    pub fn route_by(
+        &self,
+        from: Vec3,
+        goal: Vec3,
+        ways: &[Way],
+        on: Option<OnWay>,
+        size: u8,
+        corners: bool,
+        random: &mut dyn FnMut() -> f32,
+    ) -> Result<Vec<Place>, Refusal> {
         let areal = match self.areal_at(goal.x, goal.y) {
             Some(a) if self.walkable(a) => a,
             _ => return Err(Refusal::Goal),
@@ -1325,7 +1342,7 @@ impl Graph {
         // The goal carries the areal the areal map finds under it, as `MWalker::SetTarget` files
         // it (`Behavior.dll:0x1003bd8a`-`0x1003bdd7`), which the local path's 3 m test asks.
         let goal = Place { areal: Some(areal), ..Place::at(goal) };
-        Ok(self.walk(&nodes, from, goal, ways, random))
+        Ok(self.walk(&nodes, from, goal, ways, corners, random))
     }
 
     /// What the search's way from `from` to vertex `vertex` of way `way` costs, as a refit's
@@ -1365,11 +1382,27 @@ impl Graph {
         size: u8,
         random: &mut dyn FnMut() -> f32,
     ) -> Result<Vec<Place>, Refusal> {
+        self.route_into_by(from, way, vertex, ways, on, size, true, random)
+    }
+
+    /// [`Graph::route_into`], with `corners` as [`Graph::route_by`] has it.
+    #[allow(clippy::too_many_arguments)]
+    pub fn route_into_by(
+        &self,
+        from: Vec3,
+        way: usize,
+        vertex: usize,
+        ways: &[Way],
+        on: Option<OnWay>,
+        size: u8,
+        corners: bool,
+        random: &mut dyn FnMut() -> f32,
+    ) -> Result<Vec<Place>, Refusal> {
         let goal = *ways.get(way).and_then(|w| w.points.get(vertex)).ok_or(Refusal::Goal)?;
         let start = self.start_node(from, ways, on)?;
         let (nodes, _) =
             self.search(start, Node::Vertex(way, vertex), ways, size, random).ok_or(Refusal::NoWay)?;
-        Ok(self.walk(&nodes, from, Place::vertex(goal, (way, vertex)), ways, random))
+        Ok(self.walk(&nodes, from, Place::vertex(goal, (way, vertex)), ways, corners, random))
     }
 
     /// Where a walker idle in a hole goes ("Leave Obstacle", `Behavior.dll:0x1003e81d`), and so
@@ -1790,6 +1823,7 @@ impl Graph {
         b: usize,
         at: Vec3,
         goal: Vec3,
+        corners: bool,
         random: &mut dyn FnMut() -> f32,
     ) -> Option<Vec<Place>> {
         let (areal_a, areal_b) = (self.pieces[a].areal, self.pieces[b].areal);
@@ -1810,8 +1844,10 @@ impl Graph {
                 };
                 d(i).total_cmp(&d(j))
             });
-            for corner in self.round_piece(a, from, w.truncate(), edge, random) {
-                out.push(carrying(areal_a, self.on_ground(corner, at.z)));
+            if corners {
+                for corner in self.round_piece(a, from, w.truncate(), edge, random) {
+                    out.push(carrying(areal_a, self.on_ground(corner, at.z)));
+                }
             }
             (w, left(unit(q - p)), self.outline_of(a), CROSS_ON_PIECE, self.outline_of(b))
         } else {
@@ -1823,7 +1859,7 @@ impl Graph {
             let leaves = (0..n)
                 .filter(|&i| i != e)
                 .any(|i| crossing(from, w.truncate(), polygon[i], polygon[(i + 1) % n]).is_some());
-            if leaves && self.meets_ring(from, w.truncate()) {
+            if corners && leaves && self.meets_ring(from, w.truncate()) {
                 for corner in self.round_whole(&polygon, from, e) {
                     out.push(carrying(areal_a, self.on_ground(corner, at.z)));
                 }
@@ -1848,6 +1884,8 @@ impl Graph {
     /// approach, and to a goal on a piece of a broken areal, goes round the piece's corners where
     /// it meets a building's contour ([`Graph::round_piece`], `0x10038511`, `0x10038d15`).
     ///
+    /// With `corners` false it goes round none ([`Graph::route_by`]).
+    ///
     /// Before each place on the ground the walk takes its local path there from the place before
     /// ([`Graph::local_points`]), a flyer's as a walker's: the generator takes no contour only
     /// with walker `+0x28` set (`0x10039156`), and a walk the search gives has it clear
@@ -1858,6 +1896,7 @@ impl Graph {
         from: Vec3,
         goal: Place,
         ways: &[Way],
+        corners: bool,
         random: &mut dyn FnMut() -> f32,
     ) -> Vec<Place> {
         let leg = |out: &mut Vec<Place>, at: &mut Vec3, to: Place| {
@@ -1876,7 +1915,7 @@ impl Graph {
         for pair in nodes.windows(2) {
             match (pair[0], pair[1]) {
                 (Node::Piece(a), Node::Piece(b)) => {
-                    let Some(places) = self.cross(a, b, at, goal.position, random) else { continue };
+                    let Some(places) = self.cross(a, b, at, goal.position, corners, random) else { continue };
                     for place in places {
                         leg(&mut out, &mut at, place);
                     }
@@ -1886,9 +1925,11 @@ impl Graph {
                     let exit = ways[w].points[v];
                     let approach = ways[w].approach(v).unwrap_or(exit);
                     let areal = across.map(|p| self.pieces[p].areal);
-                    for corner in self.round_piece(p, at.truncate(), approach.truncate(), None, random) {
-                        let place = Place { areal, ..Place::at(self.on_ground(corner, at.z)) };
-                        leg(&mut out, &mut at, place);
+                    if corners {
+                        for corner in self.round_piece(p, at.truncate(), approach.truncate(), None, random) {
+                            let place = Place { areal, ..Place::at(self.on_ground(corner, at.z)) };
+                            leg(&mut out, &mut at, place);
+                        }
                     }
                     leg(&mut out, &mut at, Place { rest: true, areal, ..Place::at(approach) });
                     out.push(Place { rest: true, ..Place::vertex(exit, (w, v)) });
@@ -1907,7 +1948,7 @@ impl Graph {
                 }
             }
         }
-        if let (Some(&Node::Piece(g)), None) = (nodes.last(), goal.on) {
+        if let (Some(&Node::Piece(g)), None, true) = (nodes.last(), goal.on, corners) {
             let areal = Some(self.pieces[g].areal);
             for corner in self.round_piece(g, at.truncate(), goal.position.truncate(), None, random) {
                 let place = Place { areal, ..Place::at(self.on_ground(corner, at.z)) };
