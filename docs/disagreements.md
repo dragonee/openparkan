@@ -7,21 +7,6 @@ for people says the likelier one, or leaves the figure out.
 **When you settle one**, correct the evidence, put the old reading in the subject's `history.md`, and
 take the line out of here.
 
-## Where the engine may be wrong
-
-These three were checked against the game's code, and the engine has not been changed.
-
-- **An unarmed unit told to attack.** The game skips the test for having a weapon when the attack
-  comes from an order (`Behavior.dll:0x10026fe3`, `0x1003441a`). The engine ends any attack of an
-  unarmed unit (`Task::Attack` in `engine/crates/parkan-sim/src/behaviour.rs`).
-- **The command camera's zoom.** The game takes 0.1 off the field of view while it is above 0.2, with
-  nothing to stop it going past, so it ends at 0.14 rad, about 8° (`iron3d.dll:0x10037b84`). The engine
-  stops at 0.2, about 11° (`engine/crates/parkan-world/src/command.rs`).
-- **The charge of the animals' guns.** The evidence and [stand-in M9](../engine/STAND-INS.md) say it
-  stays at 0 for ever. The gun's constructor writes 1 (`Control.dll:0x100218ee`), and the places cited
-  for the 0 are in another object's constructor. The engine shows the bar full, which would then be
-  right, and not a stand-in.
-
 ## [03-terrain](03-terrain/)
 
 - **Water.** `Terrain.dll:0x1002b8a0`: the evidence says the microtexture's item copies the liquid

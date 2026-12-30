@@ -51,9 +51,8 @@ pub fn lamp(selected: bool, report: i32) -> usize {
 /// A gun's charge as the bar shows it, a whole percentage: its capacitor ÷ capacity, 0
 /// outside 0..1.
 ///
-/// STAND-IN: docs/29-weapons/evidence/guns.md#a-gun-is-a-capacitor-a-magazine-and-a-clock -- a
-/// gun with no capacity has no level, ever, and keeps its 0 (`Control.dll:0x1002a03d`); here it
-/// shows full. Only the five animals' guns have none.
+/// A gun with no capacity keeps the level it is made with, 1, so its bar stays full
+/// (`Control.dll:0x100218ee`): the five animals' guns alone.
 pub fn charge_percent(gun: &Gun) -> i32 {
     let level = if gun.capacitor > 0.0 { gun.charge / gun.capacitor } else { 1.0 };
     if (0.0..=1.0).contains(&level) { (level * 100.0).round() as i32 } else { 0 }

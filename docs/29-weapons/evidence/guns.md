@@ -97,13 +97,14 @@ to `charge ÷ value 1`. There is no other writer of `+0x120` than the parse
   (`e_tur_bb_11`). So no gun is ever stopped by charge on a single shot; what
   costs is sustained fire, 0.04 to 31.22 units a second at full rate against a
   bot battery's 5 to 34.5.
-- **A gun with no capacity has no level, ever.** All three writers of `+0x4c`
+- **A gun with no capacity keeps the level it is made with, 1.** All three writers of `+0x4c`
   stand behind a `value 1 > 0` gate — the tick (`0x10029ae2`), the load setter
   (`0x10029b25`) and **the shot** (`0x1002a03d`) — so on the five animals'
   guns, the only ones with value 1 at 0 (`a_l_01`…`a_l_05`, *measured*), the
-  level keeps the 0 the base component's constructor leaves
-  (`0x1001f29c`, `0x1001f2cf`). A shot does not set it: it skips the whole
-  capacitor block.
+  level stays the 1 the base component's constructor leaves (`0x100218ee`,
+  called first by the gun's own, `0x100294c3`), and the bar of a boarded
+  animal's gun is full. A shot does not set it: it skips the whole capacitor
+  block.
 
 ## Energy or clips
 

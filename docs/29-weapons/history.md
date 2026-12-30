@@ -763,3 +763,10 @@
 - **Was:** openparkan traced the live target, and differed from the read on five events: a dead target was traced as a wreck until it was deleted, and one whose held part was destroyed for as long as no pass picked another; a turret with nothing to trace kept its last angle to the hull; one let go by the player, or shut down, was not reset; the hero aboard a bot was traced where he had boarded; its units' first target was handed over as to a turret never reset. Its fire control picked a target at every takt.
 
   **Now:** 2026-12-28: it does as read on all five, and keeps the pick's timer ([When a turret lets its target go](evidence/rounds.md#when-a-turret-lets-its-target-go)).
+
+- **Was:** a gun with no capacity, an animal's, has a charge level of 0 for ever, the level its constructor leaves
+  (`Control.dll:0x1001f29c`, `0x1001f2cf`), and openparkan's full bar was a stand-in for an empty one.
+
+  **Now:** 2026-12-30: those two addresses are in a collision object's constructor. A component's own writes 1
+  (`0x100218ee`), and nothing changes it on such a gun, so the bar is full in the game too
+  ([A gun is a capacitor, a magazine and a clock](evidence/guns.md#a-gun-is-a-capacitor-a-magazine-and-a-clock)).

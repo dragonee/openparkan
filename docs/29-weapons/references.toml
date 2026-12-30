@@ -1347,22 +1347,6 @@ read = true
 
 [[entry]]
 module = "Control.dll"
-at = "0x1001f29c"
-kind = "site"
-name = "collision object constructor: the register its zeroed fields are written from is cleared"
-doc = "docs/29-weapons/evidence/guns.md"
-read = true
-
-[[entry]]
-module = "Control.dll"
-at = "0x1001f2cf"
-kind = "site"
-name = "collision object constructor: +0x4c zeroed"
-doc = "docs/29-weapons/evidence/guns.md"
-read = true
-
-[[entry]]
-module = "Control.dll"
 at = "0x10020a28"
 kind = "site"
 name = "item step: state low bits 1 move progress up, 2 down; bits 0xc: 4 wrap, 8 ping-pong, 0 clear the state at the end"
@@ -1726,6 +1710,14 @@ module = "Control.dll"
 at = "0x100294c0"
 kind = "function"
 name = "class-2/30 gun constructor: 0x184 bytes, vtable 0x1003cbd8, +0x180 level ratio 1"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100294c3"
+kind = "site"
+name = "gun constructor: calls the base component's constructor first, which leaves the level at 1"
 doc = "docs/29-weapons/evidence/guns.md"
 read = true
 
