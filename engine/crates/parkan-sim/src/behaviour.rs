@@ -2168,7 +2168,9 @@ impl Behaviour {
                 Some(Takt { walk, target: self.fire_target(senses), fire_freely: false })
             }
             Task::Attack { target, fighting, next_ms, limit, ordered } => {
-                if !senses.has_weapon {
+                // The start's test for a weapon passes over a task an order made (`0x10026fe3`,
+                // its `+0x54`, which the factory sets at `0x1003441a`).
+                if !ordered && !senses.has_weapon {
                     return None;
                 }
                 let id = match target {
@@ -2981,6 +2983,36 @@ mod tests {
         assert_eq!(t.target, Some(7), "its start asked for the unit itself, and the fire control has picked");
         let t = a.takt(&senses(&[enemy], 3000.0, Vec3::ZERO, false));
         assert_eq!(t.target, None, "a unit 600 m off is neared, and nothing hostile is within 500");
+    }
+
+    /// An attack's start tests for a weapon unless an order made the task (`0x10026fe3`), and nothing
+    /// after the start does: an unarmed unit sent at an enemy goes and circles it as an armed one
+    /// would, a script's or the player's order alike, and is done once it is gone. Of itself it takes
+    /// up no attack.
+    #[test]
+    fn an_unarmed_unit_attacks_when_ordered_and_never_of_itself() {
+        let enemy = Seen { hostile: true, ..unit(7, 400.0, 0.0) };
+        fn unarmed(seen: &[Seen], now: f64, x: f32) -> Senses<'_> {
+            Senses { has_weapon: false, ..senses(seen, now, Vec3::new(x, 0.0, 0.0), true) }
+        }
+        let seen = [enemy];
+        let mut b = Behaviour::new(3);
+        for k in 0..100 {
+            b.takt(&unarmed(&seen, f64::from(k) * 100.0, 0.0));
+            assert!(!matches!(b.task(), Task::Attack { .. }), "of itself");
+        }
+        b.order(&Order { code: orders::ATTACK, parameter: 0, target: Target::LogicId(7) });
+        let near = |walk: Walk| match walk {
+            Walk::To(p, _) => (50.0..150.0).contains(&p.distance(enemy.position)),
+            _ => false,
+        };
+        let t = b.takt(&unarmed(&seen, 10_000.0, 0.0));
+        assert!(near(t.walk), "it sets out for its target: {:?}", t.walk);
+        let t = b.takt(&unarmed(&seen, 40_000.0, 330.0));
+        assert!(near(t.walk), "and goes round it: {:?}", t.walk);
+        assert!(matches!(b.task(), Task::Attack { target: Some(7), fighting: true, .. }), "{:?}", b.task());
+        b.takt(&unarmed(&[], 41_000.0, 330.0));
+        assert!(!matches!(b.task(), Task::Attack { .. }), "done with its target");
     }
 
     /// The fire control picks a target only as a timer of its own runs out, 1.98 to 2.94 s after the
