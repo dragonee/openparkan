@@ -11,23 +11,25 @@ openparkan plays **Parkan: Iron Strategy** from your own copy of the game. It ha
 
 On a Mac or Linux, where the stores do not install it as it is for Windows: copy the folder over from a Windows computer, or in Steam on Linux turn on Proton for the game and install it.
 
-## What is new since alpha.1
+## What is new since alpha.2
 
-**Your saved games from alpha.1 do not load in this version.** The missions you have won, your settings, your keys and your warbot designs are kept.
+**Your saved games from alpha.1 and alpha.2 do not load in this version.** The missions you have won, your settings, your keys and your warbot designs are kept.
 
-- **Robots cast shadows.**
-- **In the two single missions** the enemies now build towers and gather to defend their base.
-- **A game saved while you are in a warbot** loads with you in it.
-- **Light and effects are closer to the original:** the glow of an explosion on the ground, the flash of a shield that is hit, reflections in the water, the sky, and the light inside buildings. Parts shot off a robot fly away from the hit and fall to the ground.
-- **Warbots find their way better** around buildings, through doors and onto docks, and the animals walk and fly more as they do in the original.
-- **The practice targets in the first mission** stand on the ground. They hung in the air or were sunk into it.
-- **You hear your hero breathe** on foot, quietly, as in the original. It is not a fault.
+- **Enemies fight more as they do in the original.** Gun towers hold their fire until you are in their range. A unit that is hit calls others of its clan to help. Warbots, animals and flyers turn, aim and choose their targets by the original's rules.
+- **Builders** finish an upgrade once they have begun it, fetch the ore for each building, and find minerals. A builder needs its beam: shoot the beam off and it cannot build.
+- **A damaged building works more slowly.** Shoot at a factory and it takes longer to make each warbot.
+- **In command mode** the building you select, or point at, is marked as units are. You are told when no unit is free to take an order.
+- **The ground meets a building in a clean line.** The edge was jagged.
+- **Trees and stones stand along the slope** they are on.
+- **Shut doors look shut from far away.** They were black holes.
+- **The mission's music plays from the start,** under the briefing.
+- **Credits** opens from the main menu.
 
-There are also many smaller corrections to weapons, menus and panels.
+There are also many smaller corrections to lights, effects, weapons, panels and briefings.
 
 ## What you can play
 
-This is an early version. The first two campaigns, *Tara. The Home Base* (the training) and *Tricky Tellus*, are playable. Everything else is still in testing: it starts, but you may not be able to win it.
+This is an early version. The first two campaigns, *Tara. The Home Base* (the training) and *Tricky Tellus*, are playable. Everything else is still in testing: it starts, but you may not be able to win it. Nobody has yet played the last six missions, from *Interception* on, from start to end; our automatic tests win them, but we do not know how hard they are.
 
 **[All the keys are here.](https://github.com/dragonee/openparkan/blob/main/CONTROLS.md)** It starts in a window the first time: Alt+Enter makes it fullscreen, and openparkan remembers that.
 
@@ -35,7 +37,7 @@ This is an early version. The first two campaigns, *Tara. The Home Base* (the tr
 
 - **A saved game is for the version that saved it.** A later openparkan may not load it, and none loads the original game's. The training campaign has no saves, as in the original game. The missions you have won are remembered.
 - **There is no multiplayer.**
-- **Some things do not look as they do in the original:** the light and the colour of some buildings, plants, birds and lava, and the jagged edge of the ground around buildings.
+- **Some things are still a little different from the original,** in how they look and in how the enemy behaves. If something looks wrong to you, tell us.
 - **Only the English Steam version of the game has been tested.** The GOG version has not been tried.
 
 ## If you cannot win a mission

@@ -2,7 +2,8 @@
 
 ## Terrain
 
-- [ ] Terrain cutout for buildings is jagged now, make it into a nice contour
+- [x] Terrain cutout for buildings is jagged now, make it into a nice contour
+  - Fixed 2026-12-30: the drawing hid the ground by a mask of half-metre squares, and its edge went by their steps. The mask tells the distance to the building's contour now and is blended, so the edge runs straight along it (docs/03, "What openparkan does")
 
 ## Mission 01
 
@@ -182,7 +183,8 @@ already match the recording.
     - ~~Still differs: the facade is bright yellow-green in the recording and a dim olive with an orange block in the engine~~ Matches, set against the recording again 2026-12-18 at briefing time 52.5 s (1:22): the yellow facade (220, 220, 59) in the recording and (232, 235, 66) in the engine, the yellow-green panel by the emblem (158, 220, 70) against (167, 232, 75). It was put right with 2026-10-01's lit colour, fog and ground fixes, and not looked at since (docs/10, "The lit colour is the game's own")
   - [x] Generator (gener01) has a large yellow-green glow at its core, should be a small green light (briefing, 1:27)
     - Fixed 2026-10-01 on C03 M02 (the same `gener01` and `f_gener_ball`): a type-4 glow sizes itself by the eye's distance. Set against this recording again at briefing time 57.5 and 59 s: a small yellow-green light between the horns in both
-  - [ ] Birds are rust-red, should be dark green-grey with glowing spots (4:26)
+  - [x] Birds are rust-red, should be dark green-grey with glowing spots (4:26)
+    - Matches, set against 4:23–4:28 again 2026-12-30: both birds are dark green-grey. The glowing spots are not on the birds: they are their shots leaving the mouth and the hits they take, and the engine's birds show the same as they fight
   - [x] Clouds have bright yellow streaks and the ground is washed out compared to the recording (both briefings)
     - Read 2026-10-01 (docs/10, "The frame holds what the files hold", "The lit colour is the game's own", "Fog", "The clouds are lit, and fogged on a range of their own"; docs/03, "The UV unit is 1024", "A face's second material"). Four things made the ground pale: the engine added the scene colour to every lit vertex where the game only holds a vertex up to it (`Ngi32.dll:0x1001d980`); it fogged on the distance where the game fogs each vertex on the squared distance; it blended in linear light where the game blends the stored values; and it drew the ground's textures four times too fine with the second material's mix reversed, without `Land2.wea`'s microtexture. The clouds are the one lit sky item and carry a fog of their own that takes them to nothing from the third ring out; the engine drew them unlit and unfogged
     - Fixed 2026-10-01. Sampled over the same areas, recording against engine: C02 M04 at briefing time 43.5 s, the hill behind (35, 57, 11) against (37, 61, 13), where it was (91, 136, 27), and the sky (105, 169, 22) against (107, 171, 24); C02 M01 at 57.5 s, the near ground (27, 50, 11) against (29, 53, 12), where it was (56, 93, 19); C03 M02 at 29 s, the sky (158, 8, 21) against (161, 9, 22), where it was (102, 20, 20)
@@ -196,7 +198,8 @@ already match the recording.
     - The same function places the Teleport on C04M02, and is called on C02M03 and C05M01
     - Researched and fixed 2026-09-30: the console's `create`, `bcreate` and `death` are read (docs/15, "What the console's `create`, `bcreate` and `death` do"); the three arrive for Enm2 on the ground at (917-919, 683-684), on its list before the bonus objective asks
 - Visuals
-  - [ ] The last buoy (s_tree_28) is olive and orange, should be lilac with a pink cap and a blue beam (briefing, 10:16)
+  - [x] The last buoy (s_tree_28) is olive and orange, should be lilac with a pink cap and a blue beam (briefing, 10:16)
+    - Matches, set against the recording again 2026-12-30 at briefing time 26 and 30 s: a lilac foot, a blue-violet shaft and a pink cap
 
 ## Mission 03 - The Lost Key
 
@@ -211,9 +214,10 @@ already match the recording.
     - The recording names them: "Small Bunker" at the first cockpit (1:50), "Small Generator" (2:45), "Small Warehouse" (15:08), "Light Tower" on C02M04 (16:27)
     - The engine fills the panel's names for units only; docs/35's building names (strings 6031-6098 by Type and size) are used by command mode alone
     - Fixed 2026-09-30: a building is named by its Type and size class on the target panel, with no status under it, a building put up in play too
-  - [ ] The Small Factory (splant01) is dim and its pad unlit (briefing time 32 s, 1:04)
+  - [x] The Small Factory (splant01) is dim and its pad unlit (briefing time 32 s, 1:04)
     - The recording shows the pad's octagonal border solid lime-green and the factory's roof wing lit yellow-green, crisp through the haze
     - The engine draws the border dark with four yellow lights at its corners and green ones at the door, and the roof orange-brown under heavy haze
+    - Matches, set against 1:04 again 2026-12-30: the pad's border solid lime-green, the roof's wing yellow-green, the chimney's flame and smoke, and the haze
   - [x] As on Mission 01, the clouds carry bright yellow streaks and a sun glare, and the ground is washed out, in every briefing pair
     - Fixed 2026-10-01 with Mission 01's
 
@@ -238,8 +242,9 @@ already match the recording.
     - The recording shows the tower's mast closed, a blue-violet shaft capped by a blue cylinder, and the arch's opening a pale blue-white face
     - The engine spreads three red vanes on a grey shaft and puts an orange glow at the arch's foot
     - Fixed 2026-12-13 (docs/13, "A building's load group"; docs/21, "The world meanwhile"; docs/11, "A lamp burns by night"): the mast's head is a deflector that turns at half a turn a second under two blue sparks, the arch's field is on because a briefing pauses no building, and the red balls on its tips are out because it is day by then
-  - [ ] As on Mission 01: the Outpost's facade carries a teal diamond in the recording and an orange light in the engine (briefing time 11-16.3 s, 15:40-15:45); the Generator's core is a small green light in the recording and a large yellow-green glow in the engine (43.5 s, 16:12.5); and the clouds and washed-out ground
+  - [x] As on Mission 01: the Outpost's facade carries a teal diamond in the recording and an orange light in the engine (briefing time 11-16.3 s, 15:40-15:45); the Generator's core is a small green light in the recording and a large yellow-green glow in the engine (43.5 s, 16:12.5); and the clouds and washed-out ground
     - The Generator's core matches since 2026-10-01 (briefing time 43.5 and 46 s: a small light between the horns in both); the Outpost's shot here is too distant to judge its emblem; the clouds and the ground are fixed with Mission 01's
+    - Settled 2026-12-30: the orange light is a lamp on the teleport's arch, which burns by night and goes out by day (docs/11, "A lamp burns by night"). The recording's burns from 15:37.5 and is out by 15:43.0; the engine's goes out 0.3 to 0.6 s later
 
 # Campaign 03
 
@@ -411,10 +416,11 @@ repair in the hangar, and the wins played from start to end.
     - Two tries had the hero 90 m east of the tower, 17 m from Enemy 2's unit 9, which killed it in 3.3 s, its sight still 24.4° up as the game takes it: no shot reached the tower. With the sight level and the hero 262 m south, where the recording's player stood, the hero's laser meets the bubble 55 times in 10 s, and still nothing was drawn
     - The engine loaded a shield's effect at its first hit, after the frame's materials were resolved, and passed over its sprites, which had no look: every shield flash drew nothing until something else resolved the looks again
     - Fixed 2026-12-18 (docs/26, "What a shield hit draws"): every shield's effect is loaded with the play and with each object made in it. The tower's flash is the recording's: the `ENV_wave_G` ring 350 px across against 360 at the same 1.3 rad from about 260 m, a green ball of 90 to 110 px on the hit, 0.5 s a hit in both
-  - [ ] Enemy 2's Large Factory's masts are lavender on one side and yellow-orange on the other in the recording (briefing time 61–62 s, 1:44.5); the engine shows a yellow lamp tint on one mast. What lights them lavender is not established
+  - [x] Enemy 2's Large Factory's masts are lavender on one side and yellow-orange on the other in the recording (briefing time 61–62 s, 1:44.5); the engine shows a yellow lamp tint on one mast. What lights them lavender is not established
     - The effect lights the read does draw, on the landscape about explosions and gun flashes ~~(*seen* at 11:14: an orange pool about a hit warbot)~~, are drawn since 2026-10-01
     - Corrected 2026-12-20 ([docs/11, "What a light does to a surface"](../docs/11-effects/evidence/lights.md#a-lasers-bolt-and-a-guns-flash-light-no-pool), "What the recordings show of it"): 11:14 shows no light's pool. The player flies *SFC-2 Comm. Center* at *MTW-3* 34 m off, and the orange is its own red laser's bolt, a straight band red over yellow that widens toward the cockpit, laid over the warbot's orange-and-green livery; the ground about the band's far end carries none of it
     - Not a difference, corrected 2026-10-01: the dense dark plume over the mine is Enemy 1's Large Factory's chimney smoke behind it (0:56–0:59 in Part 6), which the engine draws, against its dark cloud band. The green rayed glow over the drill at 11 s was the oversized type-4 glow, fixed below
+    - Matches, set against 1:44.5 again 2026-12-30 at briefing time 61.5 s: all three masts lavender on their left and yellow-orange on their right
   - [x] The generator's core, the light between the horned arch's two horns, is a small yellow light in the recording and a large rayed orange glow in the engine (briefing time 8.5, 11, 41.5, 46.5, 54 s). It is Mission 01's "orb" and Campaign 02's generator core
     - Fixed 2026-10-01 from the read: a type-4 sprite, the `glow_*` of every building light, sizes itself by the eye's distance in its frame over its +200, 500 (`Effect.dll:0x100109b0`), where the engine drew it as a type 3 at its full size. On the generator's 8.98-long `Sign_Type1` that was 60.6 m; from 80 m it is now 2.4 m. The small lights' 4.5 m halos shrink the same way. Campaign 02's generator and Mission 01's orb are to be checked again
   - [x] The generator's ball is a gold half-dome in the engine where the recording shows a round gold ball (64:50; briefing time 8.5 s). It is two type-9 `laser_y_hit` hemispheres, which the engine drew both the same way up
@@ -435,7 +441,8 @@ repair in the hangar, and the wins played from start to end.
     - Fixed 2026-10-01 with the figures: the engine's ghost was (255, 26–49, 26–49), lit by the sun; it is flat, its colour over the scene's
   - [x] As on Mission 01: the hard-edged cloud layer, and the heavier haze and paler ground, in every briefing pair
     - Fixed 2026-10-01 with Campaign 02's: at briefing time 29 s the left hill is (112, 25, 36) in the recording and (113, 27, 37) in the engine, where it was (164, 42, 54); at 54 s the cracked ground (59, 7, 10) against (57, 11, 14), where it was (89, 8, 15)
-  - [ ] One face of the Outpost at briefing time 54 s is plain red in the recording, (136, 14, 24), and lavender in the engine, (188, 42, 71), lit there by the second light; the ground and the sky of the same frame agree (queued in docs/10)
+  - [x] One face of the Outpost at briefing time 54 s is plain red in the recording, (136, 14, 24), and lavender in the engine, (188, 42, 71), lit there by the second light; the ground and the sky of the same frame agree (queued in docs/10)
+    - Matches, set against 1:37 again 2026-12-30 at briefing time 54 s: the face over the door is plain red in both
 
 ## Mission 03 - Interception
 
