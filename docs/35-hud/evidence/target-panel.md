@@ -808,15 +808,19 @@ Status: *read*.
 centre (interface `0x18` slot 9) to the target's: the same sphere's for anything but
 a building, whose node sphere is asked, interface `0x20` slot 3
 (`0x100413f4`–`0x10041441`, `0x10041475`).
-- The own panel passes 0.
-- **Only a distance above 0 is shown.**
+- The own panel passes 0, and a flag that leaves the readout out (`0x1004252c`).
+- **Only a distance above 0 is printed** (`0x1004256e`). The box it goes in is drawn on the target
+  panel whatever the distance (`0x10042569`).
 
 **How it is drawn.**
 - `targeter_range` goes at (108, 440)–(147, 456).
-- The text is the distance as a whole number, a space, and string 6178 *"m"*.
+- The text is the distance rounded to the nearest whole number (`0x1004258d`), a space, and string 6178 *"m"*.
+  So anything above 0 and up to half a metre would print *"0 m"*.
   It is in `GAME_FONT` and green `0xff00ff00`, centred in 31 from x 112, at
   y 444.
-- *Seen*: *"55 m"*, *"0 m"* at a few metres.
+- *Seen*, "training mission 1" at 30 frames a second: *"2 m"* at 203.8 s, the least in that recording, and 5, 6, 7, 8 and 9
+  from 204.2 to 204.6 s. At the video's size the 8 is easily taken for a 0. No *"0 m"* was found, there or
+  in "training mission 4" looked at every 4 s.
 
 ### The frame around the target in the world
 

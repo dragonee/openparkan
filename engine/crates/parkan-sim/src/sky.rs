@@ -115,7 +115,7 @@ pub const FLARE_HEIGHT_FULL: f32 = SUN_DIRECTION.z;
 pub const FLARE_LIGHT_BOOST: f32 = 5.0;
 
 /// A ghost's half-size is `FLARE_SCALE × (viewport width / 2) × size`, which makes the
-/// largest of the twelve an eighth of the screen across.
+/// largest of the twelve a quarter of the screen across.
 pub const FLARE_SCALE: f32 = 0.25;
 
 /// The flare is skipped whole once the first gate falls below this.
@@ -1378,7 +1378,7 @@ mod tests {
         assert!(places.windows(2).all(|w| w[0] > w[1]), "they run in order: {places:?}");
         assert!(places[0] > 1.0, "the first is past the body");
         assert!(*places.last().expect("a tail") < -1.0, "the last is out the far side");
-        // Both flare slots are used, and the largest ghost is an eighth of the screen.
+        // Both flare slots are used, and the largest ghost's half-size is an eighth of the screen.
         assert!(
             FLARE_ELEMENTS.iter().any(|g| g.texture == 0) && FLARE_ELEMENTS.iter().any(|g| g.texture == 1)
         );

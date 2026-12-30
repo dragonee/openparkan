@@ -391,3 +391,17 @@
   **A:** closed 2026-12-18: **read**. The hero is camouflaged there, and a camouflaged figure takes the
   floor's material, which is black in the pod room
   ([10-sky](../10-sky/evidence/colour-and-fog.md#the-heros-picture-in-a-pod-room)).
+
+- **Was:** a unit capturing a building had to stop on its pod, as one in a dock has to stop.
+
+  **Now:** 2026-12-30: it need not. The dock's rule belongs to the places a building's behaviour keeps, and that
+  does nothing at a pod. The pod's own test, asked when it starts to open and again when it is open, reads only
+  where the unit is ([What a dock gives](evidence.md#what-a-dock-gives),
+  [The building's computer fires it](evidence.md#the-buildings-computer-fires-it)).
+
+- **Was:** the behaviour's `+0xa4` was met in two constructors, and Enter on a neutral unit the hero cannot board
+  showed a message.
+
+  **Now:** 2026-12-30: the second of the two is `MBehaviour`'s destructor
+  ([What the pick leaves](evidence.md#what-the-pick-leaves)), and the unit answers with a voice and no text
+  ([A neutral unit is taken by the hero](evidence.md#a-neutral-unit-is-taken-by-the-hero)).

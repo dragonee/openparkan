@@ -136,10 +136,13 @@ is done, and Esc sets it at any time (`0x10070e75`). The next game frame
 
 1. destroys the briefing object (`0x10030ed0`). Its destructor
    (`0x10030f10`) asks the resource manager to drop its cache (slot 10,
-   `services.dll:0x10008e70`), calls slot 11 of `Ngi32.dll`'s 3D sound object
-   (`niGet3DSound`, not followed, so whether a voice still speaking stops there is
-   not known), and **plays the mission's `THEME`** through
-   the sound server's slot 2;
+   `services.dll:0x10008e70`), calls slot 11 of `Ngi32.dll`'s 3D sound object, and
+   **plays the mission's `THEME`** through the sound server's slot 2. Slot 11
+   (`Ngi32.dll:0x1000ce00`) **stops every plain sound there is** (*read*): it walks the
+   list each is put on as it is made and calls the sound's slot 4, which stops its buffer
+   and winds it back (`Ngi32.dll:0x1000eb30`). The theme that has played since the load is
+   one of them, and a voice still speaking is another: every `briefing_sounds` is of type 4,
+   whose sounds are made on the same list ([34-progression](../34-progression/evidence/sound.md#what-makes-a-sound-loop));
 2. sets the driven unit's record (`+0xaec`) back to `+0xa2` = 1 and `+0x9c` =
    0, and calls its `+0x50` object's slot 10 (the start called slot 9; neither
    followed, and what `+0xa2` and `+0x9c` hold is not known);
@@ -467,7 +470,7 @@ straight up or down has no R.
    - over it, the fade, the two bars, the title and the wrapped subtitle.
 4. When the last edge ends, or on Esc:
    - un-pause the units;
-   - start `THEME`;
+   - stop every sound and start `THEME` again, which has played since the load;
    - open the objectives screen if it was asked for;
    - hand the view to the cockpit.
 
@@ -560,13 +563,15 @@ Status: *read*, and *derived*.
   ([10-sky](../10-sky/evidence/day.md#where-the-clock-starts)), so the briefing's 98 s
   carry it to about 04:10: from `#642d3c` at 01:30 through `#aa7896` at 02:40
   to `#beaad2` at 03:40. The early purple is dawn (*derived*).
-- **Music.** No `THEME` plays until the end. In the recording the sound is
-  near silent, some 40 dB under the voices, from 94.5 s to 99.5 s, and music
-  starts at 99.65 s (*measured*).
+- **The theme plays, and the music does not.** The mission's `THEME` loops from the load to the
+  end of the briefing, and starts again there ([34-progression](../34-progression/evidence/sound.md#ambient-sound)).
+  In the recording it is the near silence some 30 dB under the voices from 94.8 s to 99.3 s
+  (*measured* 2026-12-30: 0.91 of a perfect match with Mission 01's `atm_c1_lp.wav`). The CD's
+  music starts at 99.65 s.
 - **The ambient variations play** (*read*), one every 10 to 19 s from the first frame on: the two
   gates above their timer in the frame are the pause byte and state word 3, and a briefing sets
   neither ([34-progression](../34-progression/evidence/sound.md#when-a-variation-plays-and-which)).
-  The recording's near-silent stretch is 5 s long, so one need not fall in it. They are chirps and
+  The recording's stretch with no voice is 5 s long, so one need not fall in it. They are chirps and
   frog calls a few dB up from nothing, and the recording was not measured for one under the voices.
 
 ## Against the recording

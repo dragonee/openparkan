@@ -857,3 +857,19 @@ kind = "datum"
 name = "the empty string handed out for a string id that is not known"
 doc = "docs/21-briefing/evidence.md"
 read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000ce00"
+kind = "function"
+name = "3D sound slot 11: stops every plain sound on its list"
+doc = "docs/21-briefing/evidence.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1000eb30"
+kind = "function"
+name = "plain sound slot 4: stops its buffer and winds it back to 0"
+doc = "docs/21-briefing/evidence.md"
+read = true

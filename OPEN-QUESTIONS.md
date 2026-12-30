@@ -1,6 +1,6 @@
 # Open questions
 
-What is being looked for in the game now. Four questions are open.
+What is being looked for in the game now. Five questions are open.
 
 - A question stays here until it is answered. It then moves, with its answer, to the
   `history.md` of its subject ([where they are](COMPLETED-QUESTIONS.md)), and what the
@@ -28,6 +28,20 @@ the raider closing at 12.7 ([evidence](docs/29-weapons/evidence/firing.md#the-ro
   whole.
 - Not weighed yet: how well the 405 m and the two instants are known, against half a second.
 - Not done yet: the missile's own way set against the picture, frame by frame.
+
+### Does an AI unit under orders wait out its guns' timers?
+
+*Raised 2026-12-30, from the two places that write a gun's wait.*
+
+By the code it does not ([evidence](docs/29-weapons/evidence/ai-fire.md#the-wait-between-shots)). While a
+unit goes somewhere, attacks, leaves a building or stops, its task clears every gun's timer each 0.45 to
+0.9 s, so a wait of up to 3.3 s should never be seen out. openparkan has them wait it out, so its units
+with a magazine fire more slowly.
+
+- **What to look for**: two shots of one gun less than its least wait apart, by a unit on an attack. The
+  longest waits are those of the smallest magazines: 1.67 to 3.33 s for a clip of 18 rockets, as the SWW-2
+  of C01 M03 carries.
+- **It would make fights harder**, so the missions want playing again once it is changed.
 
 ### Does a recording show the two rules of an unguided gun's range?
 

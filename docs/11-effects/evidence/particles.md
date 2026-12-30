@@ -827,17 +827,14 @@ on 237 effects. All **266** domes take their detail from it.
 
 #### How far that is
 
-At 1024 pixels across a field of 1.7, 602 to the radian; through the
-hero's 1.3 every distance below is 1.31 times as far, and zoomed to 0.2 6.5 times that. A sphere
-of 5 m on a robot is whole
-within 43 m, at level 1 to 100 m, 2 to 376 m, 3 to 752 m and gone past that; on a
-building it is whole within 25 m, at 1 to 38 m, 2 to 75 m, 3 to 301 m and gone
-past that. Through the hero's 1.3 those are 56, 131, 493 and 985 m on a robot, and 33, 50, 98
-and 394 on a building (*derived*). A chimney's smoke is far larger: `smoke_fr_02`'s block answers
-124.6 m and its frame's axes are 2.6 long, 324 m, which on a building's arm
-stays whole to 1640 m and loses its first third of puffs only from there.
-`tree_light_33a`'s 250 m on a unit frame keeps its smoke whole to 2160 m, and the volcano placed at
-3 three times as far. So on the
+Through the hero's field of 1.3 at 1024 pixels across, 788 to the radian (*derived*). Zoomed to
+0.2 every distance here is 6.5 times as far. A sphere of 5 m on a robot is whole within 56 m, at
+level 1 to 131 m, 2 to 493 m, 3 to 985 m and gone past that; on a building it is whole within
+33 m, at 1 to 50 m, 2 to 98 m, 3 to 394 m and gone past that. A chimney's smoke is far larger:
+`smoke_fr_02`'s block answers 124.6 m and its frame's axes are 2.6 long, 324 m, which on a
+building's arm stays whole to some 2,130 m and loses its first third of puffs only from there.
+`tree_light_33a`'s 250 m on a unit frame keeps its smoke whole to some 2,810 m, and the volcano
+placed at 3 three times as far. So on the
 shipped maps it is the small effects that thin and go — a lamp, a muzzle's
 smoke, a walker's dust — and the plumes stay whole.
 

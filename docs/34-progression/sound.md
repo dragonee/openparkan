@@ -11,9 +11,10 @@ headings.
 
 A mission's `mission.cfg` names both parts of its ambience:
 
-- **The theme** is one sound that loops for the whole mission. There are three, and
-  every mission uses one of them. Where a mission opens with a briefing, the recording
-  has the theme only from the moment the briefing ends.
+- **The theme** is one sound that loops for the whole mission, its briefing included. It
+  starts again from its beginning as the briefing ends. There are three, and every mission
+  uses one of them. The one of the tutorials is so quiet that it is easily missed under
+  the voices.
 - **The variations** are short sounds played once each, such as birds, frogs and bees. A
   mission has from 2 to 13 of them.
 

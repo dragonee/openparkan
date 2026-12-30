@@ -489,7 +489,7 @@ ever non-zero):
 | class | values set | read in |
 |---|---|---|
 | 2 gun, 30 builder's beam | 0–3 | [29-weapons](../29-weapons/) |
-| 4 camera | 0–5, the same six on all 61 | 0–2 in [30-turrets](../30-turrets/); 3–5 not read |
+| 4 camera | 0–5, the same six on all 61 (one in each of 61 controllers; 63 `objects.rlb` records have one, since two tower turrets share a bunker turret's controller each) | 0–2 in [30-turrets](../30-turrets/); 3–5 not read |
 | 5 engine | 0 | [24-motion.md](../24-motion) |
 | 8 radar, 10 detect shield | 0–4 | [25-sensors](../25-sensors/) |
 | 9 fight shield, 15 repair, 21 deflector, 27 armour | 0–2, 0–1, 0–5, 0–2 | [26-damage](../26-damage/) |

@@ -53,8 +53,9 @@ A shot is always tested against the most detailed level
 ([26-damage](../26-damage/hits.md)).
 
 **Some pieces also have damaged versions**, one or two, each with levels of its own. Most of
-them belong to buildings. The damage is modelled, not painted: the materials stay the same,
-and parts of the shape are gone.
+them belong to buildings. The damage is in the shape, where parts are gone, and on four
+pieces in five in the materials as well: some of the whole piece's give way to others, mostly
+the same few on every building.
 
 - A tree's crown falls from 22 m high to 10 m.
 - The pylons of one generator go from 22.7 m to 9.3 m, and then sink below the ground.

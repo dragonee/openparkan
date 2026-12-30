@@ -660,8 +660,9 @@ parallel tables in `Terrain.dll`'s data:
 
 Position 1 is the sun itself and 0 the middle of the screen, so the chain
 starts just past the sun and runs out the far side. A ghost's half-size is
-`0.25 * (viewport width / 2) * size`, which makes the largest of them an
-eighth of the screen across. The colours are `D3DCOLOR` constants; the engine
+`0.25 * (viewport width / 2) * size` (`0x1007d643`–`0x1007d656`), and its corners
+stand that far either side of its middle, which makes the largest of them, size 1.0, a
+**quarter of the screen across**. The colours are `D3DCOLOR` constants; the engine
 scales **only their alpha** by the flare's intensity and leaves the RGB alone,
 which is visible in the helper that does it — it shifts the top byte out,
 multiplies, and ORs the other three back unchanged.

@@ -480,18 +480,20 @@ at once, 0.15 slowly, 0.01 (the L-8f) barely.
 *Measured*, across the same 1,690 states:
 
 - **808 aim at up** (`0xC0`): every flyer, the hero and its two targets, the
-  small and medium walkers, the Transformer, the Small Tower, 14 of the Tiny
+  small and medium walkers, the Transformer's other 130 states, the Small Tower, 14 of the Tiny
   Spider's 27 states and one of the Large Walking Chs's 92, three of the five
   animals, and 44 trees.
 - **390 aim at `+0x348`** (`0x30`): the six wheeled and tracked chassis, the
-  other 91 Large Walking and 13 Tiny Spider states, the other two animals, 15
-  stones, 21 trees and one `system.rlb` controller.
+  other 91 Large Walking and 13 Tiny Spider states, one of the Transformer's 131, the other two
+  animals, 15 stones, 21 trees and one `system.rlb` controller.
 - **421 skip it** (`0x400000`): the 420 building states and one in
   `system.rlb`. The 70 rounds set none of these bits, and the flying camera
   sets `0x40` alone.
 
-So the wheeled and tracked chassis follow the slope and the rest stand upright
-(*read*, `+0x348` being the averaged ground normal).
+So the six wheeled and tracked chassis follow the slope in their every state, and so do two of
+the animals, the Large Walking Chs in all its states but one and the Tiny Spider in half of its own;
+the flyers, the hero, the other walkers, the Small Tower and three animals stand upright, but for the
+Transformer in one state (*read*, `+0x348` being the averaged ground normal).
 
 **What the slope does to a building's ramp** (*measured*, on the engine).
 - A wheeled bot holding its hull level on the way down a building's ramp dips

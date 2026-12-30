@@ -50,7 +50,7 @@ and shoot in first person. Milestones **M0** to **M20** are in, each with the st
 - a window over Mission 01.
 
 The ground is drawn as the game's cell draw has it (docs/03): each face's
-material, its texture one turn in 170 to 256 world units, under the
+material, its texture one turn in 70 to 512 world units, by the map, under the
 microtexture `Land2.wea` names for it, one turn in 20 and doubled; a face's
 second material over the first on the vertices' alpha; and the file's own mip
 levels. Every placed object is drawn from its assembly:

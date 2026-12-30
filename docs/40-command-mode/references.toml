@@ -2034,9 +2034,17 @@ doc = "docs/40-command-mode/evidence.md"
 
 [[entry]]
 module = "iron3d.dll"
+at = "0x10086283"
+kind = "site"
+name = "bunkers page: the front mode tested for 4, a bunker's view"
+read = true
+doc = "docs/40-command-mode/evidence.md"
+
+[[entry]]
+module = "iron3d.dll"
 at = "0x100862b3"
 kind = "site"
-name = "bunkers page in mode 3: a bunker Type"
+name = "bunkers page: the front mode tested for 3, an HQ's view, where it is not 4"
 read = true
 doc = "docs/40-command-mode/evidence.md"
 
@@ -2044,7 +2052,7 @@ doc = "docs/40-command-mode/evidence.md"
 module = "iron3d.dll"
 at = "0x100862d6"
 kind = "site"
-name = "bunkers page in mode 3: push mode 4 with the bunker; also: building row click: Strategic control enters CState mode 4 with the bunker"
+name = "bunkers page in mode 4 or 3: push mode 4 with the bunker; also: building row click: Strategic control enters CState mode 4 with the bunker"
 read = true
 doc = "docs/40-command-mode/evidence.md"
 

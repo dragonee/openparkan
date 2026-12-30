@@ -143,7 +143,7 @@ frame draws the new clan's sign.
   - "Tricky Tellus mission 3 Unstable equilibrium" (CxlS0fqCI5M), C01 M04:
     the enemy's Small Outpost (`shang03`) wears cell 6 in the briefing
     (0:29–0:31), is taken at 13:25, and wears the arrow at 14:29–14:30.5 from
-    120 m. This recording was not checked for loads.
+    120 m. No load comes between ([below](#in-a-network-game-and-after-a-load)).
   - The two cells cannot be mistaken for each other from the wrong side: cell
     6's middle is dark and cell 0's pale. Both were set against each cell
     laid on the building's own `B_LBL_01` quad through its texture
@@ -217,8 +217,8 @@ instead (`0x100a2bd0`, [17-saves](../../17-saves/evidence.md#loading)).
   at 11:27, after what a contact sheet shows as a second load at about 9:03.
 - The emblem on the HUD reads the same field, so after a load every clan's is
   emblem 0 (*derived*; not looked for).
-- Every sighting here of a clan's own cell is on a fresh start, and so is the captured
-  warbot's (Part 6, the mission's first run), *checked* 2026-12-18. Part 6 starts the
+- **Every sighting here of a clan's own cell is on a fresh start**, and so is the captured
+  warbot's (Part 6, the mission's first run). Part 6 starts the
   mission from the campaign's list (*THE FLAME OF LOGY*, *The Convoy* chosen at 0:34), and
   between its loading screen and 7:50 no load comes: the game area's mean brightness, every
   frame at 60 a second, falls to a loading screen's (under 22 of 255) only on the mission's
@@ -227,8 +227,18 @@ instead (`0x100a2bd0`, [17-saves](../../17-saves/evidence.md#loading)).
   (its least 16.2), the control. So the arrow at 7:30 is the taker's own sign on a fresh
   start: the hero's clan 0, whose sign the fresh start makes 0 (`0x100a2420`), handed to the
   warbot with the clan by the capture (`0x100355a0`), as it is to a building. The engine
-  does the same: a captured unit's `insignia` is its new clan's index. The other recordings
-  were not swept for loads.
+  does the same: a captured unit's `insignia` is its new clan's index.
+- **The other sightings, by the same measure** (*seen* 2026-12-30), each recording read on every
+  frame from its start to its last sighting:
+  - Parts 3 and 6.5 choose their mission from the campaign's list and show one loading screen
+    each (28.5 s and 24.7 s, least 17.2 and 16.9 of 255). After it come only the briefing's black
+    cuts, to the Outpost at 1:22 and, in Part 6.5, to 3:45, past the Warrior at 3:37.
+  - "Tricky Tellus mission 3" opens on the mission's own briefing. From the start of play at 55.4 s
+    to 15:21 no frame falls below 0.6 of the picture a second to each side of it, and its
+    eleven hard cuts are the objectives list's, the designer's, the command mode's and the
+    telepresence's own.
+  - "training mission 4 teleport" and Part 2 are above: no black from 1:09 to 7:05, and two
+    sightings before the first load.
 - **The engine** keeps a clan's index as its sign across its own load
   (`parkan_world::Play::insignia`), which the game does not.
 
@@ -441,7 +451,7 @@ batch does, and is dark because its faces turn down from a sun 56° to 60° up.
   in the ground's texture. The **piece above** the box, with the radar's cell, takes the
   ground's texture in both, the recording's olive (109, 105, 44), its luminance spread 14.5
   over 35 × 35 pixels at 218.8 s. The **box** itself, the deflector's, seems not to in
-  the recording: it is dark and flat, (19, 18, 8) with a spread of 1.9 over 26 × 40 pixels in
+  the recording: it is dark and flat, (19, 18, 9) with a spread of about 2 over 26 × 40 pixels in
   the same frame, and no cyan of its own skin shows; openparkan draws it in the ground's
   texture like the rest, as the read has every batch. Its node, `Defl_m1o1`, carries the mesh
   flag `0x10` as the radar's `Radar_m1o1` above it does, and both are the turret's, so
@@ -469,7 +479,9 @@ batch does, and is dark because its faces turn down from a sun 56° to 60° up.
     the day, and the olive grass at the hero's start is `L00` (what the engine's hero wears
     there, below), white diffuse and no ambient (`Material.lib`), on `L00.0`, whose mean is
     (102, 99, 37): an unlit face in it is 0.157 of that, **(16, 16, 6)**, and the recording's
-    box is (19, 18, 9). The radar's piece, lit, shows the texture whole, (109, 105, 44).
+    box is (19, 18, 9): that is the mean of 267 of its 589 flat windows of 26 × 40 pixels, and
+    the rest are within two levels, (19, 18, 8) on 90 of them. The radar's piece, lit, shows the
+    texture whole, (109, 105, 44).
     Which face the recording's hero stands on at 218.8 s was not read; its lit colour is
     `L00.0`'s within 7 levels.
   - **Flat because it is dark.** The ground's texture's spread of 14.5 at full light is 2.3
@@ -514,8 +526,10 @@ range (242 m for a 250 m radar, 678 m for a 700 m one) and camouflaged to 0.374 
 the 450 m to 700 m radars of C01 M03, C02 M01 and every mission from C03 M01 on ever hide.
 And an armed one mostly fires from as far as it finds him: of the 119 armed placements whose
 rounds `units` reads (it reads none of the four monsters' turrets), 110 reach past their
-radar's find of an uncamouflaged hero, so its window is the few seconds between finding him
-and its first shot, and the 10 s after a fight goes quiet. Only three placed enemies with a
+radar's find of an uncamouflaged hero, so it hides in the few seconds between finding him
+and its first shot, and again from 10 s after its last shot, if its radar still holds him
+beyond 150 m: in those 10 s the check asks for *off* (`Behavior.dll:0x10017fb8`). Only three
+placed enemies with a
 shield have no gun: training mission 1's spider `tut1_e1` and *Interception*'s two
 transports `34tbwlk1` (a 700 m radar, a large MK4 shield); the five dummies have neither.
 Those never fire, so they hide whenever a hostile is between 150 m and their radar's find,

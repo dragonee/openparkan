@@ -20,13 +20,13 @@ buildings have two:
 
 | | first sphere | second sphere |
 |---|---|---|
-| a unit | encloses the whole machine; says whether a pair is close enough to look at | the tighter one its [ground contact](ground.md#holding-the-body-on-the-ground) holds it by; this is what is stopped and pushed |
+| a unit | encloses the whole machine; says whether a pair is close enough to look at | the tighter one, drawn round its parts; this is what is stopped and pushed. A flyer is also [held over the ground](ground.md#holding-the-body-on-the-ground) by its centre, while a machine on legs, wheels or tracks stands on those |
 | a building | encloses the whole building | a dome over its ground plan, reaching 5 m past the farthest corner (20 m for a mine), that only rounds meet: it is where a [shield's bubble](../26-damage/evidence/shields.md#a-round-meets-a-bubble) stands |
 | anything else | encloses the object | none |
 
 **A unit inside or on a building belongs to that building.** It collides with
 the building and with the units and rounds that are there too, and with nothing
-outside. This is part of what lets a machine cross the join between two halves
+outside. This is what lets a machine cross the join between two halves
 of a bridge ([ground.md](ground.md#standing-on-a-bridge)).
 
 The landscape is not part of this. The [ground](ground.md) holds units up by

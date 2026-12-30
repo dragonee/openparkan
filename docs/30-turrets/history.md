@@ -281,3 +281,8 @@
 
   **Now:** 2026-10-10: by 1.449, from the box of the chassis and the turret joined
   ([What the outer view shows](evidence.md#what-the-outer-view-shows)).
+
+- **Was:** the constructor can reach 39 of the turret records, and none of the six free turrets.
+
+  **Now:** 2026-12-30: 39 is what the trees offer as a mission starts. Research brings it to 44, which is all but the
+  free turrets' 11 ([The turrets the player never builds](evidence.md#the-turrets-the-player-never-builds)).

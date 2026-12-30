@@ -8,9 +8,26 @@ Status: *read*, and *measured*.
 
 - **The theme.** `mission.cfg`'s `ambient_music_loop` `THEME` goes to the sound
   server's slot 2 at mission load (`iron3d.dll:0x1005e2e1`), and again out of
-  the briefing object's destructor, which drops the resource cache and then
-  plays it (`0x10030fca`, [21-briefing](../../21-briefing/evidence.md#when-it-runs)).
-  The recording has no theme until the briefing hands over.
+  the briefing object's destructor, which drops the resource cache, stops every sound
+  and then plays it (`0x10030fca`, [21-briefing](../../21-briefing/evidence.md#when-it-runs)).
+- **So it plays through the briefing too**, and starts afresh as the briefing ends. Nothing
+  between the two silences it: slot 2's one gate is the sound server's switch, which is on
+  from its making (`services.dll:0x1001192d`) and which only a roll back of the mode stack
+  turns off and on again (`iron3d.dll:0x10062d17`, `0x10062ecd`).
+  *Measured* 2026-12-30, by laying the three theme files, looped, against the
+  recordings' sound:
+
+  | recording | the briefing | after it |
+  |---|---|---|
+  | *training mission 1* | `atm_c1_lp.wav` from its first second to 99 s, one unbroken run of a 2.879 s loop | the same file from 99.7 s, 0.48 s off that run's beat |
+  | *prologue and mission 1* | *The Prologue*, `atm_c2_lp.wav`, one run; *The Arrival*, `atm_c1_lp.wav`, one run from 202 to 259 s | `atm_c1_lp.wav` from 260 s, off that run's beat |
+
+  In each stretch the mission's own theme stands at 7 to 80 times the spread of the other
+  offsets, and the other files, the control, at under 7 everywhere.
+- **It is quiet.** `atm_c1_lp.wav` is −44 dBFS as it lies in the library, 17 dB under
+  `atm_c2_lp.wav` and 18 under `atm_c3_lp.wav`. In the 4.5 s with no voice at the end of
+  Mission 01's briefing it is all there is to hear: 0.91 of a perfect match, at 13 dB under
+  its file.
 - **The variations.** `ambient_music_variation`'s names are gathered as
   `DEFAULT_`, `DAY_` and `NIGHT_` + `VARIATION1`, `2`, … for as long as the
   key exists (`0x1005f8f1`), into three lists keyed 0, 1 and 2 by the prefix

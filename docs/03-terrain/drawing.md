@@ -14,7 +14,7 @@ Every piece of ground wears two textures:
 
 | | how large one copy is | what it gives |
 |---|---|---|
-| the ground's own texture | a couple of hundred metres across | broad shapes and colour |
+| the ground's own texture | [70 to 512 m](file.md#the-grounds-textures) across, by the map; most often 200 or 256 | broad shapes and colour |
 | the **microtexture** | 20 m across | the fine grain |
 
 The two are multiplied together and the result is doubled. A microtexture is close to

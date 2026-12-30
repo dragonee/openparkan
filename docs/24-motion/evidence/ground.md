@@ -155,8 +155,9 @@ entries 10–20; entry 0 runs once at load (`0x10009408`). On all 531
 controllers every entry is -1 or a valid group, and read two bytes early none
 of the 273 blocks with an entry set still indexes groups.
 
-Nine chassis set the surface entries: `r_b_03`, `r_b_04`, `r_b_05`, `r_l_01`,
-`r_l_03`, `r_l_04`, `r_m_01`, `r_m_03` and `r_m_04`. On all nine, surfaces 0
+Nine chassis set the surface entries: the six wheeled and tracked ones, `r_l_03`, `r_l_04`,
+`r_m_03`, `r_m_04`, `r_b_03` and `r_b_04`, and three walkers, the Small Walking Chs (`r_l_01`), the
+Medium Walking Chs (`r_m_01`) and the Transformer (`r_b_05`). On all nine, surfaces 0
 and 2 share one group and 1 and 3–10 share another. The first group is all
 action 11 and the second all action 10, and every effect id they name is one
 of the chassis's `dust_*` emitters. **The dust shows on surfaces 0 and 2
@@ -173,8 +174,8 @@ only** — `L08`, `L09` and `L00`, `L01`, `L19`, `L20`, `L28`, `L32`, `L40` —
   own mode once it has finished — dust has no duration, so at once — which
   gives it back to the unit's speed.
 
-So on the commonest ground, stone class 1, a wheeled or tracked chassis raises
-no dust, and on sand and grass it raises it above a fifth of its top speed
+So on the commonest ground, stone class 1, none of the nine raises
+dust, and on sand and grass each raises it above a fifth of its top speed
 ([11-effects](../../11-effects/evidence/running.md#how-an-effect-runs)). The footstep effects
 (`step_*`) are not in these groups: a contact runs its own group when it lands,
 and that group picks the step by surface
@@ -355,8 +356,9 @@ interface `0x20` at `+0x28` (`0x10007922`–`0x1000793d`).
   out as the parts are merged (`0x1000a79d`). The box branch (`0x1000f694`), half the
   diagonal of the slot's box, is not the one the join takes.
 
-So **the contact holds the body by the agent's sphere's radius about the
-node sphere's centre** (*read*).
+So **the contact holds a body with no contact points, a flyer's, by the agent's sphere's
+radius about the node sphere's centre** (*read*); one that has them stands on them
+([Holding the body](#holding-the-body-on-the-ground)).
 - **Mission 04's helicopter:** r 2.45, about a node centre 0.52 below the
   origin; resting, its origin stands 2.97 over flat ground (*measured*).
 - **The L-2f:** the agent's sphere 12.26, held to 7.5, about a node centre
@@ -1227,17 +1229,31 @@ being `0x24` ([07-objects](../../07-objects/evidence/meshes.md#stream-7-is-the-p
 **Nothing drops the face, and nothing has to.** A mover's pair with a building
 takes a triangle mask of 4 (`0x1001dbad` for the segment, `0x1001dbce` for the
 push-out, [How the push is worked out](collision.md#how-the-push-is-worked-out)), and a cap flagged `0x20`
-is a wall to it. But a mover on the deck does not reach the cap, and it is never
-paired with the half whose cap faces it. Either is enough.
+is a wall to it. But a mover is never paired with the half whose cap faces it, and
+that alone carries it over: the cap does not lie under what the pair pushes out.
 
-- **The cap lies under the mover** (*measured*). On `fr_e_brige` the six faces
-  reach from z 7.54 up to the deck's own 8.14, and stand over it only as the two
-  kerbs, 0.18 from 7.92 out from the middle and 0.90 from 11.88 out. The pair
-  pushes out a unit's **node sphere** about the centre the ground contact holds
-  an agent sphere's radius over the ground
-  ([Who takes part](collision.md#who-takes-part)): the hero's 1.59 about a centre
-  2.18 up clears the deck by 0.59, a small wheeled warrior's 2.59 about 3.25 by
-  0.66.
+- **A machine on the ground reaches down past the cap's top** (*measured* 2026-12-30). On
+  `fr_e_brige` the six faces reach from z 7.54 up to the deck's own 8.14, and stand over it only as
+  the two kerbs, 0.18 from 7.92 out from the middle and 0.90 from 11.88 out. The pair
+  pushes out a unit's **node sphere** ([Who takes part](collision.md#who-takes-part)). Its centre is held an
+  agent sphere's radius over the ground only while the state's bit `0x4` is clear, a flyer's
+  (`0x1001b3bd`, `0x1001b3c3`). A machine with contact points stands on those: its lift is their largest gap
+  to the ground, and no radius enters it (`0x1001b000`,
+  [Holding the body](#holding-the-body-on-the-ground)). From the files, the machines C02 Mission 04
+  places, each in its first state, level:
+
+  | | the pair's radius | its centre over the lowest contact | against the deck |
+  |---|---:|---:|---|
+  | the hero, `hero24.dat` | 1.59 | 1.39 | 0.20 under it |
+  | the small wheeled warrior, `24swele1.dat` | 2.46 | 1.09 | 1.38 under it, past the cap's foot |
+  | its ten other machines on the ground | 2.20 to 4.38 | 1.38 to 2.49 | 0.66 to 2.91 under it |
+  | the small flyer, `24sflye1.dat` | 2.35 | 2.58, its agent sphere's radius, at the lowest | 0.23 clear of it |
+
+  Paired with the half ahead, then, the hero would meet its cap's top edge from 0.77 m short of the join
+  and the warrior from 2.21. By the rules of the push as read, it would send the hero back by 0.15 m a pass
+  at most, so that at his full 14 m/s he would get over below some 90 frames a second and not above,
+  and the warrior by up to 1.34, which holds it at any rate over some 15 (*derived*). Neither
+  one's centre is low enough for the segment to meet the cap.
 - **On a half, a mover is that half's alone.** The face under its centre makes it
   the half's child ([step 7](#step-7-placement)),
   and its collision object leaves the world's manager for the half's own
@@ -1253,15 +1269,18 @@ paired with the half whose cap faces it. Either is enough.
   behind the centre (`AniMesh.dll:0x1000e900`).
 - **By the time it is the far half's, that cap is behind it.** The held face is
   the one under the centre, so the mover changes hands as its centre crosses
-  the join, where the far half's cap stands, facing back the way it came.
+  the join, where the far half's cap stands, facing back the way it came. For the rest of the frame in
+  which it crosses it is still the near half's, and in front of that half's cap, which can only push it on
+  its way (*derived*: the ground contact, which hands it over, comes after the pass).
 - **Neither word could have hidden it** (*measured*). The cap's batch word is
   `0x100`, with no 8 for the batch mask to take (`0x1001db25`), and all three of
   the pair's filters carry 0 in both node words (`0x1001db53`–`0x1001db5d`,
   `0x1001db84`–`0x1001db98`, `0x1001dbea`–`0x1001dbf3`), so the node's own
   `0x0010` is not asked.
 
-**What would make it a wall** (*measured* on openparkan's engine, the hero walked
-up C02 Mission 04's bridge with the cap a wall to it):
+**What would make it a wall** (*measured* 2026-10-10 on openparkan's engine of that day, the hero walked
+up C02 Mission 04's bridge with the cap a wall to it). That engine stood him on his agent sphere,
+with the centre of either sphere 2.18 up:
 
 | the sphere the pair pushes out | the hero is paired with | |
 |---|---|---|
@@ -1270,10 +1289,13 @@ up C02 Mission 04's bridge with the cap a wall to it):
 | the node sphere, 1.59, as read | every building its sphere meets | crosses |
 | the node sphere | the half it stands on | crosses |
 
-The first row takes neither read: it pushes out the agent's sphere, and it pairs
-a mover with every building. Either read alone lets the hero over. So all four
-bridges cross as read, twice over, and the three that flag their cap 4 need the
-flag for nothing a mover does.
+So the table shows what the pairing does for a sphere that rests on the deck, and that a sphere held
+clear of the deck passes the cap. It does **not** show what the node sphere does where it really
+stands, 1.39 up, paired with every building: the third row is not the game's, and it has not been
+measured again. The fourth is the read whole, and holds on the engine of 2026-12-30, which stands him on his
+feet: he is over the join 13.7 s in and goes on to the far bank
+(`c02_m04s_energy_bridge_halves_meet_and_the_hero_walks_over_the_join`). All four bridges cross as read, by the
+pairing, and the three that flag their cap 4 need the flag for nothing a mover does.
 
 ## Trees, stones, dummies and buoys
 

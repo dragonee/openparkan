@@ -284,8 +284,10 @@ nodes of status 2, which the last stage does not hide
 ([The stage](#what-a-damaged-node-a-destroyed-part-and-a-dead-unit-draw)). What becomes of the rest of it, and
 what a shell stops doing, is in [life.md](life.md#a-destroyed-building-is-a-shell).
 
-- **Never hidden** (mesh node flag `0x100`) on 60 nodes, all on the 33
-  `bu_*` building records: the shells.
+- **Never hidden** (mesh node flag `0x100`) on 56 nodes of 29 meshes, all of them buildings': the
+  shells. Counted by the `objects.rlb` record it is 60 nodes on 33 of the 34 `bu_*` ones, for the
+  34 name 30 meshes: the three sizes of light tower share `fr_m_tower` and the three of heavy tower
+  `fr_b_tower`, with one such node each. The 34th record, `bu_l_mtp`, has none.
 
 ## An example: the dummies of Mission 01
 

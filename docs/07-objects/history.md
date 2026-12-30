@@ -508,3 +508,50 @@
   **Now:** 2026-12-29: that was measured on the vertices before the nodes' poses. Posed, the outside tops
   the inside on all 21 models that have both
   ([evidence](evidence/meshes.md#o-and-i-are-external-and-internal-components-not-two-models)).
+
+- **Was:** a robot's internal parts, its armour, engine and the rest, have models that can be seen only from inside.
+
+  **Now:** 2026-12-30: the robot never takes them: attaching a part, the game merges a mesh for an external one alone,
+  and an internal part's model is drawn only in a preview of the part by itself
+  ([evidence](evidence/files.md#an-internal-parts-model-is-not-drawn-on-the-robot)).
+
+- **Was:** a damaged piece wears the materials of the whole one on every node, so the damage is modelled and not
+  textured; and 97 of the 135 nodes with a damaged version are in `fortif.rlb`.
+
+  **Now:** 2026-12-30: only 27 of the 135 keep the same materials, and 112 are in `fortif.rlb`. The 145 the page also had
+  are the same nodes counted by catalogue record, where three records share a model
+  ([evidence](evidence/meshes.md#the-later-blocks-are-damage-states)).
+
+- **Was:** both callers of the face visitor are the segment hit test's.
+
+  **Now:** 2026-12-30: one is; the other is the test of whether a point is inside a node's mesh
+  ([evidence](evidence/meshes.md#what-reads-the-flags)).
+
+- **Was:** 3140 of the 3143 references from a model's wear are at flags 2. 3143 is the number of entries in
+  `Material.lib`.
+
+  **Now:** 2026-12-30: 3140 of 3295, with 140 at flags 4, 10 at 8 and 5 at 0
+  ([evidence](evidence/materials.md#how-a-material-draws-is-in-the-archive-directory)).
+
+- **Was:** the beam of Mission 01's buoys is about (1.0, 0.24, 0.24), its ambient with the scene colour added, and a
+  lightmapped batch shows its diffuse with the scene colour and a specular added.
+
+  **Now:** 2026-12-30: the scene colour is a floor there as everywhere: the beam is (0.86, 0.16, 0.16), and a lightmapped
+  batch the larger of its diffuse and the scene colour, with no highlight
+  ([the buoys](evidence/materials.md#mission-01s-buoys-worked-through),
+  [the lightmap](evidence/materials.md#how-a-lightmapped-batch-is-drawn)).
+
+- **Was:** an AI machine's chances to hide are the seconds before its first shot and the 10 s after a fight goes quiet.
+
+  **Now:** 2026-12-30: through those 10 s it does not hide; it may from the end of them
+  ([evidence](evidence/camouflage.md#the-rule-and-the-enemies-it-leaves)).
+
+- **Was:** the parts a unit's file mounts were counted by the class number the file gives them: 946 guns and 468 turrets on
+  `Base_*` nodes, 1414 in all, 1306 of them turned as their socket is, 108 not, and of those 83 a flyer's turrets and 25
+  missile packs and shell clips.
+
+  **Now:** 2026-12-30: the game goes by the record's tag, and by it there are 1417, 949 of them guns; 1332 are turned as
+  their socket is and 85 are not, the 83 turrets and the two Medium Main Teleports' deflector. The class number takes 23
+  clips for guns and 26 guns for armour, in seven files, and the 25 were those 23 clips and the deflectors
+  ([The game goes by the tag](evidence/files.md#the-game-goes-by-the-tag-and-not-by-the-class-number),
+  [How parts attach](evidence/files.md#how-parts-attach)).

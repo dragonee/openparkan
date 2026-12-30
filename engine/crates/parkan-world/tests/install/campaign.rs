@@ -601,8 +601,8 @@ fn c03_m02s_raids_come_at_622_and_1120_on_the_easy_level() {
 /// second tests each of its three `== 1`, so with unit 14 gone it stays silent (docs/34, "What the
 /// scripts ask"). That, and a living unit 14 refused all three orders, function 15 answering 0, are
 /// the ways the script leaves I02 unsaid with the player's bunker standing: "Let's Play - Parkan:
-/// Iron Strategy, Part 6.5" (9SBZOCWv_vE) says I01 at 13:19 and nothing in the 22:08–22:33 its
-/// second timer falls in, where Part 6 says I02 at 22:32.
+/// Iron Strategy, Part 6.5" (9SBZOCWv_vE) says I01 at 13:19 and nothing at about 22:18, when its
+/// second timer falls, where Part 6 says I02 at 22:32.
 #[test]
 #[ignore = "needs the game install"]
 fn c03_m02s_first_raid_warns_for_a_lost_raider_and_the_second_stays_silent() {
@@ -637,7 +637,7 @@ fn c03_m02s_first_raid_warns_for_a_lost_raider_and_the_second_stays_silent() {
 /// post, 320 m from Enemy 2's factory: it lives, its live top speed never comes near the 0.5 m/s
 /// below which its unit takt takes its leave to be ordered (`Behavior.dll:0x10004b25`), and at the takt
 /// whose clock passes 1120 it is sent at the bunker, function 15 answering 1, so I02 is said.
-/// Part 6.5's silence at 22:08–22:33 then asks for something done to unit 14 by then: lost, where
+/// Part 6.5's silence at about 22:18 then asks for something done to unit 14 by then: lost, where
 /// function 15 answers 5, or its drive brought under 0.5 m/s, where it answers 0.
 ///
 /// Left wholly alone the engine's bunker falls to the first raid and Enemy 2's first timer takes
@@ -1287,11 +1287,11 @@ fn mission_01s_relations_drift_within_their_bands_and_only_a_hit_moves_one() {
 /// join, and on this one alone that cap is flagged `0x20`, the bit its additive `B_A_BRIGE`
 /// material carries, where the other three bridges flag theirs 4. Both are see-through to a
 /// round. A mover's pair passes 4 and not `0x20`, and the hero walks the whole span all the
-/// same, for two reasons either of which is enough: the cap ends at the deck's surface and the
-/// node sphere its pair pushes out rides 0.59 over it; and standing on the near half it is in
-/// that half's collision manager and is paired with it alone, whose cap faces away, and by
-/// the time it stands on the far half that half's cap is behind it (docs/24, "The cap where
-/// two halves meet").
+/// same: standing on the near half it is in that half's collision manager and is paired with it
+/// alone, whose cap faces away, and by the time it stands on the far half that half's cap is
+/// behind it. The cap ends at the deck's surface, but not under the node sphere the pair pushes
+/// out, which reaches 0.20 below the deck the hero stands on (docs/24, "The cap where two
+/// halves meet").
 #[test]
 #[ignore = "needs the game install"]
 fn c02_m04s_energy_bridge_halves_meet_and_the_hero_walks_over_the_join() {

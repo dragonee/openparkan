@@ -240,9 +240,13 @@ which Direct3D Sound's law turns into 1 ÷ (1 + 2.2), **about a third of whole, 
 frame's origin is some 0.6 m from the eye, where the breath would be whole.
 
 The recording has no run of the breath that can be found, and at the level an effect reaches it
-none could be. Mixed into it at the voices' level, which sit 11.8 dB under their files (a gain of
-0.257), `H_breath.wav` is found at every start (2026-09-15). But an effect's sound does not reach
-the recording at a voice's level. Calibrated on the hero's
+none could be. **Even as loud as a voice it would show at only some of its starts** (*measured*
+again 2026-12-30). The voices sit 11.8 dB under their files, a gain of 0.257. `H_breath.wav` mixed
+into the recording at that gain, 22 starts from 100.5 s, stands above the most the recording
+scores elsewhere on 3 to 12 of them, by the six plain correlations below; over the whole file and
+band, 8 starts of 22, scoring 0.033 to 0.084 against 0.059. All 22 clear it only from a gain of
+0.45, and score 0.07 to 0.16 at 0.5. And an effect's sound does not reach the recording even at a
+voice's level. Calibrated on the hero's
 cannon, whole inside its near distance of 10, the effects come through at a median gain of
 **0.120** (37 shots from 134 to 166 s, each found at a normalised correlation of 0.43 to 0.68
 and fitted at 0.08 to 0.14), 6.6 dB under the voices. Mixed in at that gain, the breath **whole**
@@ -250,11 +254,11 @@ is found at **0 of 22** of its starts (once every 3.04 s, its file's length, fro
 plain normalised correlation over the whole file and over its first 55 %, each over the whole
 band and band-passed to 200–2000 and 250–1000 Hz, where 63 % of its energy lies, its starts
 score a median of 0.024 to 0.047 and not one of them reaches what the mixed recording scores off
-its starts, 0.059 to 0.134; and a detector that follows the loop from start to start, allowing a frame's gap at each
+its starts, 0.059 to 0.134 (the repeat of 2026-12-30 has one that does, 0.061 against 0.059, by
+the whole file and band); and a detector that follows the loop from start to start, allowing a frame's gap at each
 restart, scores 0.045 at the true phase against a mean of 0.046 at 590 others. At the read's
 third of whole it is fainter still. **The control** is the follower at the voices' level, which
-finds the breath at 0.100 against at most 0.082 at any other phase; the plain ones find 3 to 9
-of the 22 starts there.
+finds the breath at 0.100 against at most 0.082 at any other phase.
 So the recording does not say whether the game plays the breath at all, and nothing read
 silences it. Three things that might have do not: before each tick an
 instance whose attach node counts as hidden is switched off unless its header has flag `0x10`

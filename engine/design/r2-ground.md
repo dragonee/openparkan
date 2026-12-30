@@ -97,7 +97,8 @@ the terrain normal `n` at `c` until R4 reads the contact records.
   - **Stand-in:** clamp the position to the `Land.msh` bounding box inset by `r`.
   - **Stand-in:** units against units and objects are spheres. Push the two
     centres apart along xy by the overlap, and cancel the approaching velocity.
-    There is no damage, because collision damage (`0x1000d212`) is from hits.
+    There is no damage: `0x1000d212`, first taken for a collision's, is a round's own
+    loss at a shield's bubble.
   - **Stand-in:** `.bas` buildings are their mesh faces added to the walk-face
     set, so a bridge deck is ground when its normal z > 0.1736 and a wall otherwise.
 

@@ -821,7 +821,7 @@ class ObjectMesh:
         ``interior`` filters on the node flag when given.  Leave it None --
         the default -- to draw the whole model.  On a building the ``i*``
         nodes are its rooms, and its outside stands taller on all 21 that have
-        both; on a robot they are its internal parts.
+        both.  No other model has any.
 
         Cockpit nodes are never returned; see ``Subobject.is_cockpit``.
         """

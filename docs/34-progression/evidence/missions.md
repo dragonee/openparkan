@@ -1215,8 +1215,11 @@ It waits there 4.2 s and flies on to (1055.1, 1439.1), 155 m in 11 s, until the 
 **17.7 s**, the middle in **8.9 s**, and in 17.9 and 8.95 on a computer on for 12 hours, as this player's was
 ([24-motion](../../24-motion/evidence/states.md#the-state-clock-is-a-single); one run, 2026-12-28)
 (`ballens_crossings_l_2f_flies_its_routes_first_leg_in_the_recordings_time`). So a large
-flyer under its AI goes to a place at the recording's pace, and the engine's 56 s over
-690 m for Mission 04's, its design's 58 km/h, is that pace on another map.
+flyer under its AI goes to a place at the recording's pace. The engine's 56 s over 690 m
+are for Mission 04's flyer as its test builds it, the chassis and the turret with their
+default parts, 58 km/h in the designer's box. The 68 km/h above is the same design after
+the recording's player has tuned every slot
+([16-research](../../16-research/evidence.md#mission-04s-tree)).
 
 ### The same Route past the enemy
 
@@ -1238,8 +1241,9 @@ machine last began, as read
 ([24-motion](../../24-motion/evidence/driving.md#how-the-ai-drives-a-machine)), the same
 patrol and the same towers bring the flyer down at 17.3 s, 45.2 m short; the
 test holds it between 30 and 140 m. Each step is the read's: a go answers 0 to an engagement, so the flyer does not turn on
-them, while a stop, the towers', engages anything hostile within 1,000 and a patrol
-always ([31-packages](../../31-packages/evidence/orders.md#which-objects-run-a-behaviour)). **So the game's, as
+them. A patrol does take up a hostile, within its own ground, and a tower, which stands in
+a stop, has its guns on the nearest hostile unit within 500
+([31-packages](../../31-packages/evidence/reactions.md#a-unit-that-cannot-move)). **So the game's, as
 read, would be shot down too.** Not seen: no recording on hand flies a unit past those
 units unfought.
 
@@ -1372,14 +1376,15 @@ raiders are the enemy's, and the winged SSMs each raider carries.
 
 Status: *read*, *measured* and *seen*.
 
-"Part 6.5" (9SBZOCWv_vE) says I01 at 13:19 and nothing in the
-22:08–22:33 its second timer falls in, 72 takts later at 7.3 to 7.65 s a takt, with
+"Part 6.5" (9SBZOCWv_vE) says I01 at 13:19 and nothing about
+22:18, when its second timer falls ([below](#when-the-second-timer-falls)), with
 its bunker standing; so by then unit 14 was gone, or had lost its leave to be ordered
 ([24-motion](../../24-motion/evidence/speed.md#flag-0x800-is-the-units-leave-to-be-ordered)). It
 was gone: *seen* lost at the northern bridge at 19:29.26, 2026-12-20
 ([below](#unit-14-was-lost-at-the-bridge)). Its post, (896.9, 128.5), is 320 m from Enemy 2's Large Factory,
 which Part 6.5's satellite map shows as the player's at 21:50 and does not show at 19:55:
-inside the 500 m an idle unit takes up a hostile from
+inside the 500 m from which an idle unit takes up a hostile, which it may then follow to
+1,000 m from where it stood
 ([31-packages](../../31-packages/evidence/orders.md#which-objects-run-a-behaviour)).
 
 **What could have refused unit 14.** Unit 14, a Large Wheel Chs L-32 with four winged SSMs, is no Tiny Tower, and a single game is no
@@ -1387,6 +1392,22 @@ editor and has no mirrors; so a living unit 14 is refused the bunker only with i
 under 0.5 m/s, or if its task list will not start an attack on it, which nothing seen suggests
 (*derived*). Its wheels shot away set it burning to death; its drive under 0.5 m/s is its body
 under 4.5% ([below](#a-drive-under-05-ms-is-a-unit-at-deaths-door), 2026-12-20).
+
+### When the second timer falls
+
+**About 22:18, and within a quarter of a minute of it** (*derived* 2026-12-30). The two raids
+are 72 takts of the clan apart: a clock that steps 7 passes 622 at 623 and 1,120 at 1,127
+(`fn60` wants it strictly past). A takt comes 7.0 to 8.0 s after the last, 7.5 on average
+([When the `Mission` handler runs](objectives.md#when-the-mission-handler-runs)). Part 6.5
+saves at 13:36.0, two takts after I01, and is back in play from its load at 13:40.2, where the
+first takt is at once ([15-behaviour](../../15-behaviour/evidence/functions.md#what-else-a-superai-built-anew-starts-from)).
+The other 69 take 518 s, give or take 5, which ends at 22:18.
+
+Two things are not in that. Every unit or building the clan gains brings its next takt 1.4 s
+nearer, and a pause may put one off. The same sum for Part 6, which saves at 13:18 and is back
+at 13:57.0, gives 22:20, and its I02 is heard at 22:32. So the time is good to some 15 s, and
+22:10 to 22:35 covers it. Nothing rests on it: the warning is nowhere in the recording
+([below](#the-second-warning-is-not-in-part-65-at-all)).
 
 ### The second raid on openparkan's engine
 
@@ -1397,7 +1418,7 @@ target and no order is given. With the bunker kept standing, as Part 6.5 shows i
 the takt whose clock passes 1120, 1,198 s in, within 70 m of its post; its live top speed reads 11.14
 m/s at its least; it is sent at the bunker, function 15 answers 1 and I02 is said
 (`c03_m02s_second_raider_left_alone_takes_its_order_on_the_standing_bunker_and_warns`). So the
-recording's silence asks for something done to unit 14 before 22:08: lost, or its drive under
+recording's silence asks for something done to unit 14 before its timer: lost, or its drive under
 0.5 m/s. It was lost ([below](#unit-14-was-lost-at-the-bridge)).
 
 **With a crippled raider** (*run* 2026-12-20). The engine refuses a unit without its leave: function 15
@@ -1516,11 +1537,11 @@ second is unit 14. It stands at (737, 795) to (737, 788) from 19:26.0 to 19:28.0
 and its *LWW-3* left the target panel 1.1 s before. The player's *MWW-6 Warrior* reads
 *[attacking]* at 19:24.0–19:24.5.
 
-So when the second timer passed, 22:09 to 22:34, unit 14 had been gone for three minutes:
+So when the second timer passed, at about 22:18, unit 14 had been gone for three minutes:
 function 15 found no object for its id and answered 5 to each order, and the second raid's
 `== 1` said nothing -- as a test pins
 (`c03_m02s_first_raid_warns_for_a_lost_raider_and_the_second_stays_silent`). It was taken from its post
-with no order, 680 m up the road to the bridge, within the 1000 m an idle unit's attack may take it
+with no order, 680 m up the road to the bridge, within the 1,000 m an idle unit's attack may take it
 ([31-packages](../../31-packages/evidence/orders.md#which-objects-run-a-behaviour)); what it first took up there is
 not seen. The other losses at the bridge are not it: 19:55.86, a unit come up the road at 14.6 m/s at
 least, and 20:22.30 at 13.2 at least; and 22:13.17's comes on toward the player's base at 14.6 at

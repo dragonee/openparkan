@@ -49,7 +49,7 @@ pub struct Flare {
 ///
 /// Position 1 is the body and 0 the middle of the screen, so the chain starts just past the
 /// body and runs out the far side. A ghost's half-size is `0.25 × (viewport width / 2) ×
-/// size` in pixels, which makes the largest of them an eighth of the screen across; here it
+/// size` in pixels, which makes the largest of them a quarter of the screen across; here it
 /// is carried in clip space, where the width is 2.
 pub fn ghosts(at: Vec2, intensity: f32, aspect: f32) -> Vec<([Vec2; 4], [f32; 4], usize)> {
     FLARE_ELEMENTS
@@ -229,10 +229,11 @@ mod tests {
     }
 
     #[test]
-    fn a_ghost_is_square_on_screen_and_the_largest_an_eighth_across() {
+    fn a_ghost_is_square_on_screen_and_the_largest_a_quarter_across() {
         let chain = ghosts(Vec2::new(0.2, 0.1), 1.0, 16.0 / 9.0);
         let width = |i: usize| (chain[i].0[1].x - chain[i].0[0].x) / 2.0;
-        // Clip space is 2 wide, so an eighth of the screen is 0.25 in x.
+        // Half a ghost's width. Clip space is 2 wide, so the largest's, an eighth of the screen,
+        // is 0.25 in x.
         let largest = (0..12).map(width).fold(0.0_f32, f32::max);
         assert!((largest - 0.25).abs() < 1e-6, "{largest}");
         // The aspect keeps it square: in y it is that much times the aspect.

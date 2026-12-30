@@ -198,7 +198,9 @@ itself:
 | a factory has just made it | a random point in the open |
 | the player lets go of a robot that stands on a building, or raises its auto-driver from level 0 to 1 there | away from that building |
 | a small unit has captured the building it was told to guard | away from that building |
-| a building's construction sphere goes up, for every unit inside it or within 15 m of it | away from that building |
+| a building's construction sphere goes up, for every unit inside it or within 15 m of it, and again at each of its steps, within 20 m | away from that building |
+| a flyer with nothing to do is over ground nothing can walk on | a random point in the open |
+| a flying transport finds no way to its mine or its warehouse | a random point in the open |
 
 **A random point in the open** is on walkable ground, within 150 m of the unit on each
 axis. If 400 tries find none, the unit looks within 300 m, then 400 and then 1,000.
@@ -216,8 +218,9 @@ of a building that shows damage.
 when you let it go from there.
 
 After a capture the escape follows when the task ends, as it does after *Capture
-building*. *Search and capture* does not end there, and what gives such a unit an escape,
-if anything does, is not known.
+building*. *Search and capture* does not end there, so such a unit gets no escape. It goes
+from the building it has taken straight to the next one, as Mission 04's helicopter does
+in the recording.
 
 ## Which paths a unit leaves a building by
 
@@ -237,7 +240,8 @@ This happens:
 
 Of the 390 parts of buildings a unit can stand on, 211 have no point of the net. From
 there an escaping unit draws a new point to go to, and tries again 20 seconds later. A
-robot let go of there is not told to leave that building.
+robot let go of there is not moved, and escapes from where it stands to a random point in
+the open, as any unit with nothing to do on a building.
 
 **A flyer counts as on a building only once it has been wholly inside the sphere round
 it.** One that comes over a roof from outside is not on it, and gets no escape. One that

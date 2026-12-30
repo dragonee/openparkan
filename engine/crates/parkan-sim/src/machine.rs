@@ -391,11 +391,11 @@ impl Walker {
             limits,
             body,
             machine: Machine {
-                // The constructor puts the state index at 0 (`Control.dll:0x10006d19`) and
-                // zeroes the current-state copy but for its flags, `0x10001`
-                // (`0x10006d43`-`0x10006d49`). A zeroed record's use count is 0, so that
-                // copy does not apply and the first plan runs from index 0 to the cheapest
-                // anchor that does (docs/24, "Playing a state").
+                // The constructor puts the state index at 0 (`Control.dll:0x10006d19`), and the
+                // first attach copies the file's state 0 over the current one and queues it
+                // (`0x1003194c`, `0x1003197e`). State 0 is an anchor in every controller, so the
+                // first tick plans on it and drops that queue: at rest a robot's applies, and
+                // is the first state played (docs/24, "The state a machine starts in").
                 current: 0,
                 queue: VecDeque::new(),
                 clock_ms: 0.0,

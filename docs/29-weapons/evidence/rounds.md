@@ -254,8 +254,11 @@ round. What
 the HUD draws is [35-hud](../../35-hud/evidence/cockpit.md#the-guided-lock)'s.
 
 *Measured* over the 66 rounds in `weapon.rlb`: every one has a range, so every
-gun that loads one keeps a range gate. 17 of the 20 seekers carry a lock.
-The guns of the monsters' `ba_b_04`, `ba_b_05` and `ba_m_04` (value 2 of 0) fire untargeted.
+gun that loads one keeps a range gate. 20 of the 66 have a seeker, and 17 of the 20 carry a lock.
+The three without (value 2 of 0) are animals' rounds: `ba_m_04`, the small spider's (`a_l_04`), `ba_b_05`, the
+large spider's (`a_l_05`), and `ba_b_04`, which no gun loads. Such a gun's gate lets it fire untargeted.
+Of the 100 gun and builder components that are no clips, 39 load a round with a seeker, and
+those two alone have no lock.
 
 ## How well it steers
 

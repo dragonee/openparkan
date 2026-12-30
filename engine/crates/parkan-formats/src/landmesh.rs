@@ -80,7 +80,7 @@ pub struct LandMesh {
     pub positions: Vec<[f32; 3]>,
     pub normals: Vec<[f32; 3]>,
     /// Stream 5, the first texture stage's coordinates: the material's own texture, across
-    /// 170 to 256 world units a turn.
+    /// 70 to 512 world units a turn, by the map.
     pub uv1: Vec<[f32; 2]>,
     /// Stream 18, the second stage's: the microtexture, a turn every 20 world units.
     pub uv2: Vec<[f32; 2]>,

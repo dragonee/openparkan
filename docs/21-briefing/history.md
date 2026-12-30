@@ -237,3 +237,12 @@ Everything above is re-derived by `uv run openparkan verify`.
 
   **Now:** 2026-12-27: it stands as the recording has it with one pass a refresh of the display, and in
   no other way that was tried ([The game's own clock](evidence.md#the-games-own-clock)).
+
+- **Was:** no `THEME` plays until the briefing ends, as the recording is near silent just before.
+
+  **Now:** 2026-12-30: that near silence is the theme, which has played since the load
+  ([The world meanwhile](evidence.md#the-world-meanwhile)).
+
+- **Was:** whether a voice still speaking stops as the briefing ends is not known.
+
+  **Now:** 2026-12-30: it does. The briefing's end stops every plain sound ([The end](evidence.md#the-end)).

@@ -571,7 +571,10 @@ the dome's gradient and the nebula a constant 255, no fog.
 
 *Measured* against C02 M04's briefing at 43.5 s ("Part 4", Qqs8_i9IeUU,
 16:12.5), where the camera stands about 290 units from the generator it
-looks at and the fog ends at 498.5 in a colour of (107, 172, 25). A fog
+looks at and the fog ends at 498.5 in a colour of (107, 172, 25), by the sky's file. The
+recording shows that colour as (105, 169, 22), its own reading of the sky at the horizon
+([The lit scene against the recordings](#the-lit-scene-against-the-recordings)), and it is that
+green the check works from. A fog
 linear in the distance would keep 0.42 there, and leave no surface a green
 under 0.58 × 169 = 98; the generator's body in the recording is (64, 77, 16),
 (57, 68, 15) and (65, 90, 16) over three patches. The squared fog keeps 0.66,
@@ -824,15 +827,16 @@ ruled out.
 is the hero's camouflage ([below](#the-pod-rooms-figure-is-the-camouflages)). In Mission
 04's recording ("training mission 4 teleport", xoPlGMdKVSY) the sky's clock puts the
 scene colour at (104, 57, 71) at 408 s and (104, 57, 72) at 411 s. Ten frames a second
-over the panel's figure:
+over the panel's figure, with the factor on the **lights' share** of each channel, red, green and
+blue ([below](#the-pod-rooms-figure-is-the-camouflages), how it is taken):
 
 | seconds | where the hero stands | the figure |
 |---|---|---|
 | 360–407.2 | the landscape, up to the tower | lit: median (131, 216, 120) |
 | 407.4–407.6, 411.8–415.4 | by the tower, and round to the arch | the same light × 0.69, 0.66, 0.66 |
-| 407.8, 411.6 | a step of the stair | × 0.83, 0.48, 0.61: reddish |
+| 407.8, 411.6 | a step of the stair | the same light × 0.83, 0.48, 0.61: reddish |
 | 408.2–411.2 | the pod room | **flat, (101, 127, 70)** |
-| 415.6–421.2 | under the arch, then the chamber | × 0.77 on all three |
+| 415.6–421.2 | under the arch, then the chamber | the same light × 0.77 on all three |
 
 (101, 127, 70) is the figure's own green, 127, held up to the scene colour: **in the pod room
 its lights give it nothing**, and elsewhere they give it one colour times what they give it
@@ -873,6 +877,15 @@ whose red is over 85 (the dial's is under it), by percentile:
 | 411.4 | between two floors | 94 / 142 / 192 | 153 / 216 / 255 | 81 / 133 / 179 |
 | 418 | the chamber | 90 / 113 / 144 | 152 / 199 / 242 | 72 / 100 / 138 |
 
+- **These give the first table's factors, and not by their medians** (*measured* again
+  2026-12-30). Red and blue come by the 95th percentile, the most lit pixels: 156 ÷ 187 = 0.83
+  and 111 ÷ 181 = 0.61 on the stair, 144 ÷ 187 = 0.77 and 138 ÷ 181 = 0.76 in the chamber. Green
+  comes by the median less the figure's own 127, its 95th being held at 255 in the open: (171 −
+  127) ÷ (219 − 127) = 0.48 and (199 − 127) ÷ (219 − 127) = 0.78. The control is the row this
+  table lacks: by the tower, at 407.4–407.6 and 412–415 s, the same three measures give 0.69–0.70,
+  0.67–0.77 and 0.63–0.69, against the first table's 0.69, 0.66 and 0.66. The plain ratios of the
+  medians, 0.88, 0.78 and 0.65 on the stair and 0.84, 0.91 and 0.81 in the chamber, take in what
+  is no light: the figure's green, and the scene colour that holds up its dark side.
 - **The step is in the light, not after the lighter.** From the open to the chamber the 95th
   percentiles of red and blue fall by 0.77 and the 5th hold. What drops is the lights' share,
   which the lighter adds before it takes the floor. A factor after the lighter would take

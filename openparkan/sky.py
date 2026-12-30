@@ -220,11 +220,11 @@ EVENT_SLOT = {2: 8, 3: 7}
 #: ``position`` is the fraction of that line -- 1 is the sun itself, 0 the
 #: middle of the screen, negative the far side, and the first element sits at
 #: 1.2, past the sun.  ``size`` is scaled by ``FLARE_SCALE`` and half the
-#: viewport width, so the largest ghost is an eighth of the screen across.
+#: viewport width to a half-size, so the largest ghost is a quarter of the screen across.
 #: ``colour`` is a D3D ARGB constant whose alpha the engine multiplies by the
 #: flare's own intensity.  ``texture`` picks between the two flare slots of
-#: ``sky.wea`` -- which of the pair the engine calls 0 is not established, so
-#: this takes 0 as ``flare`` and 1 as ``flare2``.
+#: ``sky.wea``: 0 is slot 5, ``flare``, and 1 slot 6, ``flare2``
+#: (``0x1007cb05``, ``0x1007cc0a``).
 FLARE_ELEMENTS = (
     (1.2, 0.2, 0xFFB090A3, 0),
     (0.7, 0.3, 0xFF5A58BB, 0),

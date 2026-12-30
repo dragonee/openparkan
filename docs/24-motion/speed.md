@@ -162,7 +162,8 @@ only slowly, and the L-8f hardly at all. "Level" is one of two things:
 - **along the ground**: the six wheeled and tracked chassis, the Large Walking Chs
   in all but one of its states, the Tiny Spider in about half of its own, and two
   of the animals;
-- **upright**: everything else, the hero and all the flyers among them.
+- **upright**: everything else, the hero and all the flyers among them, but for the
+  Transformer in one state of its 131.
 
 **A lean steers a machine the AI drives.** The AI gives a machine its speed
 relative to the leaning hull, and the game applies it relative to the hull without

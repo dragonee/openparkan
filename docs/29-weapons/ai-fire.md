@@ -149,8 +149,8 @@ Each gun also has a timer, on top of its own rate of fire:
 | 1 or 2 | 0.5 to 2 s |
 | no limit | nothing |
 
-With a clip of 18 rockets that is 1.7 to 3.3 seconds. The wait is divided by a figure that goes with the
-difficulty level. Nearly half the guns of the machines and buildings in the missions, 258 of 551, have no
+With a clip of 18 rockets that is 1.7 to 3.3 seconds. The code can divide the wait by a figure for the
+difficulty, but no unit is ever given one, so it is the same on every level. Nearly half the guns of the machines and buildings in the missions, 258 of 551, have no
 limit and so no wait.
 
 The timer is used up even when the line is blocked. A gun whose line has just cleared does not always fire at

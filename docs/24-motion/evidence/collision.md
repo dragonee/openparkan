@@ -50,7 +50,7 @@ Status: *read*.
     `{0xfff, 0, 1, 2}`, which is `AniMesh.dll`'s own default, so the slot
     answers the sphere over the exterior nodes' boxes
     ([Finding the ground](ground.md#finding-the-ground)) — the sphere whose centre
-    the ground contact holds the body about.
+    the ground contact starts its search from, and holds a flyer's body about.
   - **A building's second is its construction sphere** (*read* 2026-10-10). The
     fill asks its device manager, interface `0x204`, slot 12 with 2
     (`0x1001ffb3`–`0x1001fffa`, `0x1002c500`), and copies the four floats it
@@ -187,8 +187,8 @@ Status: *read*.
   that building, the context of the pass it is a member of, with no swept test
   (`0x1001c1ae`), and to that pass's other members and visitors — units and
   rounds. Another building, a tree or a stone is never brought into it: none has
-  a contact record, and a pair of two without one is dropped. It is one of the
-  two things that carry a mover over a bridge's join
+  a contact record, and a pair of two without one is dropped. It is what
+  carries a mover over a bridge's join
   ([The cap where two halves meet](ground.md#the-cap-where-two-halves-meet)).
 - **Nothing takes a unit out of the pair with the building it stands in**
   (*read* 2026-10-01). From the top of the pass (`0x1001c040`) the gates are

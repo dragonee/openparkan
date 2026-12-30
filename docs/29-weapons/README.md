@@ -50,6 +50,9 @@ Not seen in a recording, though the code says what should happen:
   and a taser or a flamer holding its fire on a first target past its range. Both are
   [being looked for](../../OPEN-QUESTIONS.md#does-a-recording-show-the-two-rules-of-an-unguided-guns-range);
 - a unit that stands on a building firing without aim;
+- a machine under orders waiting less between its shots than [the table](ai-fire.md#the-wait-between-shots)
+  says. By the code, while it goes somewhere, attacks, leaves a building or stops, its guns' timers are
+  cleared every 0.45 to 0.9 seconds. That leaves out gun towers and machines too crippled to move;
 - a new robot's laser heard once as the robot is made;
 - smoke at each shot of a gun that takes no clip, such as the *LSW-1 Warrior*'s;
 - a held guided gun ignoring its lock during a shot, which is worked out and not read.

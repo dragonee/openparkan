@@ -1707,3 +1707,24 @@
 - **Was:** the Main Teleport's two red lamps go out in C02 M04's briefing, 16:16.5–16:22.5 of "Part 4", because the last bits of a float say its own arch hides them.
 
   **Now:** 2026-12-13: it is day by then, and a lamp burns by night ([11-effects](evidence/sprites.md#a-lamp-burns-by-night)).
+
+- **Was:** the hero's breath, mixed into Mission 01's recording as loud as a voice, is found at every one of its starts.
+
+  **Now:** 2026-12-30: at a voice's gain of 0.257 it is found at 3 to 12 of 22, by the six plain correlations tried. Every
+  start shows only from 0.45, and the scores first given for them, 0.08 to 0.15, are those of a gain of about 0.5
+  ([The hero's breath](evidence/sounds.md#the-heros-breath)).
+
+- **Was:** an explosion's radius is 2 on every record ending in `_l`, 3 on every `_m` and 4 on every `_b`.
+
+  **Now:** 2026-12-30: on six of the 144, `explode_frt_*` and `explode_rbr_*`, and on no other
+  ([`.exp`](evidence/running.md#exp--what-an-explosion-sets-off)).
+
+- **Was:** one call in the install outside `Terrain.dll` draws an effect manager, the mesh's draw.
+
+  **Now:** 2026-12-30: two do, both in `AniMesh.dll` and both in the list of 57 the search gives; the draw of one part ends
+  in the other ([Which draw reaches a unit's own manager](evidence/sprites.md#which-draw-reaches-a-units-own-manager)).
+
+- **Was:** of the 31 bolts 26 keep their width and 5 halve it.
+
+  **Now:** 2026-12-30: 4 halve it and one, a taser's, goes from 1.5 to 0.5
+  ([Bolts](evidence/beams.md#bolts)).

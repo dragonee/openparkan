@@ -521,7 +521,7 @@
   **the engine right**. Every keyframe of the twelve Let's Play videos, about one in 5 s, and two frames a
   second of the seven 960 × 720 recordings, 2,483 frames with a map open, were swept. Part 9 (*Dead
   City*, `jCwaTHDE8RM`) shows it at 17:14 to 17:35 and at 1:41, 10:59 to 11:24 and 12:35: four selected
-  warbots on the cockpit's satellite map each have a pale green line from the middle of the mark to a
+  warbots on the commander's satellite map each have a pale green line from the middle of the mark to a
   3 × 3 pale yellow square, and at 17:32 all four swing to one new square, the place just clicked, and
   the units close on it (the coordinator looked at 17:30). The squares read (200, 198, 101) against the
   read's (200, 200, 100), 13 to 14 pixels at 4.46 a layout unit; the lines read red and blue at the read's
@@ -616,3 +616,19 @@
 
   **Now:** 2026-09-22: by its Type and its size class, as the game does
   ([A building's name](evidence/target-panel.md#a-buildings-name)).
+
+- **Was:** the target panel is *seen* to read *"0 m"* at a few metres.
+
+  **Now:** 2026-12-30: the note named no recording. What was taken for it is most likely the 8 between a 7 and a 9 in
+  "training mission 1". By the code a *"0 m"* takes a target
+  within half a metre, centre to centre, and none was found ([Distance](evidence/target-panel.md#distance)).
+
+- **Was:** in "training mission 4" the factory's icon shows from 120 s and the research centre's from 128 s.
+
+  **Now:** 2026-12-30: from 117.8 and 124.5 s, at 10 frames a second
+  ([The marks against the recordings](evidence/screens.md#the-marks-against-the-recordings)).
+
+- **Was:** the last 4% of the hero's radar is 8 m.
+
+  **Now:** 2026-12-30: 10 m. The heroes of both missions looked at carry a radar of 250 m, and no hero one of 200: they
+  have 250, 300 or 400 ([The marks against the recordings](evidence/screens.md#the-marks-against-the-recordings)).

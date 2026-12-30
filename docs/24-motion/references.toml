@@ -3546,6 +3546,14 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x10038e31"
+kind = "site"
+name = "local path generator: answers 0 with the global queue empty"
+doc = "docs/24-motion/evidence/driving.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x10038e38"
 kind = "site"
 name = "local path: its finish, the global queue's head, copied whole"
@@ -3557,6 +3565,14 @@ module = "Behavior.dll"
 at = "0x10038ea8"
 kind = "site"
 name = "local path generator: asks whether a next place is held (0x10040f90), the first of two"
+doc = "docs/24-motion/evidence/driving.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10038eaf"
+kind = "site"
+name = "local path generator: a place ahead held by a clan mate, to the answer 1"
 doc = "docs/24-motion/evidence/driving.md"
 read = true
 
@@ -3850,9 +3866,25 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x1003a412"
+kind = "site"
+name = "local path generator, hall-way leg: answers 0 with the global queue empty"
+doc = "docs/24-motion/evidence/driving.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x1003a418"
 kind = "site"
 name = "local path generator: asks whether a next place is held (0x10040f90), the second of two"
+doc = "docs/24-motion/evidence/driving.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1003a41f"
+kind = "site"
+name = "local path generator, hall-way leg: a place ahead held by a clan mate, to the answer 1"
 doc = "docs/24-motion/evidence/driving.md"
 read = true
 
@@ -4274,6 +4306,14 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x1003d52c"
+kind = "site"
+name = "walker takt: a generator that answered 0 ends the takt's tries"
+doc = "docs/24-motion/evidence/driving.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x1003d534"
 kind = "site"
 name = "walker takt: six tries at most while the trajectory holds fewer than 3 points"
@@ -4309,6 +4349,14 @@ module = "Behavior.dll"
 at = "0x1003d719"
 kind = "site"
 name = "walker takt: with no place in the local queue, runs the local path generator (0x10038e00)"
+doc = "docs/24-motion/evidence/driving.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1003d722"
+kind = "site"
+name = "walker takt: the generator's answer 0 remembered"
 doc = "docs/24-motion/evidence/driving.md"
 read = true
 
@@ -5394,6 +5442,30 @@ read = true
 
 [[entry]]
 module = "Control.dll"
+at = "0x10007a10"
+kind = "site"
+name = "attach, message 4 with an argument: whether the machine's clock +0xe4 is still 0, its first attach"
+doc = "docs/24-motion/evidence/states.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10007b63"
+kind = "site"
+name = "first attach: the state index +0xfc put at the end of the state queue"
+doc = "docs/24-motion/evidence/states.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10007b95"
+kind = "site"
+name = "first attach: the file's record of the state at that index copied whole over the current state, +0x100"
+doc = "docs/24-motion/evidence/states.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
 at = "0x10007b99"
 kind = "site"
 name = "attach, message 4: the pass over every state's contacts (0x10019df0), first of two calls"
@@ -5853,6 +5925,14 @@ module = "Control.dll"
 at = "0x1000cc1a"
 kind = "site"
 name = "round's tick: the state index +0xfc taken off the queue"
+doc = "docs/24-motion/evidence/states.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000cc4b"
+kind = "site"
+name = "a round's tick copies the state it takes off the queue into +0x100"
 doc = "docs/24-motion/evidence/states.md"
 read = true
 
@@ -7466,6 +7546,14 @@ read = true
 
 [[entry]]
 module = "Control.dll"
+at = "0x1001b3bd"
+kind = "site"
+name = "ground contact: with state bit 0x4 set, a machine on its contact points, the lift by the agent sphere's radius is passed over"
+doc = "docs/24-motion/evidence/ground.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
 at = "0x1001b3c3"
 kind = "site"
 name = "ground lift without state bit 4: (ground z - centre z) + r when the ground point is less than r below, else 0"
@@ -8493,6 +8581,30 @@ module = "Control.dll"
 at = "0x1003089b"
 kind = "site"
 name = "physical model takt: dt is the difference of two times in singles"
+doc = "docs/24-motion/evidence/states.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10031868"
+kind = "site"
+name = "derived control system, attach: whether the clock +0xe4 is still 0, its first attach"
+doc = "docs/24-motion/evidence/states.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003194c"
+kind = "site"
+name = "derived control system, first attach: the state index put at the end of the queue"
+doc = "docs/24-motion/evidence/states.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1003197e"
+kind = "site"
+name = "derived control system, first attach: the file's record of that state copied over +0x100"
 doc = "docs/24-motion/evidence/states.md"
 read = true
 

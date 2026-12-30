@@ -647,7 +647,8 @@ def check_uv(check, game: Path) -> None:
           f"its gradient is {min(grads):.2f} to {max(grads):.2f} uint16 a world unit on all "
           f"{len(grads)} maps: 51.2, which at 1024 to the turn is 0.05 a unit, the setting "
           f"MicroTexScale nothing reads.  Stream 5 varies by map instead, one turn in "
-          f"{min(base_turns):.0f} to {max(base_turns):.0f} units")
+          f"{min(base_turns):.0f} to {max(base_turns):.0f} units by the median over each "
+          f"map's first 2000 faces")
 
     names = {m.texture_name(1, t) for t in m.face_tex1}
     check("Land.msh: texture indices resolve through Land1.wea", "WATER" in names,
@@ -1040,10 +1041,11 @@ def check_materials(check, game: Path) -> None:
         if all(t.upper().split(".")[0] in known for t in m.textures):
             counted += 1
         names += len(m.textures)
-    check("Material.lib: every material names a texture that exists",
+    check("Material.lib: every texture a material names exists",
           counted == total,
-          f"{counted}/{total} materials name only textures that are in "
-          f"Textures.lib, {names} names in all; reading them by pattern "
+          f"{counted}/{total} materials name no texture that is not in "
+          f"Textures.lib, {names} names in all, and one that names none passes; "
+          f"reading them by pattern "
           f"instead of by offset left 14 that did not, qqds.7 and 0FAIR.0 "
           f"among them")
 
@@ -1104,8 +1106,8 @@ def check_materials(check, game: Path) -> None:
     check("Material.lib: the class byte draws no distinction the track count "
           "does not",
           bool(twins) and twins <= ground,
-          f"all {len(twins)} materials with a second track carry a class below "
-          f"{materials.GROUND_CLASSES} and no material above it has one, so "
+          f"all {len(twins)} materials with exactly two tracks carry a class below "
+          f"{materials.GROUND_CLASSES} (one with more tracks is not asked), so "
           f"the ground's M twin -- the one thing the class byte separates that "
           f"a renderer acts on -- is already in the track count.  Classes "
           f"0..{materials.GROUND_CLASSES - 1} hold {len(ground)} materials in "
@@ -5811,7 +5813,7 @@ def check_damage(check, game: Path) -> None:
           variant_named == variant_nodes > 0,
           f"all {variant_nodes} nodes that carry a second five-slot block name "
           f"an explosion in their .ndp, and the block holds the same part with "
-          f"pieces gone: fewer triangles on {shrinks}/{compared}")
+          f"pieces gone: no more triangles than the whole one on {shrinks}/{compared}")
 
 
 #: The two turret records whose table carries the one blast outside the rounds.
@@ -17749,8 +17751,9 @@ def check_turrets(check, game: Path) -> None:
           and all(paid[t] for t in paid) and len(paid) == 4,
           f"over the {len(player)} trees a player reads and all "
           f"{len(designs.CHASSIS_PREFIXES)} factory grades, every chassis a page lists "
-          f"and then every turret its e_tur_ socket offers: {len(reachable)} turrets, none "
-          f"of the six.  The chassis listed are {', '.join(sorted(listed))} -- never "
+          f"and then every turret its e_tur_ socket offers, as a mission starts: "
+          f"{len(reachable)}, none of the six.  "
+          f"The chassis listed are {', '.join(sorted(listed))} -- never "
           f"r_b_05, r_b_06 or any r_h_*, whose page prefix the grade switch never emits.  "
           f"Control: the paid turrets come back where their categories say, "
           + ", ".join(f"{t} in {n}" for t, n in sorted(paid.items())))
@@ -19959,7 +19962,7 @@ def check_turret_channels(check, game: Path) -> None:
     spread = Counter(round(w, 1) for w, _, _ in nearest)
     check("turrets.rlb: no camera's look comes within 9.9 degrees of its own up",
           len(nearest) >= 61 and not unposed and closest[0] > 9.9,
-          f"over {len(nearest)} camera components the look's closest approach to the up, "
+          f"over {len(nearest)} records with a camera the look's closest approach to the up, "
           f"at either end of every frame their channels play, is {closest[0]:.2f} degrees "
           f"({closest[1]}); the pitch limits keep "
           + ", ".join(f"{n} at {a:g}" for a, n in sorted(spread.items()))

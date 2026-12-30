@@ -3735,11 +3735,12 @@ fn mission_03s_factory_being_upgraded_drops_its_build_and_takes_no_other() {
 /// Mission 03's transport round against the recording (docs/23, "A transport's round"). On the
 /// Ore bar, its edge fitted a frame at a time, the recording's two unloadings run 304.9-325.0 s
 /// and 395.6-415.7 s: 90.7 s from start to start, 70.6 s from the end of the first to the start
-/// of the second. The engine's transport, walking as the walker is read, comes within 4 s of
-/// both: its way between the mine's loading place and the warehouse's unloading place, 380.3 m
-/// apart, runs through each building's first exit, out of one hall way and into the other, at
-/// rest at both ends. Neither walk is the 15.9 s the straight 380 m takes at its live top speed,
-/// and two such walks with the loading and the unloading would make a round of 71.5 s.
+/// of the second. The engine's transport, walking as the walker is read, takes 90.9 and 70.4 on
+/// this run, and the way its search draws moves a round by a few seconds. Its way between the
+/// mine's loading place and the warehouse's unloading place, 380.3 m apart, runs through each
+/// building's first exit, out of one hall way and into the other, at rest at both ends. Neither walk is
+/// the 15.9 s the straight 380 m takes at its live top speed, and two such walks with the loading and
+/// the unloading would make a round of 71.5 s.
 #[test]
 #[ignore = "needs the game install"]
 fn mission_03s_transport_round_takes_the_recordings_time() {
@@ -3811,22 +3812,21 @@ fn mission_03s_transport_round_takes_the_recordings_time() {
 }
 
 /// Mission 03's transport at each building's first exit, against the recording re-timed against
-/// the hall ways' own vertices on the satellite map (docs/23, "A transport's round"). The mine's
-/// hall way runs straight from its exit, vertex 4, by vertex 5 to the loading place 3, 11.6 and
+/// the hall ways' own vertices on the satellite map (docs/23, "At each building's first exit").
+/// The mine's hall way runs straight from its exit, vertex 4, by vertex 5 to the loading place 3, 11.6 and
 /// 34.1 m: 2.2 and 6.6 of the map's pixels, where the recording's mark stands at the exit and one
 /// pixel pair on. Both of the recording's approaches stand at the exit, 1.2 and 2.2 s, and take
 /// 4.8 and 5.3 s from it to the place; the second, in the open, slows from 20 m/s over the last
-/// 20 m before it in 2.3 s. Its "8 s from the first exit" was timed from that slowing. The
-/// storage's two take 4.9 and 4.0 s from its exit to its place, after standing 2.8 and 1.5 s.
-/// Between the two exits, from 10 m out of one to 10 m short of the other, the recording's
-/// walks take 13.5 and 14.6 s, and a third 14.3 s with a stand of 1.9 s 20 m short of the
-/// storage's.
+/// 20 m before it in 2.3 s. The storage's two take 4.9 and 4.0 s from reaching its exit to its
+/// place, 2.8 and 1.5 s of them standing at the exit. Between the two exits, from 10 m out of one
+/// to 10 m short of the other, the recording's walks take 13.5 and 14.6 s, and a third 14.3 s with
+/// a stand of about 1.5 s 20 to 22 m short of the storage's.
 ///
-/// The map shows the mark a 5 m pixel at a time, so the transport is at its exit here once it is
+/// The map moves the mark 7.8 m a step, so the transport is at its exit here once it is
 /// within 4 m of the vertex: the Wizard's samples a state step ahead bring it to rest about 3 m
 /// short of the exit and take it over the vertex at speed (docs/24, "How the AI drives a
-/// machine"). The place is where its task puts it to its loading or unloading, a full takt after
-/// its walker is done (docs/23, "A transport's round").
+/// machine"). The place is where its task puts it to its loading or unloading, at its unit's first
+/// full takt after its walker is done (docs/23, "At its place, until its task's takt").
 #[test]
 #[ignore = "needs the game install"]
 fn mission_03s_transport_stands_at_each_first_exit_and_walks_the_hall_way_in_the_recordings_time() {

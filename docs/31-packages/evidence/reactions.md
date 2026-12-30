@@ -211,7 +211,9 @@ in the editor (`+0xa04 & 4`, from the game mode's bit 2, `bEditorMode` as
 | an attack an interrupt made (`0x10026b10`) | 1 to a firer that scores above its own target, else 0 (`0x10026c7a`–`0x10026c89`). The score is 1000 ÷ (*d* + 10) across the ground, 0 from 700 or with no snapshot record (`0x10026cd0`) | its own |
 | an attack an order gave (`+0x54` 1) | 0 | |
 | migrate (`0x1002c640`) | 1 | by where the animal and the firer stand, across the ground ([below](#a-migrating-animals-attack)) |
-| standby, shutdown, go, transport, build, capture and capture building, search minerals, random go, boarding, research, the construction sphere | 0 | |
+| refit (`0x1002e710`) | 0, as to every reason but the 4 nobody asks | |
+| upgrade (`0x10033200`) | 0, on its way to the building and at work on it alike | |
+| standby, shutdown, go, transport, build, capture and capture building, search minerals, random go, the escape, boarding, research, the construction sphere | 0 | |
 
 ## The call for help
 
@@ -405,10 +407,12 @@ It picks on a timer of its own, every 1.98 to 2.94 s (`0x10024092`, *read* 2026-
 target it has in between, whatever mode or id is asked for meanwhile
 ([29-weapons](../../29-weapons/evidence/rounds.md#when-a-turret-lets-its-target-go)). It starts in mode 2. **A task asks for a mode when it starts**, and some again
 in their takt, through `0x10023f30` with {mode, logic id, 0.5}. The request is
-kept unless `+0x5c` or `+0x60` is set. It also refreshes every gun's fire
-frequency with the difficulty block's `Fire_FreqFactor` (`0x1001b650`), the
+kept unless `+0x5c` or `+0x60` is set. It also gives every gun its wait
+again, over the difficulty block's `Fire_FreqFactor` (`0x1001b650`), the
 default 1 on every unit
-([26-damage](../../26-damage/evidence/life.md#the-difficulty-block-every-behaviour-holds)).
+([26-damage](../../26-damage/evidence/life.md#the-difficulty-block-every-behaviour-holds)),
+and that ends a wait which is running
+([29-weapons](../../29-weapons/evidence/ai-fire.md#the-wait-between-shots)).
 
 | mode | asked by |
 |---:|---|
@@ -465,8 +469,9 @@ same function (`0x10024f99`), once a gun's score clears the bar
 Status: *measured*, *read*, *derived* and *seen*.
 
 *The Field Base* ends with a fight the scripts stage: three enemy flyers are sent
-at the base once the player has built four warbots, and objective 5 completes
-when the enemy clan has no robots. The scripts' tests and messages are
+at the base once the player has built four warbots, and the fifth and last objective
+completes when the enemy clan has no robots. The objectives screen numbers them from 1
+and the scripts from 0, so the screen's 4 is the script's 3. The scripts' tests and messages are
 [34-progression](../../34-progression/)'s; what the units do is this page's.
 
 ### What the scripts give
@@ -481,7 +486,8 @@ Status: *measured*.
 - **The neutral clan does nothing.** `tut3_nt` only reads its base, and `Ntrl`
   is clan type 3, so its Small Bunker and Small Generator run no radar, takt or
   fire control until they are captured.
-- **The player's script sends the enemy.** When objective 4 completes,
+- **The player's script sends the enemy.** On the run that completes the fourth
+  objective, *"4. Build four warbots"* (`fn30(OBJECTIVE_COMPLETE, d3)`, node 114),
   `tut3_pl2` gives `ORDER_ROBOT_PATROL` (4), `INSERT_ORDER_REPLACE`,
   `TARGET_BY_PLACE`, parameter `d0` = 0:
 

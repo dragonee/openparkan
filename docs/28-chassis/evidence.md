@@ -121,11 +121,11 @@ detection shield all zeros; its fight shield grows with size — tiny 100 a
 sector recharging 10, small 200/20, medium 300/30, large 500/50, the hero
 1,000/100, all at 2 a point.
 
-A few chassis carry more than the six: the Transformer, the L-7f, L-8f and S-7f
-a second store of 1,000,000 at 1,000 a second, the Small Tower a generator;
+A few chassis carry more than the six: five, the Transformer, the L-7f, L-8f, S-6f
+and S-7f, a second store of 1,000,000 at 1,000 a second, the Small Tower a generator;
 every wheeled and tracked chassis and most flyers unlabelled class-3
-records naming wheel, track or rotor nodes. `r_l_06` (S-6f) is a whole unit in one controller —
-turret, camera, radar, deflector, detection shield and two guns — and no
+records naming wheel, track or rotor nodes. The S-6f (`r_l_06`) is besides a whole unit in
+one controller — turret, camera, radar, deflector, detection shield and two guns — and no
 assembly uses it.
 
 ### A fitted part takes over its slot
@@ -154,10 +154,14 @@ one control system, and **how depends on the part's `objects.rlb` tag**.
   armour numbers.
 
 So for an internal part the `.dat`'s "attachment node" is not a node: it is **the
-index of the slot in its parent's controller**. *Measured*: all 3,828 internal parts
-and clips in `UNITS` give the index of a parent component of their own class, whose
-label, where it has one, prefixes their name (the animals' slots are unlabelled);
-shifted one index on, 687 would. The 1,417 external parts attach to mesh nodes.
+index of the slot in its parent's controller**. *Measured*, by the records' tags: of the
+3,832 internal parts and clips (`INTO`) in `UNITS`, 3,828 give the index of a parent
+component of their own class, whose label, where it has one, prefixes their name (the animals' slots are unlabelled);
+shifted one index on, 687 would. The other four are `tel_l_n1.dat`'s, whose parent,
+`u_tel_def_a_03`, has no record in `objects.rlb`, so there is no controller to hold them
+against. All 1,417 external parts (`EXTO`) attach to mesh nodes. The `.dat`'s own class
+number calls 26 of those armour and 23 of the clips guns
+([07-objects](../07-objects/evidence/files.md#the-game-goes-by-the-tag-and-not-by-the-class-number)).
 
 **What a unit ends up with** is therefore the fitted parts' figures, not the slots':
 
@@ -429,7 +433,7 @@ flyers' records, whose first value is 0.5.
 |---|---|---|---|
 | `0x01070C00` / `0x02040C00` | 1 and 0.5 | the drive wheels and tracks of all six wheeled and tracked chassis, left and right | forward speed ∓ half the turn: skid steering |
 | `0x00000004` | — | two wheels of the Small Wheel Chs and four of the Medium | set to the turn rate: steering |
-| `0x00000001` | 1 and 1 | a node above every wheel of the three wheeled chassis, and the four belts of the M-42t and the L-42t | the gap under its contact: a suspension |
+| `0x00000001` | 1 and 1 | a node above every wheel of the three wheeled chassis, the M-42t's four belts themselves, and the node each of the L-42t's four belts hangs from | the gap under its contact: a suspension |
 | `0x8000000C`, `0x8100000C`, `0x8200000C` | — | engines and wings of four flyers | a switch on forward speed ÷ top: they tilt |
 | `0` | 1 | the T-2's two rotors, and the building's | a constant: they spin all the time |
 
@@ -959,8 +963,9 @@ reaches an end**, and nothing afterwards sends the mast down.
   `+0xac`, which would cover the four latches, and each on another object: `MBehaviour`'s
   own `+0xac` (`0x100036d5`), the members its constructor builds at `+0xb8`, `+0x220` and
   `+0x694` (`0x10003701`, `0x10003712`, `0x10003900`), the `+0xb8` member again from the unit
-  takt (`0x10005202`, `0x10005251`), and the constructor of a class with a table of its own
-  (`0x10035aa0`, vtable `0x100596e8`); none at the set's `+0x3d0`. The control is the same scan on the siblings below, which returns
+  takt (`0x10005202`, `0x10005251`), and the patrol task's destructor (`0x10035aa0`, called by
+  slot 1 of the task's table, `0x10035a80`), which frees the task's list and leaves its base
+  class's table, `0x100596e8`; none at the set's `+0x3d0`. The control is the same scan on the siblings below, which returns
   their two and three callers. `Control.dll` sets property `0x600` itself at three sites,
   for classes `0x18` and `0xf` (`0x10007c7d`, `0x10031ab2`, `0x10012c87`), and writes a 2
   into an item's word in one place, the item's own reading of a progress sent to it
@@ -1177,9 +1182,10 @@ a turning node carries.
 modules is 31 and 35. Three of each are the control system's own — the setter's 100
 (`Control.dll:0x1000472a`, `0x1000473c`), the constructor's zero (`0x10006cd2`, `0x10006ccc`)
 and the tick's count down (`0x1000c843`, `0x1000c854`); none of the 19 and 10 accesses to the
-two offsets in `Control.dll` adds to or takes from one in place. The module's other seven and four stores are constructors of other classes, the camera's,
-the turret's, the gun's and the fight shield's (`0x100233d0`, `0x10027050`, `0x10027110`,
-`0x100294c0`, `0x10025460`) and the camera's shake (`0x10023ab0`), and the other modules' 21 and
+two offsets in `Control.dll` adds to or takes from one in place. The module's other seven and four stores are the constructors of other classes, the camera's,
+the turret's, the gun's and the fight shield's (`0x100233d0`, `0x10027050`,
+`0x100294c0`, `0x10025460`), the turret's destructor (`0x10027110`, slot 0 of its table) and the
+camera's shake (`0x10023ab0`), and the other modules' 21 and
 28 are on objects of their own, which no module but `Control.dll` lays out (the 21 are read one
 by one below; that it holds of the 28 is *inferred*: they were not each followed). The fields are
 also met in the coordinates
@@ -1237,8 +1243,9 @@ into a buffer a call has just returned; `memset` is called from the runtime alon
 #### What could call the setter
 
 So a countdown is set only through slot 8. **Of the calls to it that could set one** (*read*,
-as a narrowing): of the 746 calls through `+0x20`, 86 push two words, and the slot takes its
-mode second (`0x10004710` reads it at `[esp + 8]`, `ret 8`). 12 of the 86 push 0 or 1 as the
+as a narrowing): of the 746 calls through `+0x20`, 80 push two words, counted back to the last
+call, return or unconditional jump, and the slot takes its
+mode second (`0x10004710` reads it at `[esp + 8]`, `ret 8`). 12 of the 80 push 0 or 1 as the
 mode: the building's two; two on the display
 (`iron3d.dll:0x100658e7`, `0x1008d8a7`), whose `+0x20` is its height's getter
 (`services.dll:0x10004ac0`, a plain `ret`), the 1 and the `0x99000000` pushed before it being the
@@ -1249,15 +1256,15 @@ file* (`Terrain.dll:0x1001788d`), a part's mesh as a model merges it, its answer
 (`AniMesh.dll:0x1000a6f9`), the flat-colour draw of an object (`iron3d.dll:0x1003606d`), the
 ini's `RENDER_QUALITY` setter, which hands the same receiver 1, 2 or 3 (`0x10061705`), the
 wingman selector on the game's `+0x50` (`0x1006dbee`, `0x1006dc25`), and a resource the
-resource manager has just made (`services.dll:0x10007cc2`, `0x100099e9`). 38 push a register or
-a field, the agent's render among them, and the other 36 some other constant. The five of the eight that pass
+resource manager has just made (`services.dll:0x10007cc2`, `0x100099e9`). 33 push a register or
+a field, the agent's render among them, and the other 35 some other constant. The five of the eight that pass
 0, and the registers, are followed next; the landscape's, the mesh's and the ini's, which pass 1
 and so could set `+0xd0` alone, were not followed to a `QueryInterface`.
 
-**Which calls are on an `IControl`** (*read*, as a search). Of the install's 746 calls through
-`+0x20`, 84 push exactly two words; five are on an `IControl` that a `QueryInterface` for `0xa`
+**Which calls are on an `IControl`** (*read*, as a search). Of the 80 two-word calls through
+`+0x20`, five are on an `IControl` that a `QueryInterface` for `0xa`
 answered: the three calls above — the agent's passes its argument in a register — and two in
-`iron3d.dll` passing 4 and 5 (`0x1009e84c`, `0x10060514`). Of the other 79, those that could set
+`iron3d.dll` passing 4 and 5 (`0x1009e84c`, `0x10060514`). Of the other 75, those that could set
 `+0xd4` are followed below. A search for `push 0 or 1; push object` in front of a slot-8 call finds
 none it can put on an `IControl`, and a search by field misses the building's call the way
 [09-method.md](../09-method.md#searches-that-do-not-discriminate-so-nobody-repeats-them)
@@ -1267,8 +1274,7 @@ describes: `Terrain.dll` is not optimised, its constructor makes the field's add
 
 **Every call that could set `+0xd4`, followed** (*read* 2026-12-18, as a sweep). Only a mode of 0
 sets the countdown that runs the life update and the power tick, so the calls that matter are
-those that hand the slot 0 or a register. Counted by the pushes since the last call, jump or
-return, 80 of the 746 calls through `+0x20` push two words: 47 a constant as the mode, 33 a
+those that hand the slot 0 or a register. Of the 80, 47 push a constant as the mode and 33 a
 register. Each was followed to its receiver.
 
 - **The six that pass 0.** The building's (`Terrain.dll:0x10058e3f`); the flat-colour draw's,
@@ -1295,7 +1301,7 @@ register. Each was followed to its receiver.
   message's handler (`0x100a0f1f`); a file, just after `SetFilePointer` (`Ngi32.dll:0x10012aa1`);
   a sound (`services.dll:0x10011a99`); and the material manager (`Terrain.dll:0x10045d8c`).
 - **The control.** The same count finds the two renders' calls known to set it, and with a push
-  counted across a jump it adds only four calls of the C runtime's stream code, which take their
+  counted across an unconditional jump it comes to 84, adding only four calls of the C runtime's stream code, which take their
   object in `ecx` (`iron3d.dll:0x100ae9aa`, `0x100b2690`, `services.dll:0x1002acbb`,
   `0x1002ea27`); the twelve one-word calls across a branch are deleting destructors and getters
   with the object in `ecx` or alone. The setter sits in slot 8 of all three of the control

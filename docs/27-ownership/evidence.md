@@ -59,7 +59,9 @@ mesh:
 | large ruin | — | 1 (`0x620`) | — |
 | bridges, the other ruins | — | — | — |
 
-Every one of the 25 pods is indoors; not one carries the ground-level bit. The
+Every pod is indoors; not one carries the ground-level bit. They are 21, one to
+each hall way that has any, on 25 building models: the six tower models share two hall
+ways, the three heavy ones `fr_b_tower`'s and the three light ones `fr_m_tower`'s. The
 large ruin is the odd one out: a dock with no pod, so a charger nobody can
 capture. It is the free-standing charging station of *The Last Gate*: the only
 building the player's clan starts with there is `b_ruin.dat`, and no other
@@ -210,8 +212,11 @@ So a unit sitting in a dock is full in ten seconds, whatever it is.
   in places send a hero to — and one teleport-out place on the large ruin
   `fr_b_ruin` (*measured*). The other 43 pods, docks and ore places count a unit
   only while it stands.
-- **So a dock charges nobody driving through it**, and a capturer must stop on
-  the pod (*derived*).
+- **So a dock charges nobody driving through it** (*derived*). A pod's place counts its
+  occupants by the same rule, but the tick does nothing for them (`0x10018ac0` tests no flag
+  `0x40`), and what captures is another test, which asks for no speed
+  ([The building's computer fires it](#the-buildings-computer-fires-it)): a capturer need not
+  stop, only be in the zone when the pod starts to open and still there when it is open.
 
 **No profile flag gates a dock** (*derived*). `behpsp.res` gives `Task_Charge`
 to the generator's profile, `Task_Mine` to the mine's and `Task_Construct` to
@@ -364,7 +369,8 @@ start (`0x1002e842`).
   timer of the behaviour at `+0x930` to `+0x958`, of the interrupt gate (`+0x28` on the gate at
   `+0x5b8`, `0x10017a9a`), of the radar module (`+0x28` and `+0x30` on `+0x4a8`, `0x100234ee`), of
   a building's places, the distributor, the fight module or a task. The behaviour's `+0xa4` is
-  otherwise only the two constructors' `lea` (`0x100036c7`, `0x10004100`). The control is the
+  otherwise only the `lea` of `MBehaviour`'s constructor and of its destructor (`0x100036c7`,
+  `0x10004100`). The control is the
   same sweep finding the radar module's and the gate's timers, each at `+0x28` of its own object.
 - **The other caller is the behaviour's `TimeInit`** (`0x10005e60`, the handler that logs
   *"Attached TimeInit"*): once the unit is filed with the areal map (`0x100061d9`), it asks the pick
@@ -1183,8 +1189,9 @@ vtable `0x10059250`):
 - any other id takes `+0x8a0`, the index of `Mech_GeneratorFound`
   (`0x1000165f`).
 
-It hands on to `0x10005d70`, which does nothing while a handler is already
-running (`+0x78`, `0x10005d88`). Otherwise it runs a handler at once:
+It hands on to `0x10005d70`. That first writes the id into the script variable
+`dCurrentSender`, whatever the event (`0x10005d7c`), and then runs no handler while one is
+already running (`+0x78`, `0x10005d88`). Otherwise it runs one at once:
 
 - for a unit, events 1, 2, 3 and 8 run base, base + 1, base + 2 and
   **base + 3** (the table `0x10005e34`; event 8 at `0x10005e1c`);
@@ -1319,7 +1326,8 @@ Capturing a bot is not done at a pod. It is the hero's **Enter** —
    owner on its record, and a place in the player's clan list. If it is a bot
    the hero can board, the hero then enters it: the view goes to state 1 with
    that bot (`0x100720e8`), as boarding one's own bot does
-   ([39-boarding](../39-boarding/)). Otherwise a message is shown.
+   ([39-boarding](../39-boarding/)). Otherwise the unit answers with a voice, and no text is
+   shown: the handler ends after it (`0x100720c6`).
    - **A bot the hero can board** (*read*, `0x10071ff8`) is a record whose `+0x30`, its size class
      ([39-boarding](../39-boarding/evidence.md#boarding)), is 4, large, and which `0x10076d30` does
      not refuse.

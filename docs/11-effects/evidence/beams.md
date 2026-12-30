@@ -25,8 +25,9 @@ channel the progress through the window (`0x10002fb4`, the scalar setter `0x1000
 the same channel a particle's size uses ([A channel is a (low, high, jitter, exponent) run](particles.md#a-channel-is-a-low-high-jitter-exponent-run)).
 The 1 is along the beam, where each segment's own length sizes it, so y and z are the
 width and the cross-section is square. *Measured* on all 31 bolts: **26 carry the same
-value twice** — a width that does not change — and 5 halve: (1.5, 0.75), (3, 1.5),
-(1.5, 0.5), (0.6, 0.3) and (0.9, 0.45). `hero_laser_bullet`'s two bolts are 0.4 and 0.1
+value twice** — a width that does not change — 4 halve, (1.5, 0.75), (3, 1.5), (0.6, 0.3)
+and (0.9, 0.45), and one goes to a third, (1.5, 0.5). All five are the tasers' tails
+(`tas_l_tail`, `tas_m_tail` and three in `tas_b_tail`). `hero_laser_bullet`'s two bolts are 0.4 and 0.1
 wide and both are constant.
 
 **The manager's target point is the muzzle.** The gun sets it as it makes the

@@ -347,3 +347,14 @@
 
   **Now:** 2026-10-10: the width does not tell the distances apart. Where the HQ's top stands does, and it
   puts the camera at 53.2 m ([r, the unit record's `+0x98`](evidence.md#r-the-unit-records-0x98)).
+
+- **Was:** the commander panel's bunkers page pushes mode 4 while in mode 3, an HQ's view.
+
+  **Now:** 2026-12-30: in mode 4 too, from one bunker's view to another's; the click tests the front mode for 4
+  before it tests it for 3 ([Entering](evidence.md#entering)).
+
+- **Was:** the view after the hero's loss faces as the hero faced (26-damage).
+
+  **Now:** 2026-12-30: it looks toward his right. The hero's own matrix is handed to a view that looks along a
+  matrix's first column, and a unit's forward is its second
+  ([View state 4](evidence.md#view-state-4-the-second-camera)).

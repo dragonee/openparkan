@@ -101,7 +101,8 @@ Status: *read*, and *measured*.
 - *Seen*:
   - 100% from 184 to 194 s;
   - 87–92% from 196 s, 88–89% most of the time;
-  - four dips to 47–55%, each lasting 3.3–4 s ([below](#against-the-recording)).
+  - five dips, one for each build, each lasting 3.3–4 s ([below](#against-the-recording)).
+    Read twice a second, the first reaches 41% and the others 49 to 53%.
 
 ## The mine
 
@@ -496,14 +497,14 @@ to 301.4 s) and is under the icon 4.9 s after reaching it. The second stands onc
 short ([below](#at-a-corner-short-of-the-storage)), then 1.5 s at the exit, and is in
 4.0 s after reaching it.
 
-**The engine does the same** (*measured* 2026-12-18,
+**The engine does the same** (*measured* 2026-12-30,
 `mission_03s_transport_stands_at_each_first_exit_and_walks_the_hall_way_in_the_recordings_time`).
 
 | | the mine | the storage |
 |---|---|---|
-| the last 20 m before the exit | 2.2 s | 1.1 s |
-| within 4 m of the exit, turning on the spot | 2.5 s | 2.7 s |
-| from the exit to the place's work starting | 5.3 s | 5.5 s |
+| the last 20 m before the exit | 1.7 s | 1.7 s |
+| within 4 m of the exit, turning on the spot | 2.0 s | 2.2 s |
+| from the exit to the place's work starting | 4.8 s | 4.8 s |
 
 It stands at the exit alone, where the recording's mark stands again a pixel
 pair on, and the sums agree. Its Wizard samples a state step ahead, so it
@@ -606,17 +607,15 @@ on one of the engine's draws (680.7, 863.6), (680.2, 864.1), (677.7, 862.0) and 
 it reaches the last of them early, its trajectory has nothing past it, and it stands where it is
 until the next takt cuts the leg to the exit's approach.
 
-**On the engine** (*measured* 2026-12-23). Its way through 597, (862, 947), (805, 934), (681, 864),
+**On openparkan's engine** (*measured* 2026-12-23). Its way through 597, (862, 947), (805, 934), (681, 864),
 (680, 864), (678, 862), (678, 861), (663, 854), crosses the lines before the corner at the
 recording's times to 0.1 s: the way is the recording's. Of 600 walks planned through 597, half
 at 60 frames a second and half at 20, 54 stand at the corner, 9%, each once for the 0.75 s its
 Wizard holds a machine with nothing to follow, and the longest takes 1.72 s over the 8 m. One
-stand, watched on 2026-12-20, is dead still at (677.9, 862.2), 20.0 m from the exit, from 32.65 to
-33.35 s: its Wizard runs dry at 32.60 s and is given the leg to the approach at the next takt,
-32.75 s. Of 43 first walks through 597 played that day, 3 stood, 0.73 to 0.98 s at 20.0 to 21.9 m
-from the exit, and the other 40 passed at 4.3 m/s and more at their slowest. Walks planned
-elsewhere never stood there: none of 12 over four draws of the whole round, nor of 6 first
-walks. Two that stand 0.2 s at (641.6, 830.4) do so on the storage's vertex 1, inside
+stand, watched on the engine of 2026-12-20, is dead still at (677.9, 862.2), 20.0 m from the exit,
+from 32.65 to 33.35 s: its Wizard runs dry at 32.60 s and is given the leg to the approach at the
+next takt, 32.75 s. Walks planned elsewhere never stood there on that engine: none of 12 over four
+draws of the whole round, nor of 6 first walks. Two that stand 0.2 s at (641.6, 830.4) do so on the storage's vertex 1, inside
 the hall way.
 
 **How often the game's own draws take 597** (*measured* 2026-12-23). The game draws with the C

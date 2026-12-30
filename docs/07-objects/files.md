@@ -51,8 +51,8 @@ the next.
 |---|---|
 | chassis | everything else hangs from it |
 | turret | on the chassis |
-| armour | has a model, but one that can only be seen from inside |
-| internal: engine, battery, shield, sensor, deflector | the same |
+| armour | inside the chassis. It has a model of its own, but the robot never shows it: it is seen only where the part is shown by itself, as in the [designer](../37-designer/) |
+| internal: engine, battery, shield, sensor, deflector | the same, the sensor and the deflector inside the turret |
 | gun | on the turret |
 | ammunition | a clip, in the gun it is listed under |
 
@@ -65,8 +65,9 @@ is laid out in [33-units](../33-units.md).
 
 Two oddities, for anyone reading the files:
 
-- 26 guns are listed as armour. A gun is better known by its entry's name, which begins
-  with `e_gun_`.
+- In seven files the kind is wrong: 26 guns are listed as armour, and 23 of their clips as
+  guns. The game does not mind. It takes a part for what the part's own catalogue entry says
+  it is, and never looks at the kind in the file.
 - Three parts, `fr_l_mast`, `fr_l_tele` and `u_tel_def_a_03`, are not in the catalogue.
   They look like things cut before the game was released.
 

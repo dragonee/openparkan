@@ -71,8 +71,8 @@ slots are empty: the Small Tower's armour, and the engines of the two dummies.
 **A few chassis have something built in**, which stays whatever is fitted:
 
 - the hero has his engine;
-- five chassis have a second store of 1,000,000 that gives up to 1,000 a second, the
-  Transformer, the L-7f, the L-8f and the S-7f among them;
+- five chassis have a second store of 1,000,000 that gives up to 1,000 a second: the
+  Transformer, the L-7f, the L-8f, the S-6f and the S-7f;
 - the Small Tower has a generator.
 
 ## What a chassis weighs

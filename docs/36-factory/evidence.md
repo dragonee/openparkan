@@ -578,7 +578,8 @@ Status: *read*.
    - parameter: the Type;
    - target: `TARGET_BY_NAME` (`0x205`) with the file name (`0x10087150`–`0x10087181`).
 4. **If the order is refused**, it clears the file and the batch word. Nothing is
-   said.
+   said: `VOICE_NO_CPU` belongs to the open factory page and not to an order
+   ([23-economy](../23-economy/evidence/ore.md#the-bot-limit-is-the-clans-mind-count)).
 
 **The factory's task** is `M_Task_Construct`, whose table is at
 `Behavior.dll:0x10059b24`. Two of its slots take the order.

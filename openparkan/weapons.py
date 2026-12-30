@@ -362,6 +362,10 @@ def ai_distance_score(distance: float, across: float, speed: float) -> float:
     ``1 - sqrt(3) * across / speed`` (``0x1001b9f0``).  ``across`` is the
     target's speed across the line from the unit (``0x10024422``): one that
     stands or comes straight on keeps the whole score.
+
+    This is the band alone, for a round whose frame flags carry neither
+    ``0x10``, which scores 1.1 at any distance and is on every guided round,
+    nor 8, which scores 1.0 and is on the flames.
     """
     full = (speed + 1.0) * 0.5
     none = 2.0 * (speed + 1.0)

@@ -118,8 +118,8 @@ seconds.
 
 **The objective buoys of Mission 01 are a good example.** The beam goes through three
 pictures and back in a fifth of a second, changing every twentieth. Its glow slides from
-red to a pale orange and back in the same time. So it is a translucent pinkish red that
-flickers toward a pale orange-white. The lamp and the ring round the foot run on the same
+red to a pale orange and back in the same time. So it is a translucent red that flickers
+toward a pale orange. The lamp and the ring round the foot run on the same
 beat: solid surfaces that glow red and pulse five times a second.
 
 **A model's film starts when the object is loaded.** An object placed by the mission

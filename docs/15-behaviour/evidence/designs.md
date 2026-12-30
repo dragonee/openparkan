@@ -208,7 +208,9 @@ for each place in turn it finds the first of what is left that scores
 *strictly* more than any before it and swaps the two entries, in the index
 array and the score array alike. It is not stable — the entry swapped out of a
 place lands wherever the larger one stood — and that exchange is all that
-orders equal scores.
+orders equal scores: two equals keep the store's order only while neither has been
+swapped out of its place, so scores 1, 1, 2 come out 2, then the second 1, then the
+first.
 
 ### `SELECT_SMALLEST` is the best small chassis
 
@@ -420,7 +422,8 @@ from the raise to the factory, held against the binary, and what it leaves:
 - **The figures** are the game's own, at ratio 1 on every level
   ([What a strength is](planner.md#what-a-strength-is)).
 - **The sort** takes the first of what is left that scores strictly more
-  (`0x10010a5c`, `test ah, 5`): largest first, equals in the store's order.
+  (`0x10010a5c`, `test ah, 5`): largest first, equals wherever its exchanges have left
+  them ([The sort](#the-sort)).
 - **The spread** is 6: `6 − 6 × fDifficulty` with `fDifficulty` 0, through
   `_ftol`; function 69 has one call here, in `Init`, and the store's field one
   writer.

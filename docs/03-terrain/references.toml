@@ -1516,7 +1516,7 @@ read = true
 module = "Terrain.dll"
 at = "0x100133d4"
 kind = "site"
-name = "insertion: writes a face's record, normal as int16 over 32767 ('Replacing face #%d')"
+name = "building insertion: logs a neighbour copied in among the new faces, its normal just packed as int16 over 32767 ('Replacing face #%d')"
 read = true
 doc = "docs/03-terrain/evidence/building-sites.md"
 
@@ -2196,7 +2196,7 @@ read = true
 module = "Terrain.dll"
 at = "0x1002b8a0"
 kind = "site"
-name = "microtexture's item: a block of the landscape item copied over after 0x1002be70"
+name = "microtexture's item: the 24 dwords at +0x130 copied over after 0x1002be70, the vertex streams' pointers and strides"
 doc = "docs/03-terrain/evidence/water.md"
 read = true
 
@@ -2301,6 +2301,14 @@ module = "Terrain.dll"
 at = "0x1002bcd7"
 kind = "site"
 name = "microtexture's item: stream 18's coordinates by the UV unit"
+doc = "docs/03-terrain/evidence/water.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002be58"
+kind = "site"
+name = "microtexture's item: its vertex streams pointed at the vertices it has gathered itself"
 doc = "docs/03-terrain/evidence/water.md"
 read = true
 

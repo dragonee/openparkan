@@ -581,7 +581,7 @@ class Explosion:
     #: the hit's damage (``Control.dll:0x10011794``).
     damage: float
     #: Absolute on a round; a multiple of the node's bounding radius otherwise.
-    #: 2 on every ``_l`` record, 3 on every ``_m``, 4 on every ``_b``.
+    #: 2, 3 and 4 on ``explode_frt_`` and ``explode_rbr_`` ``l``, ``m`` and ``b``.
     radius: float
     #: The two floats after the radius, 1.0 throughout.  Not read by the hit.
     values: tuple[float, float]

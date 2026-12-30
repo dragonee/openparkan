@@ -101,7 +101,7 @@ on one fires about 4 s after each launch is over.
 **A gun with no guided round** has only the range to check, and only when it has a target. The player's
 never have one, so they fire at any distance. An AI machine's do, and hold their fire while it is too far off.
 
-Three of the monsters' guided shots have no lock time, and their guns fire even with no target.
+The two spiders' shots are guided too, but have no lock time. Nothing in their guns holds a shot back for want of a target.
 
 ## How well it steers
 

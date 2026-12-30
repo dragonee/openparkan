@@ -404,3 +404,23 @@
   **Now:** 2026-12-15: the object's own render sets them. The search had missed the building's call, since
   `Terrain.dll` makes the field's address with an `add` and the search wanted a `lea`
   ([When the picture moves between steps](evidence.md#when-the-picture-moves-between-steps)).
+
+- **Was:** `Behavior.dll:0x10035aa0` was a class's constructor, and `Control.dll:0x10027110` was listed among
+  the constructors that write a field at `+0xd4`.
+
+  **Now:** 2026-12-30: both are destructors. The first is the patrol task's, called by slot 1 of its table. The
+  second is slot 0 of the turret component's table, and the turret's constructor is `0x10027050` alone. Neither
+  finding they stood in changes
+  ([What stops a tower's mast at the top](evidence.md#what-stops-a-towers-mast-at-the-top),
+  [What could store to a countdown](evidence.md#what-could-store-to-a-countdown)).
+
+- **Was:** the flag of a suspension, `0x1`, was on "the four belts of the M-42t and the L-42t".
+
+  **Now:** 2026-12-30: on the M-42t's belts themselves, and on the L-42t's four nodes one above, which its belts
+  hang from ([The class-3 records turn the wheels](evidence.md#the-class-3-records-turn-the-wheels)).
+
+- **Was:** 86 of the 746 calls through `+0x20` push two words, or 84.
+
+  **Now:** 2026-12-30: 80. The 86 had stopped the count at a conditional jump and at some fifteen instructions,
+  which makes a two of a longer call; the 84 had counted past an unconditional jump, which adds four calls of the
+  C runtime's ([What could call the setter](evidence.md#what-could-call-the-setter)).

@@ -808,3 +808,15 @@
   **Now:** 2026-12-20: those were the spheres 83 ms into a mission, before a lamp's ball and glow open. Open, they
   reach 313 m and 156 m, and the mirror changes 8532 answers, for all ten lamps
   ([How often the mirror changes an answer](evidence/water.md#how-often-the-mirror-changes-an-answer)).
+
+- **Was:** the insertion writes the triangles left of the cut faces over the deleted faces' slots, which was taken for
+  what *"Replacing face #%d"* logs.
+
+  **Now:** 2026-12-30: they are new faces and go into free slots past the map's own. A deleted face's slot keeps only the
+  patch's number, and the log is for a neighbour of a cut face, copied in and written back over its own slot
+  ([How the laid faces are linked](evidence/building-sites.md#how-the-laid-faces-are-linked)).
+
+- **Was:** the ground's own texture turns once in 170 to 256 units, the range of the first three maps measured.
+
+  **Now:** 2026-12-30: in 70 to 512 over the 33 maps, 200 or 256 on 19 of them
+  ([The UV unit is 1024](evidence/file.md#the-uv-unit-is-1024)).

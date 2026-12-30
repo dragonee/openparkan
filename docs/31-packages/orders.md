@@ -277,14 +277,14 @@ Among the 58 mission scripts, the orders given most are:
 
 | order | times | in scripts |
 |---|---:|---:|
-| Patrol | 140 | 24 |
-| Attack | 75 | 15 |
-| Capture | 48 | 14 |
-| Go | 35 | 5 |
-| Shut down | 28 | 12 |
+| Patrol | 133 | 24 |
+| Attack | 70 | 15 |
+| Capture | 34 | 14 |
+| Go | 34 | 4 |
+| Shut down | 27 | 11 |
 
-Every other order is given eleven times or fewer. Repair, leave, charge and the menu's Standby
-are never given by a script.
+Every other order is given nine times or fewer. No script gives repair, leave, charge, refit,
+boarding, or the menu's *Standby* and *Follow me*.
 
 ### Mission 01
 

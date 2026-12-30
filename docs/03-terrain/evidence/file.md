@@ -326,11 +326,23 @@ query makes its float coordinates the same way (`0x1001ae50`, the constant at
   time ([10-sky](../../10-sky/evidence/colour-and-fog.md#the-render-settings)): the scale is baked into
   the stream. The values wrap at 65536, which is 64 whole turns, so the wrap
   does not show;
-- **stream 5 varies by map**, one turn in 70 to 513 units: 4.0 on `KM_6bis`,
-  *The Last Bastion* (256 units), 5.12 on `SC_3` and `KM_4` (200), 6.04 on maps 31 and 32 (170).
+- **stream 5 varies by map**, one turn in 70 to 512 units. By the median over each
+  map's level-0 faces, which u and v agree on to 0.2 of a unit:
+
+  | a turn, units | maps | which |
+  |---:|---:|---|
+  | 70 | 2 | 11, 41 |
+  | 128 | 2 | `FINAL`, `INTRO` |
+  | 170 | 2 | 31, 32 |
+  | 180 | 1 | `K1F` |
+  | 200 | 8 | `SC_3`, `KM_2`, `KM_4`, `KM_5`, `ILKON`, `Tut_4`, 23, 42 |
+  | 250 | 1 | `Net_6_01` |
+  | 256 | 11 | `KM_6bis` (*The Last Bastion*), `K3M4`, `C4M1`, `Mission.03.bis`, `PROL`, `SC_1`, `AutoMAP`, `Tut_1`, `Tut_2`, `Net_2_07`, `Net_4_01` |
+  | 300 | 2 | `Net_2_01`, `Net_4_02` |
+  | 512 | 4 | `KM_14`, `Tut_3`, `Net_4_03`, `Net_4_04` |
 
 So a ground material's own texture is a **large** one — a 256-pixel image
-across a couple of hundred units, about a texel a unit — and the fine grain
+across a couple of hundred units on most maps, about a texel a unit — and the fine grain
 comes from the microtexture over it. The recordings show the same broad
 shapes ([Beside a recording](drawing.md#beside-a-recording)).
 

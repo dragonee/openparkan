@@ -113,10 +113,12 @@ the forecourt, at 92–94 s. It is in the dark doorway at
 94.5 s and under the cross corridor's lamps at 96.5 s. It stands on the pod from
 102 s at the latest, and at 106.3 s the
 factory screen and "Building is captured" appear in the same frame. The
-autocannon's count drops from 500 to 499 at 94.5 s, as the hero reaches the
-door. A door that opens for the hero needs no shot, and the recording does not
-show which opened it. Walking out, from 158 s to 166.5 s, the hero fires
-nothing. Inside the Outpost, at 334–338 s, it is captured the same way.
+autocannon and the laser fire at 94.6 s, as the hero reaches the door, both strike
+its leaf at 94.77, still shut, and the cannon's count drops from 500 to 499. A door that opens for the
+hero needs no shot, he comes within its reach at about the same moment, and the recording does not
+show which opened it. He is up against the leaf from about 95.0 s: his panel goes on reading 50, but his
+distance stands at 41 m until 96.4, when the leaf is low enough, and he is through at 96.5. Walking out, from
+158.2 s to about 167.5, the hero fires nothing. Inside the Outpost, at 334–338 s, it is captured the same way.
 
 ### For an engine: a unit in a building, each frame
 
@@ -562,32 +564,26 @@ Every floor on the way to the pod carries 2, so none of them pushes a mover
 without 8. The walls, the stairs' 64° side pieces and the portal quads carry no
 2, and they still push.
 
-Without that rule the ramps would push the hero back (*derived*). The sphere is
-the agent's joined sphere
-([26-damage](../../26-damage/), `AniMesh.dll:0x10009510`): r 2.18 for the hero.
-Its centre stands about h = 1.37 above the feet (*measured* on openparkan's
-engine, which poses the same parts). A floor at slope θ lies h cos θ from the
+Without that rule the ramps would push the hero back (*derived*). The sphere pushed out
+is the hero's node sphere, not the wider one of his agent
+([How the push is worked out](collision.md#how-the-push-is-worked-out)): r 1.59. Its centre stands
+h = 1.39 above the lowest foot (*measured* over the states of `r_h_02.ctl`, each posed at its
+end: 1.39 to 1.41 in 85 of the 105, the lowest 0.90). A floor at slope θ lies h cos θ from the
 centre, less than r, so it is always in reach. Its push has depth p = r − h cos θ, a
 horizontal part p sin θ, and after the rule the lesser of p and 4 p sin θ:
 
 | floor on the way | depth p | horizontal part | pushed down the slope |
 |---|---:|---:|---:|
-| flat | 0.81 | 0 | 0 |
-| 5°, the pod room | 0.82 | 0.07 | 0.28 |
-| 8°, the side ramp | 0.82 | 0.11 | 0.46 |
-| 21°, `i13`'s ramp | 0.90 | 0.32 | 0.90 |
-| 28°, onto the pod | 0.97 | 0.46 | 0.97 |
-| 30°, the stairs | 0.99 | 0.50 | 0.99 |
-
-*Measured on openparkan's engine*, walking the way:
-- with r 2.18 the largest horizontal part is 0.32, on `i13`'s ramp, as the
-  table has it;
-- with the ground search's own sphere, r 1.15, no walkable face comes in reach
-  anywhere on the way.
+| flat | 0.20 | 0 | 0 |
+| 5°, the pod room | 0.20 | 0.02 | 0.07 |
+| 8°, the side ramp | 0.21 | 0.03 | 0.12 |
+| 21°, `i13`'s ramp | 0.29 | 0.10 | 0.29 |
+| 28°, onto the pod | 0.36 | 0.17 | 0.36 |
+| 30°, the stairs | 0.38 | 0.19 | 0.38 |
 
 Such a push would land each time the pass runs, and shove the hero down every
 ramp, and back against every one on the way out. The recording shows the hero
-walk in at about 12 m/s and out again from 158 to 166.5 s. So the hero's
+walk in at about 12 m/s and run out again from 160.5 s to the side door at 164.8. So the hero's
 collision flags lack 8 (*derived*), and the code agrees (*read*): every state of
 the hero's controller carries bit 4, and a walker's flags take 8 only from a
 state that lacks it ([above](#what-a-buildings-faces-push-and-whom)). A flyer's
@@ -613,12 +609,11 @@ on openparkan's engine, which walks it on the read rule), and the hero is on the
 the mission won 6.0 s after the landing, where the recording's takes 4.6 s
 ([27-ownership](../../27-ownership/evidence.md#the-main-teleport)). So the
 brake on a building's normals agrees with the recordings' heroes, who climb a building's
-stairs and ramps at a walk: the stairs and ramps are floors. The recording's hero walks out
-of the Large Factory from 158 to 166.5 s, a second slower than in, and the second is the
-side door's (*seen* 2026-12-28): he turns about on the pod to 160.3 s, runs at full speed
-from 160.5, and stands before the leaf from 164.8 to 167.3, his panel reading 0, while it
-sinks. Coming in he had shot it at 94.5 s and never broke his run. The engine's hero waits
-2.3 s there.
+stairs and ramps at a walk: the stairs and ramps are floors. The recording's hero leaves the
+Large Factory's screen at 158.2 s (*seen* 2026-12-30): he turns about on the pod to 160.3, runs at full
+speed from 160.5, and stands before the side door's leaf from 164.8 to 167.0, his panel reading 0 to 2, while it
+sinks; at 167.4 he is at full speed again, and outside. Coming in he had fired at the door and it held him
+for a second and a half, 95.0 to 96.5. The engine's hero waits 2.3 s there.
 
 **Steps and lift** (*read*,
 [Finding the ground](ground.md#finding-the-ground) and
@@ -885,7 +880,7 @@ the one before the first's.
   (*measured* 2026-12-18), is 1.59 about a centre 1.39 up, and tops out at 2.98.
 - **A small wheeled warrior's tops out at 3.56** (*measured* the same day):
   `24swele1.dat`, sent to take C02 M04's plateau tower, has its pair's sphere 2.46
-  about a centre 1.10 m up, standing level. On the Small Tower the way down passes
+  about a centre 1.10 m up, standing level. On that tower, a Light Tower, the way down passes
   beside the hanging canopy, and that way was not measured with these spheres.
 
 **What more the read and the meshes say** (2026-12-15):

@@ -74,8 +74,9 @@ state's speed and turning are from this one's. That keeps a gait going. At the
 end of the hero's forward run, running on costs 5 and changing to the backward
 run costs 17.
 
-**A new machine** begins in a blank state that fits nothing. At its first step it
-goes from the first state in its file to the cheapest anchor that fits.
+**A new machine** begins in the first state in its file. On every robot that state is
+an anchor that fits a machine at rest, so it is also the first one played. A building's
+waits to be asked for, so a building starts by going to the one that fits.
 
 **Some states can be used only so often.** Every tree and stone that has a state
 has just one, half a second long, which can be played 30 times. After 15 seconds

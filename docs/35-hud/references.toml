@@ -794,6 +794,38 @@ doc = "docs/35-hud/evidence/target-panel.md"
 
 [[entry]]
 module = "iron3d.dll"
+at = "0x1004252c"
+kind = "site"
+name = "panel arcs and text: the own panel's flag, which leaves the distance and its box out"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10042569"
+kind = "site"
+name = "panel arcs and text: draws the distance's box, targeter_range, whatever the distance"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004256e"
+kind = "site"
+name = "panel arcs and text: the distance compared with 0, and no text at or below it"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1004258d"
+kind = "site"
+name = "panel arcs and text: the distance to a whole number, rounded to the nearest"
+doc = "docs/35-hud/evidence/target-panel.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
 at = "0x10042700"
 kind = "function"
 name = "shield sectors object constructor: left_shld, frwd_shld, back_shld, top_shld, bott_shld from ui/hq.cfg"

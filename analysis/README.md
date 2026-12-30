@@ -468,8 +468,8 @@ uv run --group analysis python analysis/stdcalls.py 0x14 3    # the control: the
 Some interfaces take `this` on the stack. A call of the effect manager's draw is four
 pushes, the receiver last, before `call [vtable + 0xc]`, and a `__thiscall` slot at the same
 offset on another class never pushes its receiver. Of the **1221** indirect calls at `+0xc` in
-the install, **57** have the shape, and one is a manager's draw: `AniMesh.dll:0x100151ea`, the
-call that draws a unit's own effects
+the install, **57** have the shape, and two are a manager's draw: `AniMesh.dll:0x100151ea`, the
+call that draws a unit's own effects, and `0x1001044b`, which draws those of one part
 ([../docs/11-effects.md](../docs/11-effects/evidence/sprites.md#which-draw-reaches-a-units-own-manager)).
 The control finds the listener's one activation, `World3D.dll:0x10013c34`, which a search
 from the stored pointer had published as absent.

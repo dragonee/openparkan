@@ -129,12 +129,17 @@ the face's three vertices and its stream-7 normal (`0x100110d9`), then calls
 `g_FastProc` slot `0xb4` — `0x1001d560` on an SSE machine, `0x10024410` on the
 FPU path, four builds of the same test (`0x1000344f`, `0x100037e6`,
 `0x10003cca`, `0x10004094`). With `v = p₁ − p₀` and `d(p) = n·p + k`, a
-crossing needs all three of
+crossing needs all three of these, and the builds differ only at a tie:
 
-    n·v < 0,    d(p₀) ≥ 0,    d(p₁) ≤ 0
+| | SSE, `0x1001d560` | 3DNow!, `0x1001bbf0` | x87, `0x10024410`, and P6, `0x1001fa00` |
+|---|---|---|---|
+| runs against the normal | `n·v < 0` | `n·v < −1.2e-37` | `n·v < −1.2e-37` |
+| starts in front | `d(p₀) > 0` | `d(p₀) > 0` | `d(p₀) ≥ 0` |
+| ends behind | `d(p₁) ≤ 0` | `d(p₁) ≤ 0` | `d(p₁) < 0` |
 
-each **against exactly 0.0** (`Ngi32.dll:0x10037220`, `0x10037224`; the FPU
-path's ties fall the other way and nothing else differs). So a segment that
+The SSE build compares all three with the dword at `Ngi32.dll:0x10037224`, which holds
+0.0. The other three take `n·v` against the one before it, `0x10037220`, which holds
+`0x82200000`, −1.2e-37: 0 for any face and any step a round makes. So a segment that
 reaches a face from **behind** meets nothing, and the hit point is
 `p₀ + v · d(p₀)/(−n·v)`, the SSE build reciprocating with `rcpss` and one
 Newton step.
@@ -437,8 +442,9 @@ points ending in 9 — 149, 899, 1,699 — so that the sum is round on 28 of the
 where the hit points alone are round on none. A light bullet `bb_l_01` hits
 for 150, a big one `bb_b_01` for 900, lasers for 200–1,700.
 
-The hit is queued on the object that exploded and applied on its tick
-(`0x10012ce0`):
+**The hit is queued on the object that exploded**, in that object's own list (`+0x578`, its data at
+`+0x57c` and its count at `+0x580`), by the damage stage that made it (`0x100117c5`), and that object's
+next tick goes through the list (`0x10012ce0`) and hands each hit out:
 
 - **Kind 2** goes to the object and node the round struck. The hit learns
   them from the round's own collision object: when node 0's stage explodes, it
@@ -458,7 +464,8 @@ The hit is queued on the object that exploded and applied on its tick
 - A hit does nothing if the object that fired it no longer exists, nothing to
   the nodes of **the object that fired it**
   ([Whose hit it is, and whom it spares](#whose-hit-it-is-and-whom-it-spares)),
-  and nothing to the nodes of a target that is **invulnerable** (property 162, `+0x5b0`
+  and nothing to the nodes of a target that is **invulnerable** (property 162, the control system's
+  byte `+0x5b0`, which slot 8, entered at `+4`, reads as `+0x5ac`
   — the `[CS] INVULNERABILITY` debug key sets it on the hero, `iron3d.dll:0x1005e487`,
   and a unit is invulnerable from its arrival at a building it upgrades until
   the new level stands, `0x1003356f`, [32-builder](../../32-builder/evidence.md#upgrading-a-building)).
@@ -489,12 +496,15 @@ unlucky, and it runs like this:
    (`0x100117a7`, the damage) and `+0x18`/`+0x38` (`0x100117fa`–`0x10011803`,
    the name pairs) — and nowhere else. It is then stored **at offset 0 of the
    hit record** by the hit's constructor (`0x100129f0`).
-3. **Where a hit goes.** A hit is 0x48 bytes and lives in the target's own queue
-   at `+0x57c`, count `+0x580`. Every access to that queue in the module is one
-   function, the queue walk `0x10012ce0` (`0x10012d17`, `0x10012de0`,
-   `0x10012eb2`, `0x10013007`, `0x100130b8`, `0x100130d6`), plus the constructor
-   at `0x1000710f` and the destructor at `0x100075f5`. The one interface entry
-   that takes a hit is `ILifeSystem` slot 8, `0x1000ebc0` (vtable `0x1003b59c`).
+3. **Where a hit goes.** A hit is 0x48 bytes and waits in the queue of **the object that
+   exploded**, never in its target's: data at `+0x57c`, count at `+0x580`. One place puts a hit
+   there, the damage stage, on the object whose node's stage it is (`0x100117c5`). One
+   function reads them, the queue walk `0x10012ce0` (`0x10012d17`, `0x10012de0`,
+   `0x10012eb2`, `0x10013007`, `0x100130b8`, `0x100130d6`). What else touches the queue is the
+   constructor (`0x1000710f`), the destructor (`0x100075f5`), and the two ticks that
+   ask its count before they call the walk (`0x1000c80e`, `0x1000cf64`). The target
+   is handed the hit itself, by a pointer, through the one interface entry that takes one,
+   `ILifeSystem` slot 8, `0x1000ebc0` (vtable `0x1003b59c`), and deals with it there and then.
 4. **What they read of it.** The hit's `+0` is dereferenced in exactly four
    functions — the blast-centre average `0x10012d24`, the queue walk
    `0x10012f1f`, slot 8 `0x1000ec81` and the blast `0x10010093` / `0x100100ed` —
@@ -621,11 +631,16 @@ What follows from the order:
 
 - **Rounds.** 35 of the 66 readable `BULL` rounds explode as a blast at node 0
   (the 67th, `bm_b_02`, names a `.ndp` and a `.ctl` that `weapon.rlb` does not
-  hold), with radii of 2 to 60 m, and 34 of the 62 guns that name a round fire
-  one. Four guns' blast is 15 m or more: `e_gun_bl_17` (`bm_b_04`, 60 m and
+  hold), with radii of 2 to 60 m.
+- **Guns that are parts.** 62 of the 71 `e_gun_*` records name a round, and 34 of the 62 fire a
+  blast. Four of them blast 15 m or more: `e_gun_bl_17` (`bm_b_04`, 60 m and
   100,000), `e_gun_bl_18` and `e_gun_ml_18` (`bm_m_04`, the winged SSM, 45 m and
-  60,000) and `e_gun_fl_09` (`fm_h_01`, 15 m and 3,000). Nothing in the data
-  keeps a firer clear of them. A gun's target gate has a far limit and none
+  60,000) and `e_gun_fl_09` (`fm_h_01`, 15 m and 3,000).
+- **Guns built into a machine's or an animal's own controller** are none of those 62: 35 class-2
+  components, 28 on seven `e_tur_*` records and 7 on six `BTLU` ones. Three more of the wide blasts are theirs:
+  the C04 M02 monster's `bp_b_02` (45 m and 120,000), the C05 M01 monster's `bp_b_03` (50 m and
+  820,000) and the large spider's `ba_b_05` (20 m and 1,040). `ba_b_04`, 15 m, is loaded by no gun.
+- **No near limit.** Nothing in the data keeps a firer clear of any of them. A gun's target gate has a far limit and none
   near ([29-weapons](../../29-weapons/)),
   and the nearest thing to a minimum range is the AI's distance score
   ([29-weapons](../../29-weapons/evidence/ai-fire.md#how-the-ai-fires)): 22 of the 35 carry
@@ -922,11 +937,12 @@ Parkan: Iron Strategy", Part 4). **No round killed it: the tower's own step did*
 
 ### No gun of the mission did it
 
-Every gun the mission places on a unit has a blast of 3.5 m or less: the medium rocket `br_m_01`, 3.5 m and 680 (two each on `24mtrk1` and
+Every gun of the clans' machines the mission places has a blast of 3.5 m or less: the medium rocket `br_m_01`, 3.5 m and 680 (two each on `24mtrk1` and
 `24mwel1`, the two that start beside the hero, and on the four `24mtrke2`), the howitzer
 `bb_m_02` and the flamer `bf_m_01`, 2.5 m; the two small walkers 65 and 90 m from the tower
-carry autocannons, a direct hit of 150, and the lasers hit directly for 235 to 750 (the 12
-armed designs of the 14 placed, *measured*). So no unit's round bursting outside the tower
+carry autocannons, a direct hit of 150, and the lasers hit directly for 235 to 750 (12 of the
+14 unit designs placed, *measured*; the other two are the hero, whose own missile blasts 7 m, and
+`bird`, whose `ba_a_02` does 500 in 10 m to 300 m, and whose two start 1,274 and 1,292 m from the tower). So no unit's round bursting outside the tower
 reaches the pod room: one that killed the hero would have had to burst within a few metres of
 it, inside, or strike it. The recording, 1312.5–1313.5 s at 30 frames a second, shows the hero walking onto the pod, its figure whole and green on the
 panel to the last frame, a white flash over the floor before it at 1313.3 s, and *Mission
@@ -997,8 +1013,9 @@ Four measures of the last second meet.
   after its turret, some 28,000, went into node 0, the hull, 60,000 in two stages, which leaves
   the first at half.
 - **The last view is lit by a large building node's explosion.** The view at the hero's loss
-  is the command camera at the hero's x and y, 16 m over the top surface there, facing as the
-  hero faced (`iron3d.dll:0x100a4e50`, the surface `0x100a14d0`, the 16.0 at `0x100e5c8c`), and
+  is the command camera at the hero's x and y, 16 m over the top surface there, level and
+  looking toward the hero's right ([40-command-mode](../../40-command-mode/evidence.md#view-state-4-the-second-camera);
+  `iron3d.dll:0x100a4e50`, the surface `0x100a14d0`, the 16.0 at `0x100e5c8c`), and
   it holds still: the cliff ahead and the ground under it are lit yellow-white. An
   `exp_frt_b`'s light is (2, 1, 0) with a range of 15 × the explosion's scale, which on a
   building node is the `.exp` radius × the node's bounding radius
@@ -1042,8 +1059,8 @@ at 21; a sender that keeps either in a register or a field would not show. The r
 under it is neither by itself.
 
 To the last frame the panel shows its six sectors full, its battery nearly so and its life arc
-whole; a sector holds 1,850 × 0.9, more than any one round or blast of the mission brings
-(680 at most), so a killing blast would have had to go off inside the hero's bubble, 2.18 m, or
+whole; a sector holds 1,850 × 0.9 = 1,665, more than any one round or blast of the mission brings
+(*measured*, 790 at most, the flamers' of the tower and of the Small Bunker; 750 of a unit's, a laser's), so a killing blast would have had to go off inside the hero's bubble, 2.18 m, or
 something to pass the bubble. Kind-1 hits, which every node of the tower and of the hero names, do
 nothing (`0x10012f23`–`0x10012f2c`). No round from the air comes near: from 120 m out toward
 the hero on the pod, every one of 774 directions over the ground meets the roof 13 m over it,

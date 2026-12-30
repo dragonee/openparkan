@@ -797,3 +797,20 @@
   **Now:** 2026-09-18: it does. The loader switches on the type a second time for each name it binds,
   and there type 5 hands the sound the looping flag and type 4 does not
   ([What makes a sound loop](evidence/sound.md#what-makes-a-sound-loop)).
+
+- **Was:** a mission's theme is silent until its briefing hands over, though the load has asked for it.
+
+  **Now:** 2026-12-30: it plays from the load on, all through the briefing, and is stopped and started again as the
+  briefing ends. The tutorials' is so quiet that the recording's stretch of it was taken for silence
+  ([Ambient sound](evidence/sound.md#ambient-sound)).
+
+- **Was:** (2026-12-18) a unit in a stop engages anything hostile within 1,000.
+
+  **Now:** 2026-12-30: it takes up what comes within 500, and may follow it to 1,000 from where it stood
+  ([The same Route past the enemy](evidence/missions.md#the-same-route-past-the-enemy)).
+
+- **Was:** in "Part 6.5" the second raid's timer falls in 22:08 to 22:33, or 22:09 to 22:34, 72 takts at 7.3 to
+  7.65 s after the first.
+
+  **Now:** 2026-12-30: about 22:18, give or take a quarter of a minute. A takt is 7.5 s on average, and the first
+  after a load is at once ([When the second timer falls](evidence/missions.md#when-the-second-timer-falls)).

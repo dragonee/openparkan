@@ -100,3 +100,8 @@
 
   **Now:** 2026-09-14: it is a label a node, and a zero is an empty one. A socket's label is the prefix of the parts it
   takes ([Sockets carry the part prefix they take](evidence.md#sockets-carry-the-part-prefix-they-take)).
+
+- **Was:** 44 of the 58 clips fire a round of one node that blasts.
+
+  **Now:** 2026-12-30: 38 do. With the six winged missiles' packs, whose rounds have four nodes, 44 fire a blast, and
+  the other 14 a direct hit ([A part's box](evidence.md#a-parts-box)).

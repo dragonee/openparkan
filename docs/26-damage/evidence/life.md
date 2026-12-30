@@ -378,9 +378,10 @@ Everything in the shipped code that raises a node's life:
    - `Control.dll:0x1000b382`, an object property handler whose ids 0 and 1
      set invulnerability and life (what calls it is not traced; mission
      properties, by the look of it — *guess*).
-3. **The other callers of the node update** (`0x10010ba0`) all pass damage:
-   collision (`0x1000d212`, `0x1000d2f9`), the ground (`0x10012a7e`) and the
-   **wreck's burn** (`0x10012c37`) — an object whose total life has fallen
+3. **The other four callers of the node update** (`0x10010ba0`) all pass damage. Two are a **round's own
+   loss at a shield's bubble**, in its answer to its contacts (`0x1000d0c0`): the strength of a sector
+   it goes through (`0x1000d212`), and all the life it has where it stops (`0x1000d2f9`). The other
+   two are the ground (`0x10012a7e`) and the **wreck's burn** (`0x10012c37`) — an object whose total life has fallen
    below the mark at `+0x594` loses 0.1 of that mark a second, from its last node
    down, and at every such update its own repair system is switched off
    (`0x10012c4e`–`0x10012c97`), so a burning object's repair never runs ([Burning](#burning)).
@@ -595,7 +596,8 @@ building hands adding a child, removing one and listing them to its agent (`Terr
 hung at it** (`Control.dll:0x100118ac` → `0x10011af0`): it lists the object's children (slot 6),
 asks each its joint (slot 16), and for one hung at the node takes its `ILifeSystem` and calls slot
 7, the kill, which hands node 0 minus the unit's whole maximum straight, with no shield and no
-armour between, unless the unit is invulnerable (`0x1000eb70`, `+0x5ac`). Node 0 at 0 writes the
+armour between, unless the unit is invulnerable (`0x1000eb70`; the control system's `+0x5b0`, which
+this slot, entered at `+4`, reads as `+0x5ac`, `0x1000eb76`). Node 0 at 0 writes the
 owner word `0xfffe` (`0x10011098`), so the unit is dead as by any hit, and the hero's record goes in
 the frame's record update (`iron3d.dll:0x1007d6e0`). It runs on a rise and on a fall alike
 (`0x100113b2` → `0x100118a9`), and every one of the check's eight callers lets it — the hit, the
@@ -685,7 +687,9 @@ the takt returns at once — no radar module, no docks or places, no building ta
 decision and no production), no fire control (`0x10004d54`). Only the behaviour's constructor clears
 that flag (`0x10003c85`). The object is not removed: its model stays.
 
-**What stands of a shell is its never-hidden nodes alone**, 56 over the 30 building meshes with a damage table.
+**What stands of a shell is its never-hidden nodes alone**, 56 over the 30 building meshes with a damage table
+(on 29 of them: the small main teleport, `bu_l_mtp`, has none). The 34 `bu_*` records name those 30, so
+counted by the record it is 60 ([wrecks.md](wrecks.md#the-shell-of-a-building)).
 
 - **Every node with hit points goes with node 0.** The walk from node 0 hands every child of a destroyed
   node minus its life (`0x10011130`), and *measured*, **0 of the 30** building

@@ -113,7 +113,7 @@ the dispatcher `0x10079230`, which gives every selected unit its order with
 | 9 | **Search minerals** | 5030 | builders | `SEARCH` by type `0x10001000` |
 | 10–16 | **Build** Mine, Warehouse, Factory, Outpost, Res. Center, Light Tower, Heavy Tower | 5031–5036, 5046 | builders | pick mode 4 (placement), then the builder's order |
 | 17–23 | **Upgrade** the same seven | 1008, 1029–1033, 5047 | builders | `UPGRADE` by logic id, with a building type (`0x10078f60`) |
-| 24 | **Follow me** | 5008 | wingman menu | `FOLLOW`, parameter 50, on the commander's logic id |
+| 24 | **Follow me** | 5008 | wingman menu | `FOLLOW`, parameter 50, on the logic id of the unit the player drives ([below](#the-orders-it-gives)) |
 
 The pick modes here are the table's own numbers and not the game's modes, whose Route is 5
 ([42-selection](../../42-selection/evidence.md)). *Search and capture* is offered only while the
@@ -349,7 +349,7 @@ function 15 sets ([15-behaviour](../../15-behaviour/evidence/functions.md#what-t
 | row | key | kind | order | parameter | target (kind, value) | when |
 |---|---|---:|---|---:|---|---|
 | Standby | 1 | 1 | `STAYGROUND` 0x15 | 0 | not defined | — |
-| Follow me | 2 | 10 | `FOLLOW` 0x16 | 50 | by logic id: the driven unit's (record `+0x34`) | — |
+| Follow me | 2 | 10 | `FOLLOW` 0x16 | 50 | by logic id: the driven unit's (record `+0x34`, `0x1006e1f3`) | — |
 | Search and capture | 3 | 3 | `SEARCH` 5 | 0 | by type, `0x8017365e` | every chosen `+0x30` is 1 or 2 |
 | Seek and destroy | 4 | 4 | `SEARCH` 5 | 0 | not defined, −1 | — |
 | Attack | 5 | 5 | `ATTACK` 3 | 0 | by logic id: the target unit's, else the target building's (`0x10078ce0`) | a target |
@@ -873,27 +873,30 @@ control shoots only at units.
 
 Status: *measured*.
 
-The 58 shipped scripts name orders 318 times, mostly through `fn15` (236) and
-`fn28` (85):
+The calls of the 58 shipped scripts name an order 335 times. **321 of them give it**, 236
+through `fn15`, to one unit, and 85 through `fn28`, to a group. The other 14 are
+`fn50(ORDER_ROBOT_CAPTURE)`, which asks for a unit that has the order:
 
-| order | uses | scripts |
-|---|---:|---:|
-| `PATROL` | 140 | 24 |
-| `ATTACK` | 75 | 15 |
-| `CAPTURE` | 48 | 14 |
-| `GO` | 35 | 5 |
-| `SHUTDOWN` | 28 | 12 |
-| `BUILD` | 11 | 2 |
-| `BUILDING_CONSTRUCT` | 9 | 9 |
-| `RELOAD` | 7 | 2 |
-| `TRANSPORT`, `UPGRADE` | 5 each | 4, 2 |
-| `SEARCH` | 3 | 3 |
-| `STOP` | 2 | 2 |
-| `BUILDING_MINE`, `RANDOMGO`, `FOLLOW`, `GETONBOARD` | 1 each | 1 |
+| order | given | by `fn15`, `fn28` | scripts |
+|---|---:|---:|---:|
+| `PATROL` | 133 | 72, 61 | 24 |
+| `ATTACK` | 70 | 46, 24 | 15 |
+| `CAPTURE` | 34 | 34, 0 | 14 |
+| `GO` | 34 | 34, 0 | 4 |
+| `SHUTDOWN` | 27 | 27, 0 | 11 |
+| `BUILDING_CONSTRUCT` | 9 | 9, 0 | 9 |
+| `TRANSPORT` | 4 | 4, 0 | 4 |
+| `BUILD` | 3 | 3, 0 | 2 |
+| `SEARCH` | 3 | 3, 0 | 3 |
+| `STOP` | 2 | 2, 0 | 2 |
+| `BUILDING_MINE`, `UPGRADE` | 1 each | 1, 0 | 1 |
 
-`REPARE`, `LEAVE`, `STAYGROUND` and `BUILDING_CHARGE` are never used: the last
-has no task at all. Patrols are by logic id 75 times and by place 58, and
-captures by logic id 34 times.
+`REPARE`, `LEAVE`, `STAYGROUND`, `RELOAD`, `FOLLOW`, `RANDOMGO`, `GETONBOARD` and
+`BUILDING_CHARGE` are never named: the last has no task at all. The count is of the
+arguments of calls alone. A statement's trailer is a formula's index
+([15-behaviour](../../15-behaviour/evidence/scripts.md#a-statement)), and read as a variable
+it adds orders no script names. Patrols are by logic id 75 times and by place 58, and
+every capture is by logic id.
 
 ### What Mission 01 gives the AI
 

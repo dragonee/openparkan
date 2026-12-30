@@ -827,20 +827,30 @@ task beneath it on the stack, if any, resumes.
 
 ### Who gives the escape
 
-Five places, all in `Behavior.dll`:
+Eight places, all in `Behavior.dll`:
 
 | when | escape | inserted | read at |
 |---|---|---|---|
 | a unit **stands on a building** with **no order or a stop** — not a ruin, not a destroyed building, and not attached to a damaged node of the building (below) | no target | replacing | unit takt `0x10005408` |
-| the behaviour's flag `0x10` is switched back on while the unit stands on a building: **the player lets go of the bot**, or raises its auto-driver level (below). It is first put on the hall way, and with no vertex on its node there is no escape at all ([below](#which-paths-a-unit-leaves-a-building-by)) | from that building | first | mode setter `0x10006f48` |
+| the behaviour's flag `0x10` is switched back on while the unit stands on a building: **the player lets go of the bot**, or raises its auto-driver level (below). It is first put on the hall way, and with no vertex on its node this one is not given, and the row above gives its own ([below](#the-teleport-onto-the-hall-way)) | from that building | first | mode setter `0x10006f48` |
 | a factory has just made the unit | no target | replacing | `0x1002aa6e`, "Adding Robot to game..." |
 | a small unit guarding another clan's building, after capturing it | from that building | queued | patrol `0x1002da7a` |
 | a building begins its construction sphere, for every unit within its radius + 15 not already escaping or upgrading | from that building | first | ShowUpgrade `0x10031571` |
+| that sphere changes phase, for every such unit within its radius + 20 ([32-builder](../../32-builder/evidence.md)) | from that building | first | ShowUpgrade's takt `0x10031925` |
+| a **flyer** with no order or a stop hangs over an areal whose word is 0 | no target | first | the walk-out check, `0x1003e223` ([24-motion](../../24-motion/evidence/driving.md#walking-out)) |
+| a **flying transport** on its round is refused its walk to the mine or the warehouse | no target | first | `0x100330f9` |
 
 So **a capture is followed by an escape when the capture task ends** —
 Capture building, a script's capture by logic id, or the guard sequence — the
 unit takt seeing an idle unit on the building. The menu's Search and capture
-does not end at a capture, so that path does not run.
+does not end at a capture, so that path does not run, and none of the other seven asks
+about a search: **a unit on Search and capture gets no escape for what it has taken**. It
+plans the next building from where it stands (`0x100304b9`) and walks out on its way there.
+
+The eight come of a search of `Behavior.dll` for a 20 stored as a constant. Its four other
+hits are no orders: a size `GetSynchroData` answers, twice (`0x100095d1`, `0x1000996f`),
+and a step of the exception bookkeeping in `CreateTaskFromOrder` and in the behaviour's
+destructor. An order built any other way it would miss.
 
 ### A damaged node gives no escape
 
@@ -916,12 +926,14 @@ clears the order list and the task stack (`0x1000689f`–`0x100068b4`), so a uni
 or let go from it has no order
 ([40-command-mode](../../40-command-mode/evidence.md#a-take-empties-the-order-list)).
 
-*Against what the game looked like:* in play an escape follows every capture,
-and follows leaving a driven bot inside a building or on its grounds. The code
-gives the second through the wizard and the mode setter. It gives the first
-only where the capture task ends: after Capture building or a script's capture,
-not after the menu's Search and capture, which replans at `0x100304b9`. What
-gives a Search and capture unit its escape, if anything does, is *unknown*.
+*Against what the game looked like:* the player's memory of it is that an escape follows
+every capture, and follows leaving a driven bot inside a building or on its grounds. The
+code gives the second through the wizard and the mode setter. It gives the first only
+where the capture task ends: after Capture building or a script's capture, not after the
+menu's Search and capture. *Seen*, that is what Mission 04's helicopter does: sent by
+Search and capture, it takes the factory at 175.5 s, comes out of it at 200 s and goes
+round to the research centre, which it takes at 256 s
+([Against the recording](#against-the-recording)).
 
 ## Which paths a unit leaves a building by
 
@@ -979,13 +991,17 @@ setter's, of what it has just stored (`0x10006f06`). The control is the same swe
    the mode setter gives the order "from that building", inserted first.
 
 With −1 **the two part**: the takt restarts from where the unit stands, unmoved, and
-tries again in 20 s; the mode setter gives no order at all. And only an escape with no
+tries again in 20 s; the mode setter gives no order, and leaves it to the unit takt. And only an escape with no
 target has the check, walking, on an object of class 3 (`0x1002c216`–`0x1002c24f`), and
 so on a bridge too.
 
 *Measured*, over the 29 hall ways: the 1056 vertices sit on 180 joints of 484 nodes, and
 **211 of the 390 nodes with a walkable face have no vertex on them**, so a unit that
-strays onto those stays put when the 20 s come round, and let go there it is left be.
+strays onto those stays put when the 20 s come round. Let go there, it gets no escape
+**from that building**. But the mode setter has just emptied its orders and its tasks
+(`0x1000689f`–`0x100068b4`), so the next unit takt finds an idle unit on a building and
+gives it the other one, with no target, from where it stands (`0x10005305`–`0x10005485`),
+unless the building is a ruin or destroyed or the node shows its damage.
 
 ### Which node a flyer is on
 

@@ -252,21 +252,30 @@ The planner is `0x100051c0`.
 
 Status: *read*.
 
-The constructor (`0x10006bf0`) puts the state **index** at 0 (`0x10006d19`) and
-zeroes the current-state copy at `+0x100`, except that it writes `0x10001` into
-its `+0x104` — anchor, and moves by velocity (`0x10006d43`, `0x10006d49`). So
-the record the machine begins with is not a state of the file at all, and its
-own use count, zero, stops it applying ([below](#a-states-use-count-and-its-request-code)).
-On the first tick the planner therefore plans from index **0** to the cheapest
-anchor that applies, and the machine plays the path to it. The loader writes
-neither field. *Read*, enumerating every access to the two displacements in the
-module: `+0xfc` is written by the constructor and by the pop off the queue
-(`0x1000c317`, `0x1000cc1a`), and `+0x100` by the constructor alone. The one
-other write to each (`0x10029584`, `0x10029562`) is in another class's
-constructor, whose vtable is `0x1003cbd8`.
+**It starts in its file's state 0.** The constructor (`0x10006bf0`) puts the state **index** at 0
+(`0x10006d19`) and zeroes the current-state copy at `+0x100`, but for `0x10001` in its `+0x104`
+(`0x10006d43`, `0x10006d49`). That blank record is never planned from: the attach, message 4 with
+an argument, the first time it comes, while the machine's clock `+0xe4` is still 0 (`0x10007a10`;
+`0x10031868` in the derived class every agent but a round has), puts the index at the end of the
+queue and copies that state's record of the file whole into `+0x100` (`0x10007b63`, `0x10007b95`;
+`0x1003194c`, `0x1003197e`). *Read*, enumerating every access to the two displacements in the
+module, a copy's `lea` among them: `+0xfc` is written by the constructor and by the pop off the queue
+(`0x1000c317`, `0x1000cc1a`), and `+0x100` by the constructor, the two attaches and the two ticks
+(`0x1000c36f`, `0x1000cc4b`). The one other write to each (`0x10029584`, `0x10029562`) is in
+another class's constructor, whose vtable is `0x1003cbd8`.
 
-So state 0 is the graph's **source** and not the state it plays: the first
-state it plays is whichever anchor the plan reaches.
+**So on the first tick the planner stands on state 0 as on any other** (*measured* over the
+controllers with states of `bases.rlb`, `animals.rlb`, `static.rlb`, `fortif.rlb`, `weapon.rlb` and
+`system.rlb`: state 0 is an anchor in every one). Where it applies, the attach's queue is dropped and
+the cycle back to it queued:
+- on all 24 chassis it applies at rest, and its cheapest cycle is itself, so **the first state a
+  robot plays is state 0, whole**;
+- the same on the trees, the stones, the rounds and three animals; on `a_a_l2` and `a_a_l3` the cycle runs through
+  states 1 to 5 and 1 to 23 first;
+- on the 30 buildings it does not: it asks for code 6 and the code starts at 0
+  ([below](#a-states-use-count-and-its-request-code)). One that stands from the start plays the path to
+  the anchor that asks for 0, state 7 and then 8; one going up is sent another code first
+  ([32-builder](../../32-builder/evidence.md#the-construction-sphere)).
 
 ### A state's use count and its request code
 

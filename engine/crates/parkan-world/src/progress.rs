@@ -1768,8 +1768,9 @@ impl Progression {
     /// `Hero_Teleported` in every shipped script. What that clan's calls to function 30
     /// raised. A clan with no script, or a script with no such handler, does nothing.
     ///
-    /// The game does nothing while a handler is already running (`0x10005d88`); here every
-    /// handler runs to its end before the next is started, so none is.
+    /// The game writes `dCurrentSender` and then starts no handler while one is already running
+    /// (`0x10005d7c`, `0x10005d88`); here every handler runs to its end before the next is
+    /// started, so none is.
     pub fn hero_teleported(&mut self, clan: i64) -> Vec<Notice> {
         // The game hands slot 18 the hero's id; the progression does not know it, and no
         // shipped `Hero_Teleported` reads `dCurrentSender`, so the variable is left alone.

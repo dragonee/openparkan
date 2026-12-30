@@ -890,11 +890,8 @@ impl Task {
     /// The interrupt priority for a refit, reason 3 (docs/31, "Between orders"): the base's,
     /// which lets one through while a dock is reachable (`0x100018a0`), except that a capture
     /// answers 0 unless the unit's life is at most 0.2 or its charge at most 0.3
-    /// (`0x10030000`), and that a task that neither moves nor fights answers 0.
-    ///
-    /// STAND-IN: docs/31-packages/evidence/reactions.md#between-orders -- every task's answer is read, and an
-    /// upgrade's alone is not followed: it takes the base's in its first two states and answers 0
-    /// after (`0x10033200`); here the base's throughout.
+    /// (`0x10030000`), that a task that neither moves nor fights answers 0, and that an upgrade
+    /// takes the base's until it has begun and answers 0 after (`0x10033200`).
     fn refit_priority(&self, condition: Condition) -> f32 {
         match self {
             Task::StayGround | Task::Shutdown | Task::Leave { .. } | Task::Reload { .. } => 0.0,

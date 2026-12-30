@@ -140,7 +140,8 @@ Values 8–10 add a target gate: no shot at a target farther than value 8
 (`0x10029e37`) or further off the barrel than value 10 allows (`0x10029edd`),
 and a value-9 lock in seconds counted down first (`0x10029f2c`). The files
 leave them zero, but **the gun fills them from its round**, so every gun has
-a range gate and every guided gun a lock
+a range gate, and every gun whose round has a seeker a cone and, but for two, a lock: 37 of the 39
+guided guns that are no clips (*measured*). The two without are the spiders', on `a_l_04` and `a_l_05`
 ([A guided gun waits for a lock](rounds.md#a-guided-gun-waits-for-a-lock)).
 
 **A barrel stroke has four steps** (`0x1002a190`):
@@ -206,7 +207,7 @@ handed a state word other than the one the gun holds (`0x1002a143`), with the sh
 letting go of the button reports a stroke until the gun next wakes.
 
 - **A gun with no cone keeps its report through the gate.** Value 10 not above 0 skips the
-  store of 1, and the lock counts only in report 1 (`0x10029f20`). No shipped gun has a lock
+  store of 1, and the lock counts only in report 1 (`0x10029f20`). No shipped round asks for a lock
   without a cone (*measured* over the 20 seekers): the two whose cone is past a right angle,
   `ba_b_04` and `ba_b_05` (3 rad, a cosine of −0.99), carry a lock of 0.
 - **What it changes against a word worked out at the time** (*derived*): 4 stands through a

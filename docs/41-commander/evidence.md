@@ -420,8 +420,8 @@ clears `+0x135`, calls slot 7 of the object at `+0x48`, and ends the takt
 there (`0x100756e9`–`0x1007570b`). `+0x48` is the unit's `ILifeSystem`
 ([27-ownership](../27-ownership/evidence.md#the-37-compares-in-iron3ddll)), and
 slot 7 is its **kill** (`Control.dll:0x1000eb70`), the one action 17 and the
-construction sphere use: unless the invulnerability byte `+0x5ac` is set, node 0
-loses the object's whole maximum (`+0x58c`) through `0x10010f30` with no armour
+construction sphere use: unless the invulnerability byte is set (`+0x5ac` of the interface,
+the control system's `+0x5b0`), node 0 loses the object's whole maximum (`+0x58c`) through `0x10010f30` with no armour
 ([26-damage](../26-damage/)). Node 0 at 0 is destroyed, the object dies, and
 the stage that rises plays node 0's `.exp`. So **Explode! blows the unit up 0.6 s
 after the click**, and a builder working at an upgrade, invulnerable, stands

@@ -147,8 +147,13 @@ then goes up by one, though the build is still going on. The new bot takes a CPU
 when it is finished. If other bots have taken them all by then, the build ends as
 if it were complete, and no bot comes out.
 
-**With no CPU free, a factory refuses the order**, and a voice tells the player. The order is not kept for later. One that was waiting behind another is
-refused only when its turn comes.
+**With no CPU free, a factory refuses the order**, and does not keep it for later. One
+that was waiting behind another is refused only when its turn comes. The player cannot
+even give it: the start buttons on the factory page are grey.
+
+**A voice says that no CPU is free**, but not in answer to an order. It speaks in command
+mode with the factory page open, once no CPU is free and no factory of the clan has worked
+for a second. It says it once, until one of these changes.
 
 **An AI clan gives up in the same way.** Most do not even ask their factory when no
 CPU is free. The clan tries again only when something in its plan next wants a

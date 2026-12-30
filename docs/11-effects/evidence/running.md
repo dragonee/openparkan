@@ -681,7 +681,7 @@ Status: *read*, and *measured*.
 ```
 int32    kind        1 nothing, 2 a direct hit, 3 an area blast (Control.dll:0x1000ebc0)
 float32  damage      0 to 800,000
-float32  radius      2 on every _l, 3 on every _m, 4 on every _b
+float32  radius      1 to 80: metres on a round, else a multiple of the node's bounding radius
 float32  1.0
 float32  1.0
 int32    placement   7 on 63 records -- at the point of impact; 0 on 81
@@ -699,9 +699,20 @@ and 6, `sh` the shields (10). See [What an explosion plays](#what-an-explosion-p
 **The first word is a kind and not a count** ([26-damage](../../26-damage/)). It
 matches the number of filled slots on only 26 of the 144, and the names past that
 number are the surface slots.
-The **radius** tracks the size suffix in the record's own name across every
-family: `explode_frt_l` 2, `explode_frt_m` 3, `explode_frt_b` 4, and the same
-for `explode_rbr_*` — a multiple of the exploding node's bounding radius.
+The **radius** follows the size letter in the record's own name on six of the 144 and no
+others (*measured*): `explode_frt_l` 2, `explode_frt_m` 3, `explode_frt_b` 4, and the same
+for `explode_rbr_*`, the building's and the robot's part explosions, where it is a multiple of
+the exploding node's bounding radius. The two dummies' `explode_aim_S` and `explode_aim_L`,
+the only other names that end in a size, have 5.5 and 15. The rest:
+
+| records | radius |
+|---|---|
+| `explode_tree`, `_tree_30`, `_leaf` and `_stone` | 2 |
+| the 12 `selfexp_anl_*` of the animals | 1 to 30: 10 to 30 but for the first animal's 2 and 1 |
+| 54 rounds of kind 2 | 1 |
+| the 63 blasts of `weapon.rlb`, kind 3 | 2 to 80; a size letter does not fix it (`br_l_01` 2, `bm_l_01` 6) |
+| `bm_self_exp`, `br_self_exp` | 2 |
+| `explode_rbr_bomb`, in `turrets.rlb`, kind 3 | 75 |
 
 ### The chain, end to end
 

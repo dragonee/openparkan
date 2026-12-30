@@ -191,7 +191,7 @@ valley's Light Tower and is lost at once, with his shield full and no piece of h
 shot killed him:
 
 - **From outside there is no way in.** Whatever direction a round comes from, it meets the
-  roof first, 13 m over his head. The largest blast of any unit there reaches 3.5 m.
+  roof first, 13 m over his head. The largest blast of any machine that fights there reaches 3.5 m.
 - **The tower's own guns were gone**, shot off with its turret 23 seconds earlier. The guns of
   the other buildings were out of range.
 

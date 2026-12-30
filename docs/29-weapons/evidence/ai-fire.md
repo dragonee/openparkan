@@ -438,7 +438,9 @@ and its turret has its aim. What holds it is:
 
 So the read puts the launch where those waits fall, and the stream decides it. Over 24 draws of
 the behaviour's stream in openparkan, each launch of the first pair measured at C03 M02, **the
-first leaves 410 to 432 m off**, the recording's about 405 at the near end of it. Where the pair
+first leaves 410 to 432 m off**, and the recording's, at about 405, 5 m nearer than any of them. (Two later
+counts on openparkan as it then was, 24 draws each: 404.5 to 438.8 m on 2026-12-20, which takes the recording's in, and 412 to
+434 on 2026-12-24, which does not. So it lies at the near edge of what the read gives.) Where the pair
 goes is another matter (*measured* 2026-12-18):
 
 | of 24 | first leaves | the first pair | strikes |
@@ -537,14 +539,18 @@ after it into **the last turret's** list (`0x1001bf82`–`0x1001bfcf`), and sets
 
 **`+0x1c` is the fastest gun.** The module's refresh (`Behavior.dll:0x1001c1a0`, called from the
 unit takt at `0x10005037`, from `MBehaviour`'s variable and debug paths at
-`Behavior.dll:0x1000a7c5` and `0x1000d0ab`, and from the go and attack tasks at `Behavior.dll:0x1003be2f` and
-`0x1003c2b1`) zeroes `+0x1c` and a running best (`0x1001c2a9`, `0x1001c2b0`) and
+`Behavior.dll:0x1000a7c5` and `0x1000d0ab`, and as the walker is given a target, in `MWalker::SetTarget`
+at `Behavior.dll:0x1003be2f` and in `AppendTarget` at `0x1003c2b1`) zeroes `+0x1c` and a running best (`0x1001c2a9`, `0x1001c2b0`) and
 then, for each gun in turn, keeps the index whose record `+0x14` is **strictly
 greater** (`0x1001c37d`–`0x1001c398`). That `+0x14` is property `0x54`, the round's top
 speed, read when the record is filled (`Behavior.dll:0x1001b52b`, `0x1001b545`). The aiming pass
 then reads gun `+0x1c`'s component (`0x10024b5c`–`0x10024b6a`), asks it for property
 `0x54` and writes that to the turret's own (`0x10024ba2`).
 
+- **Who gives the walker a target** (*read*). `SetTarget` (`Behavior.dll:0x1003bad0`) has 15 calls, and they are not the go's
+  and the attack's alone: the patrol, the follow, the get on board, the transport and the shared walk helpers of the
+  other tasks make them too, four are the walker's own as it drops a point or plans again, and one is `AppendTarget`'s. `AppendTarget`
+  (`0x1003c0c0`) is reached by nothing: no call, no jump and no table holds its address, where the same search finds the 15.
 - **Those are the only two writers.** `+0x1c` is written in exactly two places in
   `Behavior.dll`, the builder's 0 and the refresh's pick. A **third copy of the same
   loop is dead code**: `0x1001bb30` is a standalone picker over the same field that
@@ -640,9 +646,11 @@ then is multiplied by 1 − √3 *s* ÷ *v*, *s* the target's **speed across the
   within about 146 m, on a target that does not cross).
 
 *Derived*, from the distance score alone: a laser or taser (10,000 m/s)
-scores fully out to 5,000 m, a 350 m/s cannon to 175 m, and a 70 m/s missile
-only to 35 m and not at all beyond 142 m. `weapons.ai_distance_score` and
-`weapons.ai_fire_wait` compute them.
+scores fully out to 5,000 m, a 350 m/s cannon to 175 m, and a 75 m/s rocket (`fr_l_01`)
+only to 38 m and not at all beyond 152 m. **No missile is scored by its distance**: the 20 rounds whose
+flags are 16 are exactly the 20 with a seeker (*measured*), so whatever is guided scores 1.1 anywhere, a
+70 m/s missile (`bm_t_01`, `bm_h_01`) as well. `weapons.ai_distance_score` computes the band, for the rounds that
+have one, and `weapons.ai_fire_wait` the wait.
 
 ### The aim factors
 
@@ -778,8 +786,28 @@ out (`0x10024f52`) and the unit's line clear (`0x10024f69`), in that order.
 
 Past the bar, the shot also waits for the gun's randomised timer: 30 ÷
 magazine s plus up to as much again when the magazine holds more than 2,
-otherwise 0.5 s plus up to 1.5. Both are divided by the difficulty profile's
-value (`0x1001b5ec`, `0x1001b650`).
+otherwise 0.5 s plus up to 1.5. Two places write that wait, and only the second divides it
+(*read* 2026-12-30):
+
+- **As the unit's table of guns is built**, each gun's record is given it as it stands
+  (`0x1001b5ec`–`0x1001b630`), with no difficulty in it.
+- **Whenever a task asks the fire control for a mode**
+  ([31-packages](../../31-packages/evidence/reactions.md#the-fire-control)), every gun is given it again,
+  **divided by the difficulty block's `Fire_FreqFactor`** (`0x1001b650`, called at `0x10023faa` with the block's
+  `+0xc`; 0 or less counts as 1). That factor is the block's default, 1, on every unit
+  ([26-damage](../../26-damage/evidence/life.md#the-difficulty-block-every-behaviour-holds)), so
+  in the shipped game the two are the same.
+- **The second also ends a wait that is running** (*read*). Writing the wait puts the timer's deadline back to 0
+  (`0x1004c4ef`), and a deadline of 0 is answered yes at once. *Checked* by running both routines in an emulator:
+  asked with 10 s still to run it answers no, and after one request yes. The go's, the attack's, the leave's and the
+  stop's takts make a request each time they run (`0x1002b6ab`, `0x10027312`, `0x1002c168`, `0x10031e43`). The task stack
+  runs the head task's takt every time it is run itself (`0x10034a56`), and that is as the unit's own timer fires, every
+  0.45 to 0.9 s (`0x10005148`, `0x10005228`). So under those tasks no wait should outlast that (*derived*).
+  - **A gun tower and a crippled unit keep their waits**: with a live top speed under 0.5 m/s the unit's takt goes
+    round the task stack (`0x100051b0`, `0x100051c1`).
+  - **It has not been set against a recording** ([open](../../../OPEN-QUESTIONS.md)). What this page works out from a
+    wait of 1 s or more, the raid's launch and the SWW-2's rockets among it, takes no account of it, and neither
+    does openparkan.
 
 - **An unlimited magazine has no wait** (*read* 2026-12-28, and *seen*). The module
   takes property `0x800` as an **unsigned** number: it puts a 0 above it and loads the two words

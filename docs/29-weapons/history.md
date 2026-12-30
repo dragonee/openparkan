@@ -770,3 +770,31 @@
   **Now:** 2026-12-30: those two addresses are in a collision object's constructor. A component's own writes 1
   (`0x100218ee`), and nothing changes it on such a gun, so the bar is full in the game too
   ([A gun is a capacitor, a magazine and a clock](evidence/guns.md#a-gun-is-a-capacitor-a-magazine-and-a-clock)).
+
+- **Was:** every guided gun has a lock.
+
+  **Now:** 2026-12-30: 37 of the 39 have. The small and the large spider's guns load rounds whose lock is 0
+  ([A guided gun waits for a lock](evidence/rounds.md#a-guided-gun-waits-for-a-lock)).
+
+- **Was:** by the AI's distance score a 70 m/s missile scores fully only to 35 m, and nothing past 142.
+
+  **Now:** 2026-12-30: that is the band of a round of that speed that has one, and no guided round has. All 20
+  carry the flag that scores 1.1 wherever the target stands ([The distance score](evidence/ai-fire.md#the-distance-score)).
+
+- **Was:** both of the AI's waits before a shot are divided by the difficulty value, at `Behavior.dll:0x1001b5ec` and
+  `0x1001b650`.
+
+  **Now:** 2026-12-30: the first writes the wait undivided as the gun's record is made. The second divides it, each time
+  a task asks the fire control for a mode, and starts the timer afresh as it does
+  ([The wait between shots](evidence/ai-fire.md#the-wait-between-shots)).
+
+- **Was:** the go and the attack tasks refresh the fight module, at `Behavior.dll:0x1003be2f` and `0x1003c2b1`.
+
+  **Now:** 2026-12-30: the first is in `MWalker::SetTarget`, so whatever gives the walker a target does; the second is in
+  `AppendTarget`, which nothing calls
+  ([The lead is the turret's fastest gun](evidence/ai-fire.md#the-lead-is-the-turrets-fastest-gun)).
+
+- **Was:** the enemy's eleven guns with no magazine repeat the player's in everything else.
+
+  **Now:** 2026-12-30: ten do. The pumping laser's round is another, 200 a hit against 1,300
+  ([Energy or clips](evidence/guns.md#energy-or-clips)).

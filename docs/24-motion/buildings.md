@@ -132,8 +132,8 @@ In Mission 02 the hero takes the Large Factory by its west side door. The way is
 | rise onto the pod | 28° | −12.4 m | by 102 s |
 | *"Building is captured"* | | | 106.3 s |
 
-From the door to the pod he averages about 12 m/s. On the way out he has to stop
-and wait for the side door to sink.
+From the door to the pod he averages about 12 m/s, although the side door, sinking,
+holds him up for a second and a half. On the way out it holds him for more than two.
 
 **This is also the only way in for the AI's walkers.** Its flyers may use two more
 entrances.

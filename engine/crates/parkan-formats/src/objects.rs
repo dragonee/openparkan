@@ -130,6 +130,10 @@ pub struct Component {
 
 impl Component {
     /// Chassis, turrets and guns are drawn outside the hull.
+    ///
+    /// STAND-IN: docs/07-objects/evidence/files.md#the-game-goes-by-the-tag-and-not-by-the-class-number
+    /// -- the game goes by the part's tag in `objects.rlb`, which 49 parts of seven unit files do not
+    /// agree with their class on.
     pub fn is_external(&self) -> bool {
         matches!(self.class_id, CLASS_CHASSIS | CLASS_TURRET | CLASS_GUN)
     }

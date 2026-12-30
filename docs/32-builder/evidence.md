@@ -714,8 +714,8 @@ differ — [16-research](../16-research/)):
 | Tower_Large | `ltow01` | 1,595 | 1,790, 1,880 |
 | Bunker_Large | `lbunk01` | 1,646 | 1,751, 1,695 |
 
-Every first building but the mine fits in the 2,000 a builder carries
-(*measured*).
+Every first building fits in the 2,000 a builder carries, the dearest at 1,646
+(*measured*). Of the upgrades one does not, the Large Mine's 3,460.
 
 **The steps** (`Behavior.dll:0x10028b80`; state names from `0x100284f0`):
 
@@ -1180,8 +1180,12 @@ to 31 s in raises the dome with its kill (code 8, at the old building's next 5 s
 step); at 50 s the upgrade replaces the building, and the new one comes up under its
 dome playing backward, kills again (code 10) and finishes in 4 s. *Measured*: 24 of
 30 controllers name the three sphere effects; the 5 bunkers and towers use
-`B_Sphere_Start_BT` for the ray; the six without are the ruins and main teleports,
-which nothing builds.
+`B_Sphere_Start_BT` for the ray. The six without are the four ruins, which no scheme
+names, and the two main teleports, `fr_m_mtp` and `fr_l_mtp`. A builder could put up the
+first of these, the scheme `MainTeleport`, but no row of the menu and no script asks for
+one: the buildings the scripts want are the plant, the institute, the storage and the
+middle tower, and one orders a mine outright (*measured*). It would rise with no sign, ray or dome
+to be seen (*derived*).
 
 **Seen**, in the recording of *The Field Base*
 ([below](#mission-03s-mine)), frames taken at the

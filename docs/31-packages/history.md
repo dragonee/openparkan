@@ -493,7 +493,7 @@
 
 - **Q:** Why the patrol took about 85 s to reach the base in the recording, when a straight flight is 37–44 s; and how high a patrolling flyer flies, which decides whether its 3D attack limit ever holds.
 
-  **A:** closed 2026-09-29. **The premise was stale**: the 37–44 s took the chassis's authored 44.4 m/s, which [31-packages](README.md) had already replaced with the live top speed; only docs/34 still carried it. The 85 s is **84**: the orders go out on the Mission run that completes objective 3 at 334 s (function-15 nodes 120, 124, 128) and the fight starts at 418 s. The three flyers fly at 0.8 of 17.8–20.0 m/s (14.27, 16.02, 14.90) along ways 1,407, 1,716 and 1,419 m long at 15 m over the ground, 6.2–10.8% longer than straight; off the satellite map (fitted to five building icons) the pair comes in at 12.7 m/s across the ground and the single flyer at 14.2, against 13.1–13.8 and 14.4 predicted, and at 418 s the pair is about 275 m short of its place and about 195 m from the bunker, inside the HFTB's 250. **The height is read**: of `MWalker::SetTarget`'s 15 calls, seven build their own place, and the patrol's loop (`Behavior.dll:0x1002dd74`) leaves the place word `+0x14` at 0 (`esi` cleared at `0x1002d916`, stored at `0x1002dcec`), as do attack (`0x100279c0`), go by place (`0x1002b3e8`) and transport (`0x10032fc7`), so a patrolling flyer flies 15 m over the ground (115 over a building); follow carries 1 (`0x1002affc`), at the leader's height and 5. So the 3-D limit holds near the place: 13,464 of the 14,641 1 m points of the loop's square about (1124, 783) lie inside the 120 sphere about z 0, 7,601 (51.9%) about (606, 993), and nowhere on the way in. The engine's patrol was right; a flying follower was wrong, flying the ground + 15, and now keeps its leader's height and 5, pinned on Mission 01's captured flyers ([24-motion](../24-motion/evidence/driving.md#a-flyers-walk-points), [34-progression](../34-progression/evidence/missions.md#seen-in-a-recording)).
+  **A:** closed 2026-09-29. **The premise was stale**: the 37–44 s took the chassis's authored 44.4 m/s, which [31-packages](README.md) had already replaced with the live top speed; only docs/34 still carried it. The 85 s is **84**: the orders go out on the Mission run that completes the script's objective 3, the screen's fourth, at 334 s (function-15 nodes 120, 124, 128) and the fight starts at 418 s. The three flyers fly at 0.8 of 17.8–20.0 m/s (14.27, 16.02, 14.90) along ways 1,407, 1,716 and 1,419 m long at 15 m over the ground, 6.2–10.8% longer than straight; off the satellite map (fitted to five building icons) the pair comes in at 12.7 m/s across the ground and the single flyer at 14.2, against 13.1–13.8 and 14.4 predicted, and at 418 s the pair is about 275 m short of its place and about 195 m from the bunker, inside the HFTB's 250. **The height is read**: of `MWalker::SetTarget`'s 15 calls, seven build their own place, and the patrol's loop (`Behavior.dll:0x1002dd74`) leaves the place word `+0x14` at 0 (`esi` cleared at `0x1002d916`, stored at `0x1002dcec`), as do attack (`0x100279c0`), go by place (`0x1002b3e8`) and transport (`0x10032fc7`), so a patrolling flyer flies 15 m over the ground (115 over a building); follow carries 1 (`0x1002affc`), at the leader's height and 5. So the 3-D limit holds near the place: 13,464 of the 14,641 1 m points of the loop's square about (1124, 783) lie inside the 120 sphere about z 0, 7,601 (51.9%) about (606, 993), and nowhere on the way in. The engine's patrol was right; a flying follower was wrong, flying the ground + 15, and now keeps its leader's height and 5, pinned on Mission 01's captured flyers ([24-motion](../24-motion/evidence/driving.md#a-flyers-walk-points), [34-progression](../34-progression/evidence/missions.md#seen-in-a-recording)).
 
 ### Mission 04, *Teleport*
 
@@ -661,3 +661,21 @@
   **Now:** 2026-12-29: any one unit is enough, *Search and capture* asks for a tiny or small unit first in
   the selection, and the Guard row's pick ignores a click on a building
   ([evidence](evidence/orders.md#the-commanders-menus)). 41-commander and 42-selection had it right.
+
+- **Was:** the scripts name orders 318 times, *Refit* seven of them, and *Follow me*, boarding and the random go
+  once each.
+
+  **Now:** 2026-12-30: they give 321 orders, and 14 times ask for a unit that has one. None of those four is
+  among them. The old table read a statement's formula index as a variable
+  ([How the missions use them](evidence/orders.md#how-the-missions-use-them)).
+
+- **Was:** five places in the code give the escape, and what gives it to a unit on *Search and capture* is unknown.
+
+  **Now:** 2026-12-30: eight do, and none of them for a building such a unit has taken. It gets no escape and goes on
+  to its next target ([Who gives the escape](evidence/tasks.md#who-gives-the-escape)).
+
+- **Was:** a robot let go of on a part of a building with no point of the hall way gets no escape at all.
+
+  **Now:** 2026-12-30: it gets none *from that building*. Its orders have just been emptied, so its next takt gives
+  it the one every idle unit on a building gets, with no target
+  ([The teleport onto the hall way](evidence/tasks.md#the-teleport-onto-the-hall-way)).

@@ -1,6 +1,6 @@
 """Reader for ``Material.lib`` -- the ``MAT0`` material database.
 
-905 materials, each naming one or more textures.  A model's wear (its
+905 materials, all but two naming one or more textures.  A model's wear (its
 ``.wea``) lists material names; a mesh batch picks one of them by index; the
 material names the texture.  That completes the chain from a triangle to a
 pixel::

@@ -1589,7 +1589,8 @@ impl App {
         let mut audio = if play.is_some() { audio.or_else(|| open_audio(game, args)) } else { None };
         let mut cd = play.is_some().then(|| cd_player(game));
         let started = Instant::now();
-        // The theme waits for the briefing's end (`0x10030f10`).
+        // STAND-IN: docs/34-progression/evidence/sound.md -- the game's theme plays from the load on,
+        // and the briefing's end starts it again (`0x1005e2e1`, `0x10030fca`); here it waits for that.
         let briefing = open_briefing(game, &loaded, args, play.as_mut());
         let ambience = ambience(game, &loaded);
         let keys = play.as_ref().map(|p| p.assembly.keys.clone()).unwrap_or_default();

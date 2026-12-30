@@ -227,7 +227,7 @@
   more and everything else 0.42 or less. Left, queued: one stretch at 0.40, and Part 9's, not timed
   ([16-research](evidence.md#against-the-recordings)).
 
-- **Q:** One stretch of Part 6's Large Factory research, 16:38 to 17:46, at 0.40 ore a second; Part 9's
+- **Q:** One stretch of Part 6's research of the Medium Research Center RC-30, 16:38 to 17:46, at 0.40 ore a second; Part 9's
   research page not timed
 
   **A:** narrowed 2026-12-15, *seen*: **Part 9's research runs at each grade's
@@ -240,8 +240,8 @@
   after; 0.401 is 0.86 of 0.467, and what took the rest is queued
   ([16-research](evidence.md#against-the-recordings)).
 
-- **Q:** What drew Part 6's Large Factory research down to 0.40 ore a second from 16:38 to 17:46, where the
-  whole runs at 0.467
+- **Q:** What drew Part 6's research of the Medium Research Center RC-30 down to 0.40 ore a second from 16:38
+  to 17:46, where the whole of the Large Factory's runs at 0.467
 
   **A:** closed 2026-12-15, *seen* and measured, **the engine right**: **the Medium
   Factory beside it, building the player's *SFC-X Comm. Center* in batch.** The recording shows the
@@ -304,3 +304,9 @@
   **Now:** 2026-12-23: that was openparkan's own. It had function 3 answer 0 at the first takt, where the game gives a
   whole briefing's power, and it holds that power now
   ([What function 41 does for a clan](evidence.md#what-function-41-does-for-a-clan)).
+
+- **Was:** 277 items cost nothing to research because they are what a clan starts with.
+
+  **Now:** 2026-12-30: 277 is the free items of one tree, in 21 of the 29. Over all 29 there are 8,038, and
+  3,217 of them are researched from the start
+  ([The four floats are two resources](evidence.md#the-four-floats-are-two-resources-charged-twice)).

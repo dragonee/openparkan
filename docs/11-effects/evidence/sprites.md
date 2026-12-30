@@ -438,11 +438,11 @@ names, a field read through the wrong interface.
 three words more, so a call of it is four pushes, the receiver last, before
 `call [vtable + 0xc]`. Of the **1221** indirect calls at `+0xc` in the install's modules,
 **57** have that shape where the compiler loads the receiver once
-(`analysis/stdcalls.py 0xc 4`); read one by one, 56 hand property ids, buffers or flag
-words to other interfaces, and one hands a camera, a key and a pass to a manager,
-`AniMesh.dll:0x100151ea`. `Terrain.dll`, built unoptimised, loads a receiver twice and
-answers for none of the 57: its 185 calls at `+0xc` hold the two the table above has, the
-only two anywhere that push the key −2. All ten sites in `AniMesh.dll` that touch the
+(`analysis/stdcalls.py 0xc 4`); read one by one, 55 hand property ids, buffers or flag
+words to other interfaces, and **two** hand a camera, a key and a pass to a manager, both in
+`AniMesh.dll`: `0x100151ea`, and `0x1001044b` in the per-part draw, below. `Terrain.dll`, built
+unoptimised, loads a receiver twice and answers for none of the 57: its 185 calls at `+0xc` hold
+the two the table above has, the only two anywhere that push the key −2. All ten sites in `AniMesh.dll` that touch the
 agent's own `+0x174` release it or post it a message, and that stands: the draw goes
 through the mesh's copy.
 
@@ -455,8 +455,9 @@ through the mesh's copy.
 | the key | −2, every instance; −1 under the draw's flag 8 |
 | the pass | 1 where the mesh's sphere is inside all six of the camera's planes (`0x10014c3d`–`0x10014c70`) and the draw's flag 1 is clear; else **0** |
 
-**There is a second such call**, which the enumeration above read past: the per-part draw
-behind the mesh's interface `0x20` slot 6 (`AniMesh.dll:0x100101d0`) ends in a manager draw
+**The second such call** is the per-part draw's. Behind the mesh's interface `0x20` slot 6
+(`AniMesh.dll:0x100101d0`) it ends in a draw of the same manager — that interface sits at the
+mesh's `+8`, so the `+0x30` it reads is the mesh's `+0x38` again —
 with the part's own node for its key and the pass 1 unless the flag 1 is set, its planes asked
 of nobody (`0x1001042d`–`0x1001044b`), which is what the keys are for: an instance's key is the
 node it hangs on, and −1 once it has let go of it (`Effect.dll:0x1000633c`).
@@ -784,7 +785,9 @@ manager (`AniMesh.dll:0x10001619`), where 23 sets bit 0 and 24 clears it
 `rm_*` lights, the turret's radar lights and six more. At *t* = 0 the only emitters inside
 their windows are the lamp's own rim, `LAMP`, on those that have one, the first of
 `bld_repair_out`'s sprites and the light of `f_smalllight_y_1_8`; the balls, the glows and the
-other lights open at 0.1 to 0.75. So a lamp is put out by day, and lights nothing.
+other lights open at 0.1 to 0.75. **And that one light reaches nothing**: its window opens at
+0, but its range runs from 0 to 7 across it, so at *t* = 0 it is 0, which the emitter makes
+0.01 (`Effect.dll:0x1000fb7b`). So a lamp is put out by day, and lights nothing.
 
 | sky | by night until | by day until |
 |---|---|---|

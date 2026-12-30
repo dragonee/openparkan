@@ -590,7 +590,7 @@ x and in y, and a distance to about ± 5.
 **What one frame can tell.** A mark or its absence more than a pixel either side of the
 range: whether a machine is of the player's, which radar sees, and that range. Not the
 last 4% of it: the rim the detection rule hides from a unit with its shield on, 10 m of
-the T-2's 250 and 8 of the hero's, is a pixel to a pixel and a half, and the hold moves the edge by as
+the 250 that the T-2 and the heroes of these two missions have, is a pixel to a pixel and a half, and the hold moves the edge by as
 much, 750 ms at 14 m/s being 10.5 m, outward on leaving and inward on coming. Two frames
 either side of a crossing bound the edge and still do not part the two. A target standing
 still between 0.96 and 1 of a still machine's range for over 750 ms would; no recorded
@@ -606,8 +606,8 @@ variants:
   camera. There is nothing yet at the
   neutral factory (778, 990) or research centre (960, 874).
 - **As the helicopter nears them**, their icons appear in grey (160, 160,
-  160), the neutral clan's colour: the factory's gears from 120 s and the
-  research centre's compasses from 128 s. Each lies within about 10 m of its
+  160), the neutral clan's colour: the factory's gears from 117.8 s and the
+  research centre's compasses from 124.5 s, each there on the frame named and not a tenth of a second before. Each lies within about 10 m of its
   building's place.
 - **At 144 s the research centre's icon is gone**, with the helicopter about
   270 m from it, beyond its 250 m radar. At 136 s it had been about 240 m away.

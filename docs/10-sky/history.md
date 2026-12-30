@@ -1333,3 +1333,11 @@
 
   **Now:** 2026-10-01: `UseDXLighting` is off by default, and the shade's own lighter does it
   ([Lightning](evidence/weather.md#lightning)).
+
+- **Was:** the largest disc of the lens flare is an eighth of the screen across, and the sky's pass holds five draws of the
+  sky's.
+
+  **Now:** 2026-12-30: an eighth is its half-size, so it is a quarter across
+  ([The lens flare](evidence/day.md#the-lens-flare)); and four of the five draws are the sky's, the fifth the sprite of the
+  sun or the moon, while one is up
+  ([What a render layer is](evidence/dome.md#what-a-render-layer-is-and-which-pass-the-sky-gets)).

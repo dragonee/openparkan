@@ -48,9 +48,11 @@ transcribed).
   the pair (face, −1), and logs *"Face deleted(INSIDE) #%d"* (`0x10010611`)
   and *"Face deleted(ISECTED) #%d"* (`0x10010742`).
 - It triangulates what is left of the cut faces outside the contour (*"There
-  were %d outside triangles"*, *"New faces in patch qty = %d"*) and writes them
-  over the deleted faces' slots (*"Replacing face #%d"*, `0x100133d4`), normals
-  included. Each cut face's triangles reach exactly to the outer contour
+  were %d outside triangles"*, *"New faces in patch qty = %d"*). These are new
+  faces: they go into free slots past the map's own, and a deleted face's slot
+  keeps no face, only the patch's number
+  ([Which squares a building's patch lists](drawing.md#which-squares-a-buildings-patch-lists)).
+  Each cut face's triangles reach exactly to the outer contour
   ([below](#the-pieces-are-triangles-of-a-constrained-delaunay-triangulation)).
 - It builds the **basement**, the faces between the outer contour and the
   inner one (*"New basement faces qty = %d"*, `0x10011a22`; *"Final outer
@@ -271,7 +273,7 @@ Each corner takes a layer-1 UV from **its own world x and y times 0.066**
 The UV unit is 1024 (`0x100227c0`, `1.0/1024`,
 [The UV unit is 1024](file.md#the-uv-unit-is-1024)),
 so the foundation tiles **every 15.15 world units**, against the landscape's
-170 to 256. A basement face's flags are `0x300`, without the `0x400` the
+[70 to 512](file.md#the-uv-unit-is-1024). A basement face's flags are `0x300`, without the `0x400` the
 microtexture is drawn under.
 
 **Layer-1 slot 0 is the footing material, and nothing else uses it**
@@ -466,7 +468,8 @@ passes link them.
      Its edge back to the piece takes the piece, with the piece's edge as its
      twin (`0x10013075`–`0x10013159`); its other edges keep their own neighbours,
      flagged `0x8000` (`0x1001315e`). *"Replacing face #%d"* logs *n*
-     (`0x100133d4`), and the pair (*n*, copy) is listed (`0x100134c4`).
+     (`0x100133d4`, the only place that prints it), and the pair (*n*, copy) is
+     listed (`0x100134c4`).
    - A neighbour already copied has its edge back linked to the piece the same way
      (`0x100134ee`–`0x100135d4`).
 
@@ -519,9 +522,9 @@ height — the 8 bridges and Campaign 2 Mission 03's four
 The other four carry no flag and stand 0.03 to 0.14 off it because (*measured*,
 2026-12-15) **the mean is over the landscape as the
 buildings placed before it have cut it.** A landscape face an earlier building's outer
-contour runs through is not there any more when the next building goes in: its slot
-holds that face's triangles outside the earlier contour (*"Replacing face #%d"*,
-`0x100133d4`, [above](#the-pieces-are-triangles-of-a-constrained-delaunay-triangulation)).
+contour runs through is not there any more when the next building goes in: that face's
+triangles outside the earlier contour lie there instead
+([above](#the-pieces-are-triangles-of-a-constrained-delaunay-triangulation)).
 A later contour crossing the same face crosses those triangles' new edges too, and
 gains a corner at each. *Measured* over all 167 placed buildings, in each mission's
 order, each face a contour runs through replaced by the constrained Delaunay

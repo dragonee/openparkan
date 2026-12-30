@@ -234,6 +234,14 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x1001b630"
+kind = "site"
+name = "fight gun record: the wait of a magazine of 2 or less, 0.5 s and 1.5, written as the record is made, with no difficulty"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x1001b650"
 kind = "function"
 name = "fight gun timer: 30 / magazine s plus as much at random when the magazine, read unsigned, is over 2, else 0.5 + 1.5; over the difficulty"
@@ -334,6 +342,14 @@ at = "0x10023eee"
 kind = "site"
 name = "fire control constructor: the target pick's timer words, 31 and 15"
 doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10023faa"
+kind = "site"
+name = "fire control request: every gun given its wait again, over the difficulty block's Fire_FreqFactor (0x1001b650)"
+doc = "docs/29-weapons/evidence/ai-fire.md"
 read = true
 
 [[entry]]
@@ -922,10 +938,42 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x10027312"
+kind = "site"
+name = "attack's takt: a fire control request each time it runs with its target alive"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002b6ab"
+kind = "site"
+name = "go's takt: a fire control request each time it runs"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002c168"
+kind = "site"
+name = "leave's takt: a fire control request each time it runs"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x10031b51"
 kind = "site"
 name = "M_Task_Shutdown start: the fight module's reset"
 doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10031e43"
+kind = "site"
+name = "stop's takt: a fire control request each time it runs"
+doc = "docs/29-weapons/evidence/ai-fire.md"
 read = true
 
 [[entry]]
@@ -956,7 +1004,7 @@ read = true
 module = "Behavior.dll"
 at = "0x1003be2f"
 kind = "site"
-name = "the go and attack tasks, in MWalker::SetTarget: refreshes the fight module"
+name = "MWalker::SetTarget: refreshes the fight module, whichever task or the walker itself gave the target"
 doc = "docs/29-weapons/evidence/ai-fire.md"
 read = true
 
@@ -964,7 +1012,15 @@ read = true
 module = "Behavior.dll"
 at = "0x1003c2b1"
 kind = "site"
-name = "the go and attack tasks, in MWalker::AppendTarget: refreshes the fight module"
+name = "MWalker::AppendTarget, which nothing calls: refreshes the fight module"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1004c4ef"
+kind = "site"
+name = "randomised timer arm: puts the deadline back to 0, so the next ask answers yes"
 doc = "docs/29-weapons/evidence/ai-fire.md"
 read = true
 
@@ -3184,3 +3240,11 @@ kind = "datum"
 name = "the host's callback World3D calls with (0, event)"
 read = true
 doc = "docs/29-weapons/evidence/firing.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100051c1"
+kind = "site"
+name = "unit takt: with a live top speed under 0.5 m/s goes round the task stack"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true

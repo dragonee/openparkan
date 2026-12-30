@@ -49,7 +49,7 @@ stage's coordinates are the item's second pair, **stream 18** (`0x10044931`–
 in the second, `0x100175b4`, `0x10017641`). So a face draws
 
 ```
-its Land1.wea material's texture, on stream 5      (a turn in 170 to 256 units)
+its Land1.wea material's texture, on stream 5      (a turn in 70 to 512 units, by the map)
   × track 1 of Land2.wea's material, on stream 18  (a turn in 20 units)  × 2
   × the vertex's lit colour
 ```

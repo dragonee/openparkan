@@ -1955,7 +1955,8 @@
   at 43 and 52 s on node 20 and at 113 to 124 on 17; the two buildings were taken 261 s after the order at the
   median (263.0 in a later count) where they had been taken in 211. Which side the game's is on was not known.
 
-  **Now:** the same day: the seam is the game's too, and the 70 s were the engine's, which left the walk empty
+  **Now:** the same day: the seam was taken to be the game's too, until 2026-12-28, when a flyer was read to hang
+  on the last node it was over inside the building's sphere, 17 here. The 70 s were the engine's, which left the walk empty
   for a frame as the time ran out and so walked the helicopter out of the generator's hole at 7 m/s
   ([Mission 04's helicopter](evidence/driving.md#mission-04s-helicopter)).
 
@@ -2188,3 +2189,53 @@
 
   **Now:** 2026-12-24: it does not ([23-economy](../23-economy/evidence/mission-03.md#a-transports-round)). The
   recording's clock had no part in it: at 2 ms it keeps a step of 250 ms whole.
+
+- **Was:** a new machine begins in the constructor's blank record, whose use count of 0 keeps it from applying,
+  so its first plan runs from index 0 to the cheapest anchor that applies, and the first state it plays is that
+  anchor.
+
+  **Now:** 2026-12-30: it begins in its file's state 0. The attach copies that state's record over the blank
+  one and queues its index, which the count of the field's writers had missed, a copy being no store. On all 24
+  chassis state 0 is an anchor that applies at rest, and it is the first state played
+  ([The state a machine starts in](evidence/states.md#the-state-a-machine-starts-in)).
+
+- **Was:** while the local path generator waits for a booked vertex it answers 0.
+
+  **Now:** 2026-12-30: it answers 1, and 0 only with nothing left in the global queue
+  ([From a route to timed points](evidence/driving.md#from-a-route-to-timed-points)).
+
+- **Was:** how far ramps would push the hero, if floors pushed him, was worked out for a sphere of 2.18 about a
+  centre 1.37 up, his agent's: 0.28 on the gentlest to 0.99 on the stairs.
+
+  **Now:** 2026-12-30: for his node sphere, 1.59 about a centre 1.39 up, which is what a pair pushes out: 0.07 to 0.38
+  ([How a machine takes the push of a floor](evidence/buildings.md#how-a-machine-takes-the-push-of-a-floor)).
+
+- **Was:** Mission 02's hero, coming in by the Large Factory's side door, never broke his run, and his walk out
+  ended at 166.5 s.
+
+  **Now:** 2026-12-30: the door held him from 95.0 to 96.5 s, his panel reading 50 all the while, and at
+  166.5 s he still stood before its leaf; he was out at about 167.5
+  ([Slopes and steps inside](evidence/buildings.md#slopes-and-steps-inside)).
+
+- **Was:** of the chassis, the wheeled and tracked ones alone follow the slope.
+
+  **Now:** 2026-12-30: the Large Walking Chs does in 91 of its 92 states, the Tiny Spider in 13 of 27, two of the
+  five animals in all, and the Transformer in one of 131
+  ([How it rights itself](evidence/speed.md#how-it-rights-itself)).
+
+- **Was:** openparkan's engine without the lean takes Mission 04's two buildings 198.9 s after the order at the
+  median of 150 draws.
+
+  **Now:** 2026-12-30: that was the engine of 2026-12-24, and the second capture came 78.4 s after the first on it
+  at the median. The engine of 2026-12-27 without the lean takes 209.2 s at the median of 60 draws, which is the
+  figure to set beside the 211.3 with it
+  ([Mission 04's helicopter](evidence/driving.md#mission-04s-helicopter)).
+
+- **Was:** two things carry a mover over the join of the energy bridge's halves, either enough: it is paired
+  with its own half alone, and the sphere the pair pushes out rides over the cap, the hero's 1.59 about a centre
+  2.18 up and a small wheeled warrior's 2.59 about 3.25.
+
+  **Now:** 2026-12-30: the pairing alone. The 2.18 and 3.25 are the agents' spheres' radii, which hold up
+  flyers only; a machine with contact points stands on those, and the hero's centre is 1.39 up and the
+  warrior's, of 2.46, 1.09. Both spheres reach under the deck, by 0.20 and 1.38, into the cap
+  ([The cap where two halves meet](evidence/ground.md#the-cap-where-two-halves-meet)).

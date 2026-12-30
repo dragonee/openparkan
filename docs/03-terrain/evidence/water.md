@@ -430,9 +430,18 @@ microtexture the second stage of the face's own item and returns
   phase 9, take only a triangle with a corner within 260 ÷ the camera's field
   of view of the eye (`0x1002b538`–`0x1002b547`, `0x1002b5fd`–`0x1002b86b`); a
   liquid's triangles are not measured (`0x1002b5f3`);
-- a copy of the item's vertices, normals and frame, and of its `+0xf0` block
-  (`0x1002be70`, `0x1002b8a0`), on stream 18's coordinates by the UV unit
-  (`0x1002bcd7`–`0x1002bd07`). The ground's passes are then given a distance
+- a copy of the item in two parts. `0x1002be70` copies its frame, its material
+  and phase block, its `+0xf0` block from `+0xf4` to `+0x11f` (the alpha mode at
+  `+0x100` among it), its lights, its flags and its two depth bytes; then the 24
+  dwords at `+0x130` are copied over (`0x1002b8a0`–`0x1002b8b7`), the pointers and
+  strides of the item's vertex streams: positions at `+0x130`, normals at
+  `+0x138`, the two coordinate pairs at `+0x150` and `+0x158`, the alpha at
+  `+0x188`, as the cell draw fills them (`0x100448e1`, `0x10044931`,
+  `0x100449e5`). Its vertices are its own, one for each corner of each triangle it
+  takes, on stream 18's coordinates by the UV unit (`0x1002bcd7`–`0x1002bd07`),
+  with the corner's alpha beside them where the alpha mode reads one, and the
+  streams are pointed at those once the last triangle is in (`0x1002be58`). The
+  ground's passes are given a distance
   fade — bit 2 of `+0xf8`, the 260 ÷ field, and their alpha mode
   (`0x1002b8e0`–`0x1002b959`) — and a liquid's are not (`0x1002b8da`): its block
   stays the liquid item's, alpha mode 2 on stream 14;

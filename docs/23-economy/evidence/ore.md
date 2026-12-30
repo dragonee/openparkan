@@ -32,6 +32,15 @@ economy:
 The columns are `Transfer_Power_Out`, `Use_Power`, `Use_Ore`,
 `Store_Ore_Maximum`, `Transfer_Ore_OnBoard` and `Transfer_Ore_OffBoard`.
 
+**Only a mine, a factory and a research centre ever draw their `Use_Power`** (*read*).
+The figure in the file reaches a building's efficiency component through one routine,
+`SetPowerUsage` (`Behavior.dll:0x10019880`), and its eight callers are the construction,
+the mining and the research tasks. Nothing else in `Behavior.dll` writes that property,
+`0x500`: the search for the constant finds this routine and no other call. So a
+warehouse's 1, a tower's 10 and a teleport's 2 stand in the file and are drawn by
+nothing, and what a warehouse takes is the 0.01 every efficiency component does
+([power.md](power.md#a-buildings-efficiency-is-served-first-and-alone)).
+
 **`prof_plant` is the factory, not a power plant.** The engine's own error text
 calls a factory's build node a plant — "Plant creation node destroyed" — and it
 is the one building profile that constructs. The power source is **`prof_generator`**,
@@ -425,8 +434,23 @@ CPUs" in the game's own interface (`iron3d.dll` string 3067).
   - So what "Available CPUs" counts, the entries reading −1
     (`iron3d.dll:0x10039330`), is the minds neither a bot nor a build started
     since the clan's last takt holds.
-- **What the player hears.** When the player clan has none free, the
-  constructor plays `VOICE_NO_CPU` (`iron3d.dll:0x1005ee43`).
+- **What the player hears** (*read*) is `VOICE_NO_CPU`, and it answers no order. The
+  game loop asks for it on every pass, and plays it when all of this holds
+  (`iron3d.dll:0x1005ee43` and the tests before it):
+  - the mode on top is 3, 4 or 5 and the commander's column is on page 5, *Factory*;
+  - no factory of the player's clan is at work, and none has been for over a second by
+    the passes made with the page open (`0x100878b0`). At work is a current order of
+    12, or a batch with a free mind to go on with; a batch held up for want of one
+    counts as idle;
+  - the clan has no free mind;
+  - the view is the command camera's, state 2, which modes 3 and 4 set and mode 5, the
+    factory's own screen, does not ([40-command-mode](../../40-command-mode/evidence.md)).
+
+  It is played once, and again only after one of the first three has failed. The string
+  has no other user in `iron3d.dll`. **No refused order leads to it**: the panel's two
+  start buttons send nothing without a free mind (`0x100986fb`), the walk that restarts a
+  batch asks for one first (`0x100874b0`), and the way out of an order the factory did
+  refuse clears the file and the batch word and plays nothing (`0x1008718c`).
 
 So a clan with 5 minds can have at most 5 bots alive, and its factories stop
 until one is lost. Buildings take no mind. A build under way holds a mind only

@@ -287,10 +287,13 @@ it runs the generator (`0x10038e00`, called at `0x1003d719`), which moves the gl
 head, and what the local path puts before it, into the local queue. So a place on open ground
 costs two tries, and three places are all a takt has tries for. A head dropped for lying within
 3 m of the last place queued costs one and gives no point: the generator answers 1 for it all
-the same (`0x1003a453`), and 0 only while it waits for a booked vertex or has nothing left. If
+the same (`0x1003a453`). It answers 1 as well while it waits for a vertex a clan mate has booked, at both
+places that ask (`0x10038eaf`, `0x1003a41f`), so a takt that waits spends all its tries on asking; and 0
+only with nothing left in the global queue (`0x10038e31`, `0x1003a412`). If
 the place dropped was one to rest at, its mark goes to the last local place, where there is one
-(`0x1003a207`–`0x1003a227`). A try that changes nothing ends the takt's tries.
-The engine does as read
+(`0x1003a207`–`0x1003a227`). A try with nothing left to give ends the takt's tries (`0x1003d722`,
+`0x1003d52c`). The engine ends them on a wait too, which comes to the same, since nothing a takt does
+between two tries frees a vertex. Otherwise it does as read
 (`a_takt_grows_the_trajectory_in_six_tries_two_a_place_and_one_for_a_place_passed_over`).
 
 **Nothing stops on C02 M03's west bridge** (*measured* on openparkan's engine,
@@ -1179,30 +1182,28 @@ it at 147.0.
 
 #### Mission 04's helicopter
 
-**Mission 04's opening is on a seam** (*measured* 2026-12-24 on openparkan's engine, without the lean). The
-helicopter's first escape has it over the Small Generator's roof, at z 171, as the escape's 20 s run
-out ([31-packages](../../31-packages/)), 12 cm from the seam of the roof's nodes 17 and 20. Node 20
-has a hall-way vertex and it is put there; 17 has none and it is left in the air. With the planner as read it is on 17 in 150 draws of
-150, and with the planner testing the held velocity on 20 in 150 of 150: one place, not 150.
-**The seam is the game's
-too, and on the wrong side of it a flyer goes on to a new point** (*read*,
-[31-packages](../../31-packages/evidence/tasks.md#which-paths-a-unit-leaves-a-building-by)). As
-read, the escape is over at 38.7 to 56.4 s over 150 draws of the takts, 44.8 at the median, and the
-two buildings are taken 166 to 230 s after the order over 150, 198.9 at the median, the second 78.4 s after the first at the median against the recording's 80.5. The recording's
-helicopter never met the seam: its first point lay in the open. From the recording's own start, one
-run, the factory is taken in 85.8 s, against 89.5, and the Research Center
+**Mission 04's opening escape ends over a roof.** The helicopter's first escape has it 121 m up over the
+Small Generator as the escape's 20 s run out. It still hangs on the roof's node 17, the last it was over
+inside the generator's sphere, which has no hall-way vertex, so it is left in the air and flies on to a new
+point (*read*, [31-packages](../../31-packages/evidence/tasks.md#which-node-a-flyer-is-on)). On openparkan's
+engine, which hangs it so since 2026-12-28 and leans it as read, the escape is over at 41.0 to 46.5 s in all of
+150 draws of the takts, 41.9 at the median (*measured*). The recording's
+helicopter was over no roof: its first point lay in the open.
+
+The two captures were timed on openparkan's engine too, before that hanging. With the lean taken out, on the
+engine of 2026-12-27, the two buildings are taken 173.2 to 227.2 s after the order over 60 draws of the takts,
+209.2 at the median (*measured*). From the recording's own start, one
+run without the lean, the factory is taken in 85.8 s, against the recording's 89.5, and the Research Center
 63.4 s after it, against 80.5: inside the 63.8 to
 91.1 of the search's own draws to within half a second
 ([31-packages](../../31-packages/evidence/tasks.md#against-the-recording)).
 
-**With the lean** (*measured* 2026-12-27, on openparkan's engine) the T-2 has its nose down as it flies ahead, so
+**With the lean** (*measured* 2026-12-27, on openparkan's engine of that day) the T-2 has its nose down as it flies ahead, so
 part of its speed comes out as climb: over 20 draws of a 242 m go it rides 4.0 m over the line of its points
 at the median, 3.0 to 4.8, and without the lean within half a metre of it, and takes the same 23.0 s. The two
-buildings are taken 171.9 to 299.1 s after the order over 150 draws, 211.3 at the median, where 60 draws of
-the engine without it take 173.2 to 227.2, 209.2 at the median. The opening escape is over at 39.5 s at the
-median of 150 draws and at 38.5 on the same without the lean, but takes over 60 on 14 of them, and 3
-without: the 20 s run out on it a second time, 4 to 30 m short of its point, on 25, and 11 without. The
-one escape on a recording, its first point in the open, does not tell the two apart. From the
+buildings are taken 171.9 to 299.1 s after the order over 150 draws, 211.3 at the median, against the 209.2
+without it. The one escape on a recording, its first
+point in the open, does not tell the two apart. From the
 recording's own start, one run, the factory is taken in 85.8 s, as without the lean, against 89.5, and the
 Research Center in 84.0, without the lean 63.4, against 80.5.
 

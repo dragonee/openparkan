@@ -111,7 +111,7 @@ The class says what a part is and, with it, what it hangs off:
 ```
 0  chassis     the root
 1  turret      bolts to the chassis
-2  armour      modelled, but only visible from inside
+2  armour      fitted inside: into a slot of its parent's controller
 3  internal    engine, battery, shield, sensor, deflector -- likewise
 4  gun         bolts to the turret
 5  ammunition  a clip belonging to the gun above it
@@ -119,9 +119,9 @@ The class says what a part is and, with it, what it hangs off:
 
 The class word is the unit's **Type**, and a robot's turret decides it
 ([30-turrets](../../30-turrets/evidence.md#the-turret-decides-what-the-unit-is)).
-The part classes are not strict: **26 guns are written with class 2**, not 4
-(11 in `AI`, 8 in `BATTLE`, 7 in `AUTO`), so find a unit's guns by their
-`e_gun_` prefix.
+The part classes are not strict: 26 guns are written with class 2 and 23 clips with
+class 4, and [the game does not go by them](#the-game-goes-by-the-tag-and-not-by-the-class-number).
+Tell a part by its record's tag, or a gun by its `e_gun_` prefix.
 
 The component list is **a tree written depth first**: a record owns the next
 `child_count` records' subtrees. That reading consumes all 458 shipped
@@ -145,29 +145,73 @@ i_dsh_b_df   Large detect.shld (LDS1)
 The display names are the strings the game's UI shows, so the whole parts
 catalogue is readable without touching the executable.
 
+### An internal part's model is not drawn on the robot
+
+Status: *read*, and *measured*.
+
+Every one of the 128 internal parts' records (`i_arm`, `i_def`, `i_dsh`,
+`i_eng`, `i_fsh`, `i_pws`, `i_rdr` and `i_rps`), and every clip's, names a model of its own
+(*measured*). The machine never takes it. Attaching a part, `AniMesh.dll` reads the record's tag
+and merges a mesh for `EXTO` alone (`0x100038db`); for an internal part it works out the slot
+it goes to (`0x100039d9`) and sends the unit's controller the part's names
+([28-chassis](../../28-chassis/evidence.md#a-fitted-part-takes-over-its-slot)). So the model is
+on no view of the machine, its own cockpit's included: none of the 108 models of `intsys.rlb`
+has a fifth slot either ([meshes](meshes.md#the-fifth-slot-is-what-the-units-own-view-draws)).
+What draws it is a preview of the part by itself, as the designer's is
+([37-designer](../../37-designer/evidence.md#the-previews)).
+
+### The game goes by the tag, and not by the class number
+
+Status: *read*, and *measured*.
+
+**A part's class number never reaches the machine.** The two loops that hang a file's parts on
+a unit, `ArealMap.dll:0x10014b90` for a mission's and `Behavior.dll:0x1001cd40` for one built in
+play, read of each component its two names, its flags and its attachment field, and send the
+agent the names, the parent's id and the attachment (message 6 with `0x80000020`). They do not
+read the class. The agent then looks the record up and asks its tag
+(`AniMesh.dll:0x100038db`): `EXTO` goes on a node, `INTO` into a slot.
+
+*Measured* over the 5,249 components of the 458 files that hang from another and have a record:
+the class number says the same as the tag on 5,200. It is wrong on **49**, all in seven files:
+
+| file | guns (`EXTO`) with armour's class, 2 | clips (`INTO`) with a gun's class, 4 |
+|---|---:|---:|
+| `AUTO/monster.dat` | 6 | 4 |
+| `AUTO/tower_s.dat` | 1 | 0 |
+| `UNITS/AI/lwing1.dat`, `lwing2.dat` | 4 each | 4 each |
+| `UNITS/AI/mwing1.dat` | 3 | 3 |
+| `UNITS/BATTLE/lwing1.dat`, `lwing2.dat` | 4 each | 4 each |
+| all | **26** | **23** |
+
+A count by the class shows nothing amiss, for all 23 clips have slot 0 of their gun for an
+attachment, and node 0 of every gun's model is called `Base_gun`: read as a node, the slot
+lands on a socket.
+
 ## How parts attach
 
 A mesh carries **geometry-less `Base_*` nodes**: `Base_TM` and `Base_TL` on a
 chassis, `Base_LU_01` / `Base_RU_01` / `Base_gun` on a turret, `Base_RDR` and
 `Base_DF` for a radar and a deflector. They exist only to hold a pose, and a
-component's attachment field is the index of one of them. Across all 458
-assemblies, **946 of 946 guns and 468 of 468 turrets** land on a `Base_*`
-node, the one exception being a chassis with no mesh at all.
+component's attachment field is the index of one of them. The counts here are of the parts
+whose record is tagged `EXTO`, which are the ones the game mounts. Across all 458
+assemblies there are **1417: 949 guns, 399 turrets and 69 parts of buildings**, and all 1417
+land on a `Base_*` node with no geometry of its own.
 
 **Mounting makes the part's root node take the socket's pose**, so the
 transform that places a part is `socket ∘ root⁻¹`. Two facts make that read
 cleanly. Every mounted part's root node sits at its own origin — a translation
-of exactly zero on all 1414 attachments — so the socket's position and its
+of exactly zero on all 1417 — so the socket's position and its
 rotation are independent contributions. And a socket usually carries the same
-rotation as the root of the part that plugs into it, on 1306 of the 1414, so
+rotation as the root of the part that plugs into it, on 1332 of the 1417, so
 `socket ∘ root⁻¹` reduces to the socket's position there and composing the two
 naively would turn the part twice.
 
-The 108 sockets that say something the part does not are the interesting ones,
-and they are not noise. **83 of them are exactly 180°, and every single one is
-on a chassis whose own name says so**: `R_L_02` "Small Flying Chs (S-2f)",
-`R_T_02` "Tiny Helicopter Chs (T-2)", `R_B_02` "Large Flying Chs (L-2f)",
-`R_M_02` "Medium Flying Chs (M-2f)". Not one tracked or walking chassis is
+The 85 sockets that say something the part does not are the interesting ones,
+and they are not noise. **83 of them are exactly 180°, each a turret's, and every single
+one is on a chassis whose own name says so**: 49 on `R_L_02` "Small Flying Chs (S-2f)", 10
+each on `R_T_02` "Tiny Helicopter Chs (T-2)" and `R_B_02` "Large Flying Chs (L-2f)", 6 on
+`R_M_02` "Medium Flying Chs (M-2f)", 5 on `R_L_05` (S-4f) and one each on `R_L_07` (S-7f),
+`R_B_07` (L-7f) and `R_B_08` (L-8f). Not one tracked or walking chassis is
 among them. An aircraft's turret hangs under the belly, upside down, and the
 socket is where that is written down.
 
@@ -179,17 +223,20 @@ socket's position buries the turret whole inside the hull — on `R_M_02` all
 1.38 of its height overlaps — while the socket's own pose hangs it below with
 **zero** overlap, its top at −0.84 meeting the belly at −0.85.
 
-Across the 404 distinct `(chassis, socket, part)` mounts, applying the
-socket's rotation lowers a part's overlap with its hull on 22 and **raises it
-on none**; the other 382 are unchanged, bit for bit, because the two rotations
-agree there. A bunker's turret still lands at z 16.49 on a bunker whose roof
+Across the 354 distinct mounts, by the host's model, the node and the part's model,
+applying the socket's rotation lowers the height a part shares with its host on 14 and
+**raises it on none**. The 14 are the turned turrets, and on 339 of the rest the two rotations
+agree. A bunker's turret still lands at z 16.49 on a bunker whose roof
 is at 16.49.
 
-The remaining 25 disagreements are 120° about (1, 1, 1) — a cyclic axis
-permutation — and two at 126°, all of them missile packs and shell clips on
-`e_gun_bl_17` "Large Winged SSM" and its kin.
+The other two of the 85 are one mount in two files, 90°: the deflector `u_mtp_def_a_01` on
+the `Base_DF` of the Medium Main Teleport. It shares the same height with its host either way.
 
-**They do not matter, because the engine throws the root away** — *read*.
+Counted by the class number the sockets that differ are 108 of 1414. The 23 more are the clips
+above, on `e_gun_bl_17` "Large Winged SSM" and its kin, their roots turned 120° or 126° from a
+node that is no socket of theirs. They are never mounted.
+
+**What a root says does not matter, because the engine throws it away** — *read*.
 Mounting an external part merges its mesh into the unit's (`AniMesh.dll`
 `0x1000a460`, from the part attach at `0x100038db`): it takes one node fewer
 than the part has (`0x1000a719`), skipping node 0, and hangs every node whose
@@ -198,8 +245,7 @@ rotation and all, never reaches the picture, so wherever socket and root
 disagree the socket wins — which is `socket ∘ root⁻¹` applied to the root's
 children, the rule above. Nor could the root hide geometry: **1417 of the 1417**
 external parts mounted in the shipped assemblies have a root node with no slot
-at all (*measured*). Why those 25 roots were authored turned is a question
-about the artists' tool, not about the game.
+at all (*measured*).
 
 All 458 files parse on the 112-byte stride, giving 5708 components. **5705
 resolve** in `objects.rlb`; three do not — `fr_l_mast`, `fr_l_tele` and

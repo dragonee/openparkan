@@ -1802,6 +1802,22 @@ read = true
 
 [[entry]]
 module = "iron3d.dll"
+at = "0x10062d17"
+kind = "site"
+name = "CState roll back: the sound server switched off, its slot 8"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10062ecd"
+kind = "site"
+name = "CState roll back: the sound server switched on again, its slot 7"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
 at = "0x100638a7"
 kind = "site"
 name = "message 100 pushed, in game mode 4 (+0xe6), when the unit the player takes over is a flyer (0x10075f70)"
@@ -2525,6 +2541,14 @@ module = "services.dll"
 at = "0x1000b6b0"
 kind = "function"
 name = "a resource's name map: operator[]"
+doc = "docs/34-progression/evidence/sound.md"
+read = true
+
+[[entry]]
+module = "services.dll"
+at = "0x1001192d"
+kind = "site"
+name = "sound server slot 0: switches itself on, its slot 7"
 doc = "docs/34-progression/evidence/sound.md"
 read = true
 

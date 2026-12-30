@@ -213,8 +213,9 @@ Status: *measured*, and *read*.
 
 A `.dat` assembly's class word ([07-objects](../07-objects/)) is the unit's
 **Type**: the value a mission's `Type` property holds and `Behavior.dll` keeps
-at `+0xafc`. Across all 458 assemblies the turret decides it, without
-exception:
+at `+0xafc`. On all 372 assemblies that carry a robot's turret, the turret decides it, without
+exception. The other 86 of the 458 carry none, and their Type is their own: 76 buildings, 8 animals
+(`0x20000000`) and the two practice targets, which are filed as warbots:
 
 | turret | Type | behaviour profile | research role byte |
 |---|---|---|---:|
@@ -824,8 +825,8 @@ Status: *read* (`0x100234c0`), and *measured* on the hero.
       up +y; one looking straight down, side +x and up −y.
     - **No shipped camera reaches it** (*measured*, `openparkan verify`). Posing
       every camera's two points over every frame its own and its turret's channels
-      play, the look's closest approach to the up over the **63 camera components**
-      the object library names is **9.99°** (`e_tur_lt_01`): 54 come no nearer than
+      play, the look's closest approach to the up over the **63 `objects.rlb` records that carry
+      a camera** (60 turrets, the two spiders and `r_l_06`) is **9.99°** (`e_tur_lt_01`): 54 come no nearer than
       10°, 7 no nearer than 15°, and the two animal cameras, whose points are
       `GunM_X` and `GunM_Y`, stay square. That is the pitch limit
       ([The yaw and pitch channels](#the-yaw-and-pitch-channels)) — the look starts level, square to an up of ±z, and rises at most 80° — so the
@@ -1404,7 +1405,15 @@ the harder one: `FULL_RESEARCH_TREE` skips the state test entirely, so with it
 set every monster turret would appear — **the hero chassis still would not**.
 
 Driving `openparkan.designs` over all 17 trees and all four grades — every
-chassis a page offers, then every turret each chassis's socket offers — gives
-**39 reachable turrets and none of the six** (*measured*). The chassis ever
+chassis a page offers, then every turret each chassis's socket offers — gives, of the 55 turret
+records, a mounting to each, **39 on offer as a mission starts and none of the six** (*measured*). The six
+are 11 records, so five paid ones are missing too, and only research keeps them so:
+
+- **the Large Builder's two**, `e_tur_bt_08` and `e_tur_bb_08`, which no tree starts with;
+- **three hanging ones**, the Medium Builder's `e_tur_mb_03`, the Medium Transport's `e_tur_mb_04` and the Large
+  Transport's `e_tur_bb_07`. Some trees start with them researched, but not with a flyer's chassis of their size.
+
+With everything researched that a tree lets be, by the rule above, it is **44: every paid record, and still none of the
+six** (*measured*; the missions' own means to research it all are not asked). The chassis ever
 listed are `r_t_01`–`02`, `r_l_01`–`07`, `r_m_01`–`04`, `r_b_01`–`04`,
 `r_b_07`–`08`; never `r_b_05`, `r_b_06` or any `r_h_*`.

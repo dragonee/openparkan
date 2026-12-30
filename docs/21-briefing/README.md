@@ -20,7 +20,7 @@ straight back into play. The briefing's clock starts with the first picture draw
 **Esc is the only thing that ends it early.** Pause is taken and ignored. Every other key does nothing,
 and so do the mouse's buttons and its wheel. A skipped briefing ends as a finished one does:
 
-1. the units are let go, and the music starts;
+1. the units are let go, every sound is stopped, a voice still speaking among them, and the music starts;
 2. the mission objectives come up, for 7 seconds;
 3. the player is in the cockpit.
 
@@ -131,8 +131,8 @@ clears the words, but one whose text cannot be found leaves the old ones.
 - **The sun moves.** The 98 seconds of *Line of Fire* carry the sky from half past one at night to about ten
   past four, which is why it opens in purple and ends in pale light.
 - **There is no music**, except in *The Prologue*, which names a track of its own. The
-  [sounds of the surroundings](../34-progression/sound.md) go on, one every 10 to 19 seconds. They
-  are very quiet.
+  [sounds of the surroundings](../34-progression/sound.md) go on: the mission's background loop, and
+  over it a bird or a frog every 10 to 19 seconds. They are very quiet in the tutorials.
 
 ## Against the recording
 
@@ -223,12 +223,11 @@ played again: the game says that it is in the history already. More about them i
 
 ## What isn't known
 
-- Whether a voice that is still speaking stops when the briefing ends or is skipped.
 - What the game changes on the hero as the briefing starts and ends. It sets two marks and makes a call
   each time, and what those do was not read.
 - What the first three numbers are that the briefing's view is created with, and whether the 3 and the 700
   that follow are its nearest and farthest distance, as they seem to be.
-- Whether the sounds of the surroundings can be heard under the voices. No recording was measured for it.
+- Whether the birds and frogs can be heard under the voices. No recording was measured for them.
 - What would switch on two text fields that are made with the mission. A field that is on could take a key
   during a briefing.
 - What the four unused lines were meant to do. This version of the game cannot tell.

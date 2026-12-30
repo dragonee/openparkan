@@ -86,8 +86,8 @@ command mode at once** (*derived*).
 
 **Nothing else pushes mode 4 from on foot** (*measured*: the twelve calls of
 `0x10062bc0` and the mode each pushes). The one other push of 4 is the
-commander panel's bunkers page while in mode 3, an HQ unit's view
-(`0x100862b3`–`0x100862d6`). Enter, `CMD_ENTER_STATE` (730), does nothing in
+commander panel's bunkers page, while in mode 4 already, another bunker's view, or in mode 3,
+an HQ unit's (`0x10086283`, `0x100862b3`; the push `0x100862d6`). Enter, `CMD_ENTER_STATE` (730), does nothing in
 view state 2 (`0x10071f08`: it acts only in view states 1 and 3, or from mode 1
 or 2). So **the way back into command mode after leaving is the pod again**,
 which fires only after its occupant has left and 5 s have passed
@@ -446,7 +446,9 @@ under the cursor with the system's and 16 with the game's own (`0x1009b9d5`,
 
 **Draw** the world from that camera; the selection markers, the commander
 panel with its column, the commander's satellite map, the message box and the
-objectives screen (80% dim) over it; the system cursor.
+objectives screen (80% dim) over it; and the cursor, which under the shipped setting is the
+game's own and not the system's
+([above](#the-displays-slot-12-the-system-cursor)).
 
 ## Keys and the mouse
 
@@ -1605,9 +1607,13 @@ second camera holds still** (*derived*).
 - the camera is let go (`0x10037dd0`) and the matrix handed to its view as it is
   (slot 7 with kind 2, `0x10036c10`); view state 4 is set.
 
-The view looks along the matrix's first column ([The frame](#the-frame)), so the
+The view looks along the matrix's first column: its elements 0, 4 and 8 are the depth
+of the picture (`Ngi32.dll:0x10009450`), and the command camera's own matrix goes in through
+the same call ([The frame](#the-frame)). A unit's matrix has its forward in the second column,
+elements 1, 5 and 9 (`iron3d.dll:0x1004186f`–`0x10041884`,
+[39-boarding](../39-boarding/evidence.md#the-way-the-hero-faces)). So the
 camera stands 16 over where the hero fell, **level, looking along the hero's own
-x axis**, its right-hand side (*derived*); with no record it takes the matrix
+x axis**, its right-hand side, and not the way he faced (*derived* from the reads); with no record it takes the matrix
 kept at `0x1010c490`, moved to the player clan's base (`0x100a4e81`). The
 mission has failed by
 then, and what the panel then shows is [34-progression](../34-progression/evidence/objectives.md#after-the-outcome)'s.

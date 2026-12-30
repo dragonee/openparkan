@@ -123,7 +123,8 @@ After training mission 1, every enemy unit in the campaign has a detection shiel
 lobster of *Brute Force*. Even so, you hardly ever see one hiding:
 
 - **Most enemies shoot as soon as they find the hero.** They hide for the few seconds
-  between finding him and the first shot, and again when a fight has gone quiet.
+  between finding him and the first shot, and again once their guns have been silent for 10
+  seconds.
 - **Many never find a camouflaged hero from far enough off.** A radar finds him at 97% of
   its range when his camouflage is off, and at 37% when it is on. For any radar with a range
   of up to 400 m that is less than 150 m, and by then he is too close for it to hide.

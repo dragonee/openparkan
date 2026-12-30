@@ -520,7 +520,9 @@ Status: *read*.
 The two last arguments of that call, the shader's slot 16, are a **group** and a
 **layer**, and the sky passes
 group 1, layer 0 on all four of its draws, the clouds included (`0x1007a32d`,
-`0x1007a3a4`, `0x1007a43a`, `0x1007aaeb`). Group 1's layer 0 is
+`0x1007a3a4`, `0x1007a43a`, `0x1007aaeb`). **The sun's or the moon's sprite goes there
+too**, filed by `CSun`'s own draw through the same slot (`0x1007e697`–`0x1007e6e5`), so the
+pass holds five draws while a body is up and four while none is. Group 1's layer 0 is
 a pass that **overrides the camera to near 700, far 50000 and viewport z 1.0 to
 1.0** for its own length. That is how a 34142-radius dome gets drawn at all.
 
@@ -542,7 +544,7 @@ items is its type: a type-2 or type-5 pass draws them in the order they were
 filed, a type-1 or type-3 pass far to near, and a type-0 pass by the vertex
 buffer they share
 ([11-effects](../../11-effects/evidence/sprites.md#effect-sprites-are-drawn-far-to-near)).
-The sky's pass is type 2, so its five draws go down as it files them.
+The sky's pass is type 2, so its draws go down as they are filed.
 
 **The reset touches no render state at all** — *read*, with a control. Slot 1
 of the manager (`0x100332b0`, `ret 4`) runs from `0x100332b0` to `0x100336ea`
@@ -588,7 +590,7 @@ byte 1 on the first and 0 on the rest. Group 1 is the interesting one:
 
 | layer | type | near | far | z range | filed by |
 |---:|---:|---:|---:|---|---|
-| 0 | 2 | **700** | **50000** | **1.0 – 1.0** | the sky, all five draws |
+| 0 | 2 | **700** | **50000** | **1.0 – 1.0** | the sky's four draws, and the sprite of the body that is up |
 | 1–4 | 2 | 0.5 | 700 | 0.1 – 0.99 | layer 1: a water batch, unless `UseReflections` is on with `UseEMBMReflections` off (`0x1004453b`) |
 | 5 | 1 | 0.5 | 700 | 0.1 – 0.99 | a see-through surface (`0x100455b2`) |
 | 6 | 3 | 0.5 | 700 | 0.1 – 0.99 | every effect sprite but the camera's own unit's |

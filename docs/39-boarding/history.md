@@ -292,3 +292,11 @@
 
   **Now:** 2026-09-14: they are the help screen opening and closing
   ([The other writers of `+0xa2`](evidence.md#the-other-writers-of-0xa2)).
+
+- **Was:** the L-2f's node sphere, whose radius sets a boarded hero's place off from the bot's and the leaving
+  hero's from it, is 11.84.
+
+  **Now:** 2026-12-13, and counted from the files again 2026-12-30: 11.65. The 11.84 was worked out with node 0 left out and with half the
+  diagonals of the nodes' boxes for their own spheres
+  ([What becomes of the hero](evidence.md#what-becomes-of-the-hero),
+  [24-motion](../24-motion/evidence/ground.md#finding-the-ground)).

@@ -356,3 +356,13 @@
 
   **Now:** 2026-11-10: they take the construction sphere itself, whose centre stands 2.73 over the placement
   there ([The sphere](evidence.md#the-sphere)).
+
+- **Was:** every first building but the mine fits in the 2,000 ore a builder carries.
+
+  **Now:** 2026-12-30: every one does, the mine at 540 too. What does not is an upgrade, the Large Mine's 3,460
+  ([Building a building](evidence.md#building-a-building)).
+
+- **Was:** nothing builds the main teleports, whose controllers name no sphere effect.
+
+  **Now:** 2026-12-30: a builder has a scheme for one of the two, and no menu row and no script asks for it
+  ([The construction sphere](evidence.md#the-construction-sphere)).

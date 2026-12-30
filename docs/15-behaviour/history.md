@@ -726,3 +726,8 @@
 
   **Now:** 2026-12-18: it converts any text as the game's C runtime does. No shipped default tells the
   two apart ([evidence](evidence/scripts.md#how-a-default-becomes-a-value)).
+
+- **Was:** the design pick ranks designs of equal score in the store's order.
+
+  **Now:** 2026-12-30: its sort exchanges two entries for each place it fills, and an entry swapped out
+  can land behind its equal ([evidence](evidence/designs.md#the-sort)).

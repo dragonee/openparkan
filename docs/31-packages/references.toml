@@ -538,6 +538,14 @@ doc = "docs/31-packages/evidence/tasks.md"
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x10005305"
+kind = "site"
+name = "unit takt: from here, the escape of an idle unit that stands on a building"
+doc = "docs/31-packages/evidence/tasks.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x1000537d"
 kind = "site"
 name = "unit takt: LEAVE skipped when the parent building's IAnimation slot 16 gives a non-zero value for the unit's joint (IGameObject slot 16)"
@@ -549,6 +557,14 @@ module = "Behavior.dll"
 at = "0x10005408"
 kind = "site"
 name = "unit takt: a unit on a building (not a ruin, not destroyed) with no order or STOP is given LEAVE (not defined, replace)"
+doc = "docs/31-packages/evidence/tasks.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10005485"
+kind = "site"
+name = "unit takt: the escape given, replacing"
 doc = "docs/31-packages/evidence/tasks.md"
 read = true
 
@@ -762,9 +778,25 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x100095d1"
+kind = "site"
+name = "GetSynchroData: a size of 20 answered, on the network's path"
+doc = "docs/31-packages/evidence/tasks.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x10009659"
 kind = "site"
 name = "GetSynchroData: an order packet's 316 bytes copied whole"
+doc = "docs/31-packages/evidence/tasks.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000996f"
+kind = "site"
+name = "GetSynchroData: a size of 20 answered, on a save's path"
 doc = "docs/31-packages/evidence/tasks.md"
 read = true
 
@@ -2330,6 +2362,14 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x10031925"
+kind = "site"
+name = "ShowUpgrade takt: order 20 for a unit within the sphere's radius + 20 at a phase change"
+doc = "docs/31-packages/evidence/tasks.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x10031b10"
 kind = "function"
 name = "shutdown interrupt priority: 0 for every reason"
@@ -2406,6 +2446,14 @@ at = "0x10031f40"
 kind = "function"
 name = "transport task's interrupt priority (slot 12): 0 for a fight, the base's for a refit"
 doc = "docs/31-packages/evidence/reactions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100330f9"
+kind = "site"
+name = "transport's walk to a building's point: refused, a flyer is given order 20 with no target, first"
+doc = "docs/31-packages/evidence/tasks.md"
 read = true
 
 [[entry]]
@@ -2589,6 +2637,14 @@ module = "Behavior.dll"
 at = "0x1003ddc0"
 kind = "function"
 name = "walker: 1 when two of its three queues are empty, +0xec and +0x100"
+doc = "docs/31-packages/evidence/tasks.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1003e223"
+kind = "site"
+name = "walk-out check: order 20 for an idle flyer over an areal of word 0"
 doc = "docs/31-packages/evidence/tasks.md"
 read = true
 
@@ -3110,6 +3166,14 @@ at = "0x1006e1e2"
 kind = "site"
 name = "wingman order rows: the switch over rows 1-7 (table 0x1006e350)"
 doc = "docs/31-packages/"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006e1f3"
+kind = "site"
+name = "wingman menu, Follow me: the driven unit's logic id, its record's +0x34, handed on with kind 10"
+doc = "docs/31-packages/evidence/orders.md"
 read = true
 
 [[entry]]

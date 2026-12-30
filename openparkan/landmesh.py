@@ -195,8 +195,8 @@ FLAGS_TWO_SIDED_BIT = 0x0008
 #: The engine's UV unit: a ``uint16`` pair is that many to one turn of the
 #: texture (``Terrain.dll:0x10035070`` keeps 1/1024 at ``0x100a5c6c``, which
 #: every strided expansion scales a ``uint16`` UV by, and the landscape's own
-#: face query the same, ``0x100227cf``).  Stream 5 turns once in 170 to 256
-#: world units, SC_3's ``u16 == x * 5.12`` being one turn in 200; stream 18,
+#: face query the same, ``0x100227cf``).  Stream 5 turns once in 70 to 512
+#: world units, by the map, SC_3's ``u16 == x * 5.12`` being one turn in 200; stream 18,
 #: the microtexture's, once in 20 on every map -- the unread setting
 #: ``MicroTexScale``'s 0.05.
 UV_FIXED_POINT_SCALE = 1024.0

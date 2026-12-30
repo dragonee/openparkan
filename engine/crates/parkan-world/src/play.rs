@@ -861,6 +861,8 @@ fn aim_and_fire(
         if now <= robot.next_shot_ms[g] && robot.next_shot_ms[g] != 0.0 {
             continue;
         }
+        // STAND-IN: docs/29-weapons/evidence/ai-fire.md#the-wait-between-shots -- the wait is seen
+        // out here; the game's go, attack, leave and stop put its deadline to 0 every takt.
         let magazine = gun.magazine;
         robot.next_shot_ms[g] = now + fire_wait_ms(magazine, robot.behaviour.random());
         if !line_clear() {
@@ -1243,11 +1245,9 @@ struct Sweep {
 /// building, a tree and a stone carry no contact record, pair with nothing by themselves
 /// (`0x1001c1e9`-`0x1001c1f5`) and are never brought into that pass. So a mover on one half
 /// of a bridge is not paired with the other, whose end cap faces it, and once its centre is
-/// over the far deck that cap is behind it. *Measured* on C02 Mission 04's energy bridge,
-/// whose cap is a wall to a mover: paired with every building and pushed out as its agent's
-/// sphere, which rests on the deck, the hero stops 183.8 m along, 1.7 short of the join; on
-/// its own half alone it crosses, and so it does as its node sphere, which rides 0.59 over the
-/// deck and the cap (docs/24, "The cap where two halves meet").
+/// over the far deck that cap is behind it. On C02 Mission 04's energy bridge, whose cap is a
+/// wall to a mover, this is what lets the hero over: its node sphere reaches 0.20 below the
+/// deck, into the cap (docs/24, "The cap where two halves meet").
 ///
 /// **The push is shared by mass squared** (`Control.dll:0x1001e0db`): with a contact record on
 /// both sides, the mover takes P x m_obstacle^2 / (m_obstacle^2 + m_mover^2) of what the pair

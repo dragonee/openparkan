@@ -121,7 +121,10 @@ same vertices give −5.71 .. 12.54 against −8.25 .. 44.00 on the bunker, and 
 against −35.74 .. 53.28 on the factory, which puts the tall part inside.
 
 The flag matches `objects.rlb`'s `INTO` / `EXTO` tags, which distinguish a robot's internal
-parts (engine, battery, armour) from its external ones (turrets, guns).
+parts (engine, battery, armour) from its external ones (turrets, guns). A part's tag and a
+node's flag are two things all the same: the flag is on building models alone, and **an
+internal part's own model is never drawn on the robot**
+([files](files.md#an-internal-parts-model-is-not-drawn-on-the-robot)).
 `ObjectMesh.select()` draws every node by default and takes `interior` only as an optional
 filter.
 
@@ -143,8 +146,10 @@ interior against 10725 of shell**, with `fr_b_ruin` alone at 2478 against 450.
 Hiding the `o*` nodes opens a building up — the bunker turns out to be an
 octagonal chamber with corridors running off it — and the cross-check holds:
 **all 21 of the meshes with an interior also carry a path graph** to walk it.
-The 8 that carry a graph without internal nodes are the bridges, ruins and the
-Outpost (`fr_l_angar`), which you cross rather than enter.
+The 8 that carry a graph without internal nodes are the four bridges, the small, medium
+and great ruins (`fr_l_ruin`, `fr_m_ruin`, `fr_e_ruin`) and the Outpost (`fr_l_angar`), which you cross rather than enter. The large
+ruin, `fr_b_ruin`, is one of the 21, with 15 internal nodes; `FR_L_MTP`, the Small Main
+Teleport, has neither an inside nor a graph.
 
 So `select(interior=True)` is a cutaway, `select()` is the building, and
 `select(interior=False)` is its shell.
@@ -222,21 +227,28 @@ the box stated in node-local space.
 
 ### The later blocks are damage states
 
-1479 nodes fill block 0, **135 fill block 1 and 15 fill block 2**, and no node
-ever fills a later block without the earlier ones (1790 of 1790). They are
-concentrated where you would expect: 97 of the 135 are in `fortif.rlb`, the
-buildings.
+Counted over the 435 models, 1479 nodes fill block 0, **135 fill block 1 and 15 fill
+block 2**, and no node ever fills a later block without the earlier ones. They are
+concentrated where you would expect: 112 of the 135 are in `fortif.rlb`, the
+buildings, 9 in `static.rlb`, 8 in `bases.rlb` and 6 in `parts.rlb`.
+
+Counted over the records of `objects.rlb` instead, each with its own `.ndp` table, the
+135 are **145**: five of the nodes are on three models that three records share, one tree
+(`s_tree_41` to `43`) and the two towers.
 
 A later block is the same part with pieces gone. `s_tree_0_04`'s crown drops
 from 212 triangles topping out at z 22.12 to 104 at 10.39. `fr_b_bunker`'s
 `o01` goes 396 → 282 and 10.59 → 7.22. Where a third block exists the sequence
 continues: `fr_l_gener`'s four pylons run 88 / 66 / 14 triangles at z 22.70 /
-9.31 / **−16.88**, the last sunk below the ground. Triangle counts fall on 121
-of the 145 nodes that have both, and the materials are identical on all of
-them — the damage is modelled, not textured.
+9.31 / **−16.88**, the last sunk below the ground. The first damaged level 0 has fewer
+triangles than the whole one on 90 of the 135 nodes, as many on 23 and more on 22.
+
+**The damage is in the materials too.** Only 27 of the 135 nodes wear the same materials
+whole and damaged. On the other 108 some change, and what comes in is mostly a few
+shared ones: `B_S0A2` on 79 nodes, `B_RL_21` on 54 and `B_RL_20` on 45.
 
 The `.ndp` damage table settles which direction the sequence runs. **Every one
-of the 145 nodes that carries a second block names an explosion**, and the
+of the 145 records' nodes that carry a second block names an explosion**, and the
 names are not ambiguous: `s_tree_0_04`'s tree node has 3000 durability and
 `static.rlb/explode_tree.exp`; `s_tree_0_06`'s three leaf nodes have 1000 and
 `explode_leaf.exp`. A tree is not built, so this is destruction, not
@@ -641,8 +653,7 @@ carry 8, and its door test takes 16 — *read*,
 not push a walker standing on it. The collision's triangle mask is 4 where a
 round's is `0x24`, so a face flagged `0x20` is a wall to a mover that is paired
 with it. The energy bridge's join cap carries the bit and is crossed all the
-same: it lies under a mover on the deck, and a mover on one half is never
-paired with the other
+same, since a mover on one half is never paired with the other
 ([24-motion](../../24-motion/evidence/ground.md#the-cap-where-two-halves-meet)).
 
 **Flag 2 is a walkable surface, and a chosen one** (*measured*). All 6166 faces
@@ -687,7 +698,11 @@ tests its filter's `+4` and `+8` against the
 and `+0x10` and `+0x14` against the batch's flags (`0x100081fa`), as
 [26-damage](../../26-damage/evidence/hits.md#the-query-record-and-what-a-round-excludes)
 lays the record out. The visitor has exactly two callers, `0x100106a4` and
-`0x10010c91`, both inside the segment hit test's node visitors, and it is **not
+`0x10010c91`, one in each of two methods of `IJointMesh`, interface `0x20`: slot 7
+(`0x10010550`), whether a point is inside a node's mesh, by the count of faces a line from
+it crosses; and slot 10 (`0x10010a50`), a segment against one node, which the hit test runs
+node by node. Each comes with a visitor of its own (`0x100106d0` and `0x10010dc0`,
+[26-damage](../../26-damage/evidence/hits.md#what-a-hidden-node-is-left-out-of)). It is **not
 exported** — `AniMesh.dll` exports `LoadAgent` and `LoadAniMesh` and nothing
 else. (Control: the same direct-call and whole-section dword scan does find the
 data references for `0x1000ce90`, `0x1000dfe0`, `0x100106d0` and `0x10010dc0` as

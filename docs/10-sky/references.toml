@@ -4043,6 +4043,14 @@ read = true
 
 [[entry]]
 module = "Terrain.dll"
+at = "0x1007d643"
+kind = "site"
+name = "CSun::RenderFlare: a ghost's half-size, half the viewport's width x 0.25 x its size; the corners stand that far either side"
+doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
 at = "0x1007d753"
 kind = "site"
 name = "CSun::RenderFlare: texture column 0 draws with block +0x11c, anything else with +0x19c"
@@ -4167,6 +4175,14 @@ at = "0x1007e4ca"
 kind = "site"
 name = "CSun draw: what the sight ray's query answered, kept; 0 is a face in the way"
 doc = "docs/10-sky/evidence/day.md"
+read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1007e697"
+kind = "site"
+name = "CSun draw: the body's sprite filed under group 1, layer 0, the sky's pass"
+doc = "docs/10-sky/evidence/dome.md"
 read = true
 
 [[entry]]

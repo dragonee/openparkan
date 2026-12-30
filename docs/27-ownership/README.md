@@ -103,7 +103,7 @@ What can go wrong:
 
 ## Capture
 
-**Stand on a building's control pod until it has opened, and the building is yours.** This
+**Stay on a building's control pod until it has opened, and the building is yours.** This
 works for the hero and for any other unit that gets there, the enemy's included.
 
 1. A unit comes into the pod's zone. The zone is a circle a little smaller than the pod,
@@ -111,7 +111,7 @@ works for the hero and for any other unit that gets there, the enemy's included.
    Somebody on the floor above does not count.
 2. The pod begins to open.
 3. When it is open, the building looks whether the *same* unit is still there. If so, it
-   changes hands.
+   changes hands. The unit need not stand still, as it must in a dock: only where it is counts.
 4. The pod closes once the unit has left. Five seconds later it can work again.
 
 | building | captured after |

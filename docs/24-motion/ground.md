@@ -33,7 +33,8 @@ Two things are let off:
 top speed, and in every one the game ships it is 1. Sand, grass, stone and water
 all drive alike.
 
-What a surface does change is the **dust**. Nine of the chassis raise it, on sand and
+What a surface does change is the **dust**. Nine of the chassis raise it, the wheeled and
+tracked ones, the small and medium walkers and the Transformer, on sand and
 grass only, once they pass a fifth of their top speed. On stone, the commonest
 ground, there is none.
 
@@ -188,13 +189,11 @@ stands on. It passes to the other as its centre crosses the join.
 
 **A wall at the join stops no one.** Each half is closed at its far end by a low cap.
 On three of the four kinds of bridge, collisions pass it by. On the fourth, the *Enh
-Bridge BS-52/30* of Campaign 2's Mission 04, it does count as a wall, and there are two
-reasons it still stops nobody:
-
-- a machine collides only with the half it stands on, and that half's cap faces away
-  from it;
-- the cap ends level with the deck, except at the kerbs, and the part of a machine
-  that collides rides clear of the deck.
+Bridge BS-52/30* of Campaign 2's Mission 04, it does count as a wall. It still stops
+nobody, because a machine collides only with the half it stands on, and that half's cap
+faces away from it. The cap is no higher than the deck, except at the kerbs, but that
+would not be enough: the ball a machine collides as reaches below its feet, the hero's
+by 0.2 m.
 
 ## Trees, stones, dummies and buoys
 

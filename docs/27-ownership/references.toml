@@ -36,7 +36,7 @@ read = true
 module = "ai.dll"
 at = "0x10005d70"
 kind = "function"
-name = "an object's event to a handler: nothing while one runs (+0x78); unit events 1/2/3/8 run base+0..3"
+name = "an object's event to a handler: writes its id into dCurrentSender, then runs none while one runs (+0x78); unit events 1/2/3/8 run base+0..3"
 read = true
 doc = "docs/27-ownership/evidence.md"
 
@@ -204,7 +204,7 @@ read = true
 module = "Behavior.dll"
 at = "0x10004100"
 kind = "site"
-name = "MBehaviour, in 0x10003d60: the dock pick's timer at +0xa4"
+name = "MBehaviour's destructor (0x10003d60): the dock pick's timer at +0xa4"
 doc = "docs/27-ownership/evidence.md"
 read = true
 
@@ -1839,6 +1839,14 @@ kind = "site"
 name = "Enter on a neutral unit not boarded: its record +0x30 picks an acknowledgement voice (0x1008e840), queued through 0x10061ac0"
 read = true
 doc = "docs/27-ownership/"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100720c6"
+kind = "site"
+name = "Enter on a neutral unit not boarded: the handler ends after the voice, no text shown"
+doc = "docs/27-ownership/evidence.md"
+read = true
 
 [[entry]]
 module = "iron3d.dll"

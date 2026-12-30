@@ -953,3 +953,28 @@
 - **Was:** two tries in openparkan showed no flash on C03 M02's Light Tower. Stood 90 m east of it (`--face mtow02.dat,90`), the hero was 17 m from Enemy 2's unit 9 and lost 3.3 s in, and the game takes the hero with its sight 24.4° up, so its fire went over the tower. With the sight brought down and the hero 262 m south the laser met the bubble, and still nothing was drawn: the engine loaded a shield's effect at its first hit, after the frame's materials had been resolved, and a sprite whose material has no look is passed over. Every shield flash in the engine had the same fault until something else resolved the looks again.
 
   **Now:** 2026-12-18: every shield's effect is loaded with the play and with each object made in it, and the flash is drawn from the first hit ([What a shield hit draws](evidence/shields.md#what-a-shield-hit-draws)).
+
+- **Was:** a hit "lives in the target's own queue".
+
+  **Now:** 2026-12-30: it waits in the queue of the object that exploded, which the damage stage fills and
+  that object's next tick goes through. The target is handed the hit itself and deals with it at once
+  ([What nothing reads in an `.exp`](evidence/hits.md#what-nothing-reads-in-an-exp)).
+
+- **Was:** the segment-plane test compares with exactly 0.0 at `Ngi32.dll:0x10037220` and `0x10037224`.
+
+  **Now:** 2026-12-30: the first holds −1.2e-37 and only the second 0.0. The SSE build reads the second alone,
+  and the other three take their first comparison against the first. No shot can tell
+  ([The triangle test, exactly](evidence/hits.md#the-triangle-test-exactly)).
+
+- **Was:** two of the calls that take life off through the node update are a collision's
+  (`Control.dll:0x1000d212`, `0x1000d2f9`).
+
+  **Now:** 2026-12-30: both are a round's own, at a shield's bubble: the sector's strength where it goes
+  through, and all its life where it stops
+  ([Nobody repairs anybody else](evidence/life.md#nobody-repairs-anybody-else)).
+
+- **Was:** no round or blast of C02 M04 does more than 680.
+
+  **Now:** 2026-12-30: 680 is the most of a machine's rockets. Two designs carry a laser of 750, and the flamers of
+  the Light Tower and of the Small Bunker do 790. A full shield sector there holds 1,665, so nothing that rested on it
+  changes ([What killed the hero](evidence/hits.md#what-killed-the-hero)).

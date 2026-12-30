@@ -96,7 +96,7 @@ Two pictures lie over the ground, and how they are put together is told in
 
 | | one copy covers |
 |---|---|
-| the material's own picture | 70 to 513 m, depending on the map: 200 m on `SC_3`, 256 m on *The Last Bastion*'s |
+| the material's own picture | 70 to 512 m, depending on the map: 200 m on `SC_3`, 256 m on *The Last Bastion*'s |
 | the fine grain over it | 20 m, on every map |
 
 The first is laid flat over the whole map, as if from straight above. Where a point falls on

@@ -390,7 +390,7 @@ farthest any other node's blast reaches — the distance from node 0 to that nod
 between their spheres as interface `0x20` slot 3 gives them per node (the
 level-0 slot sphere through the node's matrix, `AniMesh.dll:0x1000f3b0`), plus
 its radius, 0 where it has none. There is **no test of the explosion's kind**.
-*Measured* over the 58 clips with a gun device: 44 single-node area blasts
+*Measured* over the 58 clips with a gun device: 38 rounds of one node that blast
 print their radius (2.0 to 12.0 m); **14 direct-hit rounds print 1.0**, their
 `.exp` radius, though they hit one node only; and the six winged-SSM packs'
 four-node rounds reach **60.7** (`bm_b_04`) and **45.5** m (`bm_m_04`), past

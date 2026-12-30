@@ -64,7 +64,10 @@ material names a texture:
 mesh stream 13 batch -> .wea entry -> Material.lib MAT0 -> Textures.lib Texm
 ```
 
-All 15138 batches reach a real texture that way.
+**15150 of the 15153 batches** of the 435 models reach a real texture that way (*measured*).
+The three that do not are on `MTCHECK`, the one model in `system.rlb`, whose wear names
+`GR00_01`, `GR01_01` and `GR02_01`, which `Material.lib` does not hold. Without it the
+other 434 models have 15138 batches, and every one resolves.
 
 A `MAT0` record is a **14-byte header, then the entries, then a table of
 animation tracks over them** — and all 905 parse to the byte with nothing left
@@ -109,8 +112,11 @@ alpha bytes by 1/255 (`World3D.dll:0x100046ba` against `0x10004628`). **Not one 
 alpha bytes exceeds 100** — a test no wrong stride and no wrong header length survives. Only
 the ambient alpha ever reaches the device, as the diffuse alpha
 ([How a material reaches the device](#how-a-material-reaches-the-device)), so the other
-three scales change nothing on screen. Read by offset, all 905 name a texture in
-`Textures.lib`.
+three scales change nothing on screen. Read by offset, every texture name an entry gives is
+in `Textures.lib`: 903 of the 905 materials give at least one, and `BLACK` and `B_LIGHT`, of
+one entry each, leave the name empty. Five more leave it empty on one entry of three or four
+(`B_MN_01R`, `_01G`, `_01B`, `_01Y` and `R_RMW_9`). An empty name loads as handle −1
+([How a material reaches the device](#how-a-material-reaches-the-device)).
 
 The diffuse colour is not decoration: `WATER`'s texture is a neutral grey
 ripple and all of the blue is in its `#4d6aff`, and lava is a dull pattern
@@ -156,8 +162,8 @@ It takes five values, and they sort the library by how the material is drawn:
 
 | flags | n | what it holds |
 |---|---|---|
-| 0 | 54 | opaque and lit. 52 of the 54 name a texture with **no alpha channel at all**; the other two name no texture |
-| 2 | 417 | the ordinary lit skin — **3140 of the 3143** references from a model's wear land here, and 261 carry a specular colour |
+| 0 | 54 | opaque and lit. 52 of the 54 name a texture with **no alpha channel at all**; the other two, `BLACK` and `B_LIGHT`, name no texture |
+| 2 | 417 | the ordinary lit skin — **3140 of the 3295** references from a model's wear land here, and 261 carry a specular colour |
 | 4 | 219 | see-through: smoke, dust and most of the sky. 175 of the 219 carry a black diffuse, so they draw unlit |
 | 5 | 1 | `ENV_STARS`, which is 4 with bit 0 as well |
 | 8 | 214 | **additive** |
@@ -172,9 +178,10 @@ effect's emitters name are **2519 at flags 8 and 980 at flags 4** — the
 additive glows and the smoke — against 24 ordinary skins.
 
 Who names what agrees everywhere else too. The terrain's layer tables are 196
-at flags 0 against 74 elsewhere; a model's wear is 3140 at flags 2, with the
-140 at flags 4 being bunker portals and instrument glass and the 10 at flags 8
-being `PI_LIGHT`, `PI_TELE` and the bridge glows; `sky.wea`'s slots are 4, 5
+at flags 0 against 74 elsewhere; the install's 439 model wears make 3295 references,
+3140 at flags 2, with the 140 at flags 4 being bunker portals and instrument glass,
+the 10 at flags 8 being `PI_LIGHT`, `PI_TELE` and the bridge glows, and 5 at flags 0
+(three names more, `MTCHECK`'s, are in no library); `sky.wea`'s slots are 4, 5
 and 8 and never 0 or 2.
 
 The word *additive* is the engine's as well as the data's, with every link from
@@ -573,9 +580,11 @@ cells 0 to 2 are the 64 × 128 strips at (0,0), (64,0) and (0,128) — with a bl
 ambient alpha 1 and ambient `#dc1414`, `#f00019` and `#ffb97d` on cells 0, 1 and 2. Its one
 track is mode 0, mask 1, keys (entry 0, 50), (1, 100), (2, 150), (1, 200) (*measured*). So
 over a 200 ms loop the cell steps 0, 1, 2, 1 every 50 ms while the ambient glides 0 → 1 → 2
-→ 1 → 0, and the beam draws `SUN4.0 strip × clamp(scene + ambient)`, blended on the strip's
-own alpha: at Mission 01's 40/255 grey that is about (1.0, 0.24, 0.24) — **a translucent
-pinkish red, flickering towards a pale orange-white**, one strip per face.
+→ 1 → 0, and the beam draws `SUN4.0 strip × max(ambient, scene colour)`, blended on the strip's
+own alpha: no light reaches a black diffuse, so what is left is the larger of the ambient and
+the scene colour, and at Mission 01's 40/255 grey that is (0.86, 0.16, 0.16), (0.94, 0.16, 0.16)
+and (1.0, 0.73, 0.49) — **a translucent red, flickering towards a pale orange**, one strip per
+face.
 
 **The lamp and the ring.** `HLP_LAMP_R` (flags 2, `S12N2.0`, whole texture) and `HLP_PLACE_R`
 (flags 2, `COMP_2.0`, whole texture) are the same track over ambients
@@ -650,13 +659,17 @@ lightmap's texture and hands it to `0x1002c1a0` (`0x10045d64`–`0x10045d97`).
   none, is *derived*; the writer of the flag was not traced.
 - **The material is rewritten** (`0x1002c1a0`, before anything else, on the
   draw item's copy of the entry): the diffuse rgb becomes the self-light rgb,
-  the diffuse rgb becomes 0, and the power word becomes 0. In the terms of
-  [How a material reaches the device](#how-a-material-reaches-the-device),
-  the device material gets:
-  - diffuse 0, so no light reaches the batch;
-  - emissive = scene colour + the entry's **diffuse**;
-  - specular unchanged, at power 1;
-  - diffuse alpha still the entry's ambient alpha.
+  the diffuse rgb becomes 0, and the power word becomes 0. The shade then lights the item
+  as it does any other
+  ([10-sky](../../10-sky/evidence/colour-and-fog.md#what-the-shade-writes-on-a-vertex)):
+  - with a black diffuse and no power it does not go through the lights at all
+    (`0x1004e99f`), so neither a light nor a highlight reaches the batch;
+  - each vertex is the larger of the entry's **diffuse**, now its self-light, and the scene
+    colour, and nothing of that is over 1 to spill into the specular;
+  - its alpha is still the entry's ambient alpha.
+
+  (The device material, which only `UseDXLighting` would build, would add the scene colour to
+  the diffuse instead.)
 - **Where the device can combine two textures in one pass**, which is where
   `IsPhaseSupported(3)` answered yes into `CShade+0x1918` (`0x100411d2`), the
   same item gets:
@@ -684,7 +697,7 @@ lightmap's texture and hands it to `0x1002c1a0` (`0x10045d64`–`0x10045d97`).
 So, on the one-pass path:
 
 ```
-rgb   = texture.rgb × lightmap.rgb × clamp(scene + material diffuse + specular)
+rgb   = texture.rgb × lightmap.rgb × max(material diffuse, scene colour)
 alpha = material ambient alpha            (the texture's alpha is not used)
 ```
 
@@ -698,7 +711,7 @@ has it and the rest darken and tint it. There is no ×2.
   ordinary lit skin ([How a material draws](#how-a-material-draws-is-in-the-archive-directory)),
   so the opaque blend changes nothing any of them had.
 - **Their diffuse** is `#ffffff` on 518 and `#cdcdcd` on 361 of the 972. A
-  white one saturates the clamp whatever the scene colour, so it shows
+  white one is the larger whatever the scene colour, so it shows
   texture × lightmap at full strength, day or night.
 - **The other batches.** The same buildings' 4,469 unlit batches (3,390 at flags 2, 1,079 at
   flags 4) draw as any model does
@@ -723,9 +736,9 @@ The draw takes it only when the lightmap flag is clear (`0x1004569e`). Setting 2
 **For an engine:**
 1. Load each wear's `LIGHTMAPS` pages. Keep stream 18's UVs, over 1024.
 2. For a batch whose material word's high byte is `0x00`, draw with the
-   lightmap as a second texture on those UVs, and shade the vertex as
-   `clamp(scene + material diffuse)`. Add the specular term if you draw one;
-   no light's diffuse applies. Multiply the texture, the lightmap and that
+   lightmap as a second texture on those UVs, and shade the vertex as the larger, channel by
+   channel, of the material's diffuse and the scene colour; no light and no highlight
+   applies. Multiply the texture, the lightmap and that
    colour; alpha is the material's ambient alpha. Draw it opaque and fogged.
 3. Draw every other batch of the building as any model's.
 
@@ -779,5 +792,6 @@ beds, 1000 on two damaged bases); see
 
 So a *renderer* that ignores the class byte loses nothing measurable — the simulation does
 not — because the only distinction it draws that a renderer would act on is which materials
-carry the ground's second track, and **all 43 of those have a class below 5 while no
-material above it has a second track at all** — the track count says it already.
+carry the ground's second track, and **all 43 of those have a class below 5**. The only other
+materials with more than one track are the two clan signs, of class 5 with eight, and none of
+class 6 or more has a second. So the track count says it already.

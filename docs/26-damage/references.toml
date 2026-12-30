@@ -1114,6 +1114,14 @@ read = true
 
 [[entry]]
 module = "Control.dll"
+at = "0x1000c80e"
+kind = "site"
+name = "controller tick: asks the hit queue for its count, +0x580, before it calls the walk"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
 at = "0x1000c833"
 kind = "site"
 name = "controller tick: the one call of the knocked-off parts' flight update"
@@ -1149,6 +1157,14 @@ module = "Control.dll"
 at = "0x1000cf5f"
 kind = "site"
 name = "round tick: the body's update, which goes on moving a round whose node 0 is dead"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000cf64"
+kind = "site"
+name = "round tick: asks the hit queue for its count, +0x580, before it calls the walk"
 doc = "docs/26-damage/evidence/hits.md"
 read = true
 
@@ -1220,7 +1236,7 @@ read = true
 module = "Control.dll"
 at = "0x1000d212"
 kind = "site"
-name = "collision: a loss of life handed to the node update (first of two)"
+name = "round slot 23: a round going through a bubble loses the sector's strength, through the node update"
 doc = "docs/26-damage/evidence/life.md"
 read = true
 
@@ -1236,7 +1252,7 @@ read = true
 module = "Control.dll"
 at = "0x1000d2f9"
 kind = "site"
-name = "collision: a loss of life handed to the node update (second of two)"
+name = "round slot 23: a round stopped by a bubble loses all its life, through the node update"
 doc = "docs/26-damage/evidence/life.md"
 read = true
 
@@ -2133,6 +2149,14 @@ module = "Control.dll"
 at = "0x100117b8"
 kind = "site"
 name = "node damage stage: a hit whose firer is gone or a mirror gets damage 0"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100117c5"
+kind = "site"
+name = "node damage stage: puts the hit it has made on the exploding object's own queue, +0x578"
 doc = "docs/26-damage/evidence/hits.md"
 read = true
 
@@ -3276,7 +3300,7 @@ read = true
 module = "iron3d.dll"
 at = "0x100a4e50"
 kind = "function"
-name = "the command camera's place at the hero's loss: his x and y, 16 m over the top surface, facing as he faced"
+name = "the command camera's place at the hero's loss: his x and y, 16 m over the top surface, his own matrix, so along his x axis"
 doc = "docs/26-damage/evidence/hits.md"
 read = true
 
@@ -3330,6 +3354,14 @@ read = true
 
 [[entry]]
 module = "Ngi32.dll"
+at = "0x1001bbf0"
+kind = "site"
+name = "g_FastProc slot +0xb4, 3DNow! build: the one-sided segment-plane test, n.v under -1.2e-37, p0 in front, p1 on the plane or behind"
+doc = "docs/26-damage/evidence/hits.md"
+read = true
+
+[[entry]]
+module = "Ngi32.dll"
 at = "0x1001ca00"
 kind = "site"
 name = "g_FastProc +0x8c (SSE): v' = M^T v over the 3x3, in place"
@@ -3372,7 +3404,7 @@ read = true
 module = "Ngi32.dll"
 at = "0x10037220"
 kind = "datum"
-name = "the zero one build of the segment-plane test compares with; it holds -1.2e-37"
+name = "what the 3DNow!, x87 and P6 builds of the segment-plane test compare n.v with; it holds -1.2e-37"
 doc = "docs/26-damage/evidence/hits.md"
 read = true
 
@@ -3380,7 +3412,7 @@ read = true
 module = "Ngi32.dll"
 at = "0x10037224"
 kind = "datum"
-name = "float 0.0, what the SSE build of the segment-plane test compares with"
+name = "float 0.0, what the SSE build of the segment-plane test compares all three with"
 doc = "docs/26-damage/evidence/hits.md"
 read = true
 

@@ -218,7 +218,7 @@ most of its parts, on other maps, and openparkan was compared with those:
 - **A large flyer in the player's hands.** With the same large turret as Mission 04's, that
   one does 77 km/h level and 85 km/h climbing. Another, on *Foggy Island*, does 42 and
   47. openparkan matches both. Mission 04's own flyer should do 68 km/h by the designer's
-  figures, but is never flown.
+  figures once its player has tuned it, and 58 before that, but is never flown.
 - **Landing.** The game refuses it over rough ground: "Risk area! Landing impossible." The
   two landings seen are on Mission 02's island and on low ground on *Foggy Island*. None is
   on raised ground like the Teleport's plateau.

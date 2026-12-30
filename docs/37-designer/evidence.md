@@ -455,8 +455,9 @@ So the row's node field is the **node's index**, not an ordinal over the sockets
 all 138 name a node that carries a stream-10 label, and all 138 rise in node order
 under their host — and only **60 of the 138** would also fit an ordinal over the
 host's sockets, the values being real node indices, 1 and 4 to 12, where the
-ordinals would be 1 to 6. Over all 458 shipped assemblies, 1414 of 1414 land on a
-`Base_*` node ([07-objects](../07-objects/evidence/files.md#how-parts-attach)).
+ordinals would be 1 to 6. Over all 458 shipped assemblies, 1417 of the 1417 external
+parts, by their records' tag `EXTO`, land on a `Base_*` node
+([07-objects](../07-objects/evidence/files.md#how-parts-attach)).
 
 **`+0x00` and `+0x24` are the same handle seen from the two ends** (*read*, in
 part). The part add fills a three-dword request — the selected row's `+0x00`, its

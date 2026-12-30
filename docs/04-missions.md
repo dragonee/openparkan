@@ -126,7 +126,8 @@ relations { string clan name; uint32 relation }
   start constructing", `Behavior.dll:0x10029ba0`). A bot under construction holds
   one until its clan's next takt, and a finished bot until it is destroyed or
   captured.
-- When the player has none left the game says `VOICE_NO_CPU`.
+- When the player has none left, no factory works and the factory page is open, the
+  game says `VOICE_NO_CPU`.
 - Nothing found raises the number during a mission.
 
 See [23-economy](23-economy/evidence/ore.md#the-bot-limit-is-the-clans-mind-count).

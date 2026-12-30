@@ -558,9 +558,8 @@ pub const HIDDEN_EDGE: f32 = 1e-5;
 /// is 4 (`0x1001dbad`, `0x1001dbce`) where a round's is `0x24`, and of the 31 filters the
 /// install fills none hands the push-out that bit (docs/07, "Who fills a face query's
 /// filter"). What lets a mover over the energy bridge's join, whose cap carries the bit, is
-/// not a filter. The cap ends at the deck's surface, under the node sphere the pair pushes
-/// out; and a mover standing on a building is in that building's own collision manager and is
-/// paired with it alone, so the far half's cap is never asked while it faces the mover
+/// not a filter: a mover standing on a building is in that building's own collision manager and
+/// is paired with it alone, so the far half's cap is never asked while it faces the mover
 /// (docs/24, "The cap where two halves meet"; `collision_push` in `parkan-world`).
 ///
 /// **A control pod's canopy is a wall too**: the 234 `B_COMP_3G` faces, flagged `0x20` in

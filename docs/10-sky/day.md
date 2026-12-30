@@ -153,8 +153,8 @@ makes a body black it also makes it fully transparent, so a black disc is never 
 ## The lens flare
 
 Looking towards the sun strings twelve soft discs across the screen, along a line from
-the sun through the middle of the picture and out the other side. The effect is faint
-on purpose.
+the sun through the middle of the picture and out the other side. The largest is a quarter of
+the screen across, and the smallest a fortieth. The effect is faint on purpose.
 
 How strong it is depends on two things:
 

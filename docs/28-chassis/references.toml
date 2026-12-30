@@ -498,9 +498,17 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x10035a80"
+kind = "function"
+name = "patrol task slot 1: its deleting destructor, the one caller of 0x10035aa0"
+doc = "docs/28-chassis/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x10035aa0"
 kind = "function"
-name = "clears a patrol task's own +0xac and leaves it the table 0x100596e8; not the place set's latches"
+name = "patrol task's destructor: frees its list, clears the task's own +0xac, leaves its base's table 0x100596e8; not the place set's latches"
 doc = "docs/28-chassis/evidence.md"
 read = true
 
@@ -516,7 +524,7 @@ read = true
 module = "Behavior.dll"
 at = "0x100596e8"
 kind = "datum"
-name = "vtable 0x10035aa0 leaves on its object"
+name = "the tasks' base class's vtable, left on a task by its destructor"
 doc = "docs/28-chassis/evidence.md"
 read = true
 
@@ -1044,7 +1052,7 @@ read = true
 module = "Control.dll"
 at = "0x10027110"
 kind = "function"
-name = "a routine of the turret component's class: its +0xd4 is a table of the turret's own, not the countdown"
+name = "turret component slot 0, its deleting destructor: +0xd4 is the table of a list of the turret's own, not the countdown"
 doc = "docs/28-chassis/evidence.md"
 read = true
 

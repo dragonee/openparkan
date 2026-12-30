@@ -180,10 +180,12 @@ Two resources — **energy and ore** — each charged once to research a thing
 and once to build it. `Item.research_cost` and `Item.build_cost` return them.
 
 That explains every shape the corpus showed. A pair reads zero exactly when
-that half is free, which is why 277 items cost nothing to research: they are
-what you start with. A factory's build costs tower over its research costs
-(20, 120 against 20, 1250) because a building is expensive to put up and
-cheap to think of. And the pairs track each other up an upgrade ladder
+that half is free. In each tree 276 to 281 of the 368 items cost nothing to research
+(277 in 21 of the 29). Free does not mean owned from the start: of the 8,038 free items
+of the 29 trees 3,217 are in the tree and researched, 1,318 wait for something
+([Completing](#completing)) and 3,503 are not in their tree. A factory's build costs
+tower over its research costs (20, 120 against 20, 1250) because a building is expensive
+to put up and cheap to think of. And the pairs track each other up an upgrade ladder
 because a better part costs more of both.
 
 **Nothing in the tree gives a research a duration**, and none is needed: the
@@ -334,7 +336,7 @@ Status: *read*.
 
 **So a free technology is researched the moment it opens.** Nothing waits in a
 queue for it. *Measured*, over all 29 trees:
-- 1,318 free items start waiting;
+- 1,318 of the 8,038 free items start waiting;
 - no tree starts with a free item already open.
 
 **The message comes from `iron3d.dll`, not from here.** *"Research complete..."*
@@ -578,7 +580,7 @@ it only for the order. Mission 04's one research is free.
 it is up, from 3:34 on: each row's fill by its edge, as above, and each row named by its
 text, read by OCR and matched to the mission's tree; two frames were checked by eye, the
 Medium Warehouse at 23% at 7:20 and the Large Factory at 53% at 16:00, against 22.3 and
-54.5 fitted. Eleven researches run long enough to fit a line:
+54.5 fitted. Eleven stretches, of nine researches, run long enough to fit a line:
 
 | research | ore | from → to | fill | ore a second |
 |---|---:|---|---|---:|

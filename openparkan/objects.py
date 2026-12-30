@@ -27,7 +27,7 @@ The component list is a **tree written depth first**: each record carries a
 child count, and its children are the records that follow.  That reading
 consumes all 458 shipped assemblies exactly.  A child also carries the *node
 index* in its parent's mesh that it bolts onto -- always one of the parent's
-geometry-less ``Base_*`` nodes, on 946 of 946 guns and 468 of 468 turrets --
+geometry-less ``Base_*`` nodes, on all 1417 parts whose record is tagged ``EXTO`` --
 so an assembled robot is built by walking the tree and composing each part's
 mesh onto that node's pose.
 
@@ -93,8 +93,10 @@ CLASS_NAMES = {
     CLASS_AMMO: "ammo",
 }
 
-#: Classes whose geometry is drawn outside the hull.  Armour, internal systems
-#: and ammunition are modelled but only visible from inside the machine.
+#: Classes whose geometry is drawn on the machine.  Armour, internal systems
+#: and ammunition have models that only a preview of the part itself draws.
+#: The game goes by the record's tag instead, ``EXTERNAL_TAG``, and the two
+#: differ on 49 parts of seven files (docs/07-objects/evidence/files.md).
 EXTERNAL_CLASSES = frozenset({CLASS_CHASSIS, CLASS_TURRET, CLASS_GUN})
 
 

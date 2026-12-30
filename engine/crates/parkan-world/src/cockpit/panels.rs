@@ -559,6 +559,8 @@ fn panel(
             ink.centred(cockpit.string(STRING_DANGEROUS), x0, 138.0, 469.0, DANGEROUS_COLOUR);
         }
     }
+    // STAND-IN: docs/35-hud/evidence/target-panel.md#distance -- the game rounds the distance to the
+    // nearest, and draws the box at 0 as well.
     if !own && distance > 0.0 {
         put(ink, skin, "targeter_range", [108.0, 440.0, 147.0, 456.0]);
         let text = format!("{} {}", distance as i32, cockpit.string(STRING_METRES));

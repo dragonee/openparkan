@@ -93,8 +93,9 @@ to `charge ÷ value 1`. There is no other writer of `+0x120` than the parse
 - **The numbers** (*measured*, 158 components on 133 records — 93 `EXTO` guns,
   58 `INTO` clips and 7 on `BTLU` units): capacitors run **0.1 to 6400**, and
   **every gun's capacitor holds at least two shots** — the tightest is 2.00
-  (`e_gun_bl_17`, `e_gun_ml_18` and their clips) and the loosest 6666.67
-  (`e_tur_bb_11`). So no gun is ever stopped by charge on a single shot; what
+  (`e_gun_bl_17`, `e_gun_ml_18` and their clips) and the loosest 6666.67, 1000 at 0.15 a shot
+  (the two `bp_b_02` guns of the C04 M02 monster's turret, alike in its two mountings, `e_tur_bb_11`
+  and `e_tur_bt_11`). So no gun is ever stopped by charge on a single shot; what
   costs is sustained fire, 0.04 to 31.22 units a second at full rate against a
   bot battery's 5 to 34.5.
 - **A gun with no capacity keeps the level it is made with, 1.** All three writers of `+0x4c`
@@ -121,8 +122,10 @@ Status: *measured*.
 - **Every gun still pays energy a shot.** A cannon's is small (0.1–1), a
   laser's large (3.2–35), the rail gun's 12.5 — so at full rate lasers ask
   4.6–11.2 a second of their machine's power, cannons under 1 (*derived*).
-- **The enemy variants have no magazine.** The eleven `_`-coded guns repeat a
-  player gun's numbers with magazine −1, and the nine huge `fc`/`fl` guns fire
+- **The enemy variants have no magazine.** The eleven `_`-coded guns, `e_gun_b?_25` to `_35`, are the
+  player's guns twenty numbers lower with magazine −1 and no slot label. Capacitor, energy, interval, stroke and barrels
+  are the same on all eleven, and so is the round on ten. **The pumping laser's is another**: `_PumL` (`e_gun_bc_29`)
+  fires `bl_b_06`, 200, and `LPumL` (`e_gun_bc_09`) `bl_b_04`, 1,300. And the nine huge `fc`/`fl` guns fire
   every 2 s for 0.01 a shot (the huge missile launcher every 250 ms).
 - **A launcher's magazine is its tubes**: 4, 9, 16 or 36, on 13 of 16. The
   winged SSMs hold 1 or 2 in three tubes.

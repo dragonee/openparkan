@@ -1954,6 +1954,14 @@ read = true
 
 [[entry]]
 module = "iron3d.dll"
+at = "0x100878b0"
+kind = "function"
+name = "whether the player's factories have all stood idle for over 1 s, a batch with no free mind counted as idle"
+doc = "docs/23-economy/evidence/ore.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
 at = "0x100a2750"
 kind = "site"
 name = "mission load: runs every clan's SuperAI slot 5 once the objects are placed"

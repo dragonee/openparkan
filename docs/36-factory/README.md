@@ -147,7 +147,8 @@ campaign's Mission 01 is taken while it works, and the screen that opens has not
 
 **So a factory with free warbots can build what its clan does not know yet**, until they run out.
 
-**A refused order is gone.** Nothing keeps it for later, and the panel does not say so. An AI clan asks
+**A refused order is gone.** Nothing keeps it for later, and nothing says so. The voice that says no CPU
+is free answers the [open factory page](../23-economy/ore.md#how-many-bots-a-clan-can-have), not an order. An AI clan asks
 again only when it next [wants a robot](../15-behaviour/designs.md), and may then pick another design.
 In the missions as shipped, no AI clan is stuck like this: each that starts with a factory picks only from
 designs its factory is large enough for.

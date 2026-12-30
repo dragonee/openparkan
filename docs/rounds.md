@@ -2543,3 +2543,30 @@ were played on the seven seeds**: 88 plays of 91 are won, Brute Force lost on ha
 
 **Then the tree passed every check**: `winnable::`' 13 missions, 12 at the first run and all 13 with Brute Force's plan mended; the engine's 86 slow tests and its 1437 in `quick`; 417 tests and 1193 of 1193 checks; `rustfmt`, `ruff`, and
 clippy 1.98 with `-D warnings`.
+
+## 2026-12-30
+
+**The disagreements.** The rearranging of the docs had left some ninety places where two passages of the evidence
+said different things. Each was taken back to the shipped files, the code or a recording. About a fifth were no
+conflict: two counts over two bases, or two versions of openparkan's engine, and the passages now say which. In the
+rest one side was wrong, and in a few both were. Two came out as well known as they can be without new work, and
+are written as such: what sets the distance the raid of C03 M02 launches from
+([29](29-weapons/evidence/ai-fire.md#what-sets-the-raids-launch)), and when the second raid's timer of
+Part 6.5 falls, good to some 15 s ([34](34-progression/evidence/missions.md)).
+
+**Premises this corrects**, each with its entry in the subject's `history.md`:
+
+- a new machine plays its file's state 0 first ([24](24-motion/evidence/states.md#the-state-a-machine-starts-in));
+  the search for the writers of the field had passed over a copy, which is no store;
+- a mission's theme plays from its load, under the briefing ([34](34-progression/evidence/sound.md));
+- the ground's texture turns once in 70 to 512 units, by the map, and not in 170 to 256
+  ([03](03-terrain/evidence/file.md));
+- a damaged building piece changes its materials as well as its shape ([07](07-objects/evidence/meshes.md));
+- an internal part's model is never drawn on the machine
+  ([07](07-objects/evidence/files.md#an-internal-parts-model-is-not-drawn-on-the-robot)).
+
+**What the engine does otherwise** came out of the same reads, and is filed in
+[STAND-INS](../engine/STAND-INS.md) and not changed: the theme that waits for the briefing's end, `VOICE_NO_CPU`,
+the target panel's distance, a gun's wait that an order cuts short, the small guard that captures, and the parts of
+seven unit files no mission places. The gun's wait is a [question](../OPEN-QUESTIONS.md) too, since no recording
+has been asked. One row of the list was found to be done already, the upgrade's answer to a refit.

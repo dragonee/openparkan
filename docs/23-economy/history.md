@@ -576,3 +576,14 @@
   **Now:** 2026-12-23: the first step is over the rest of the load and the whole briefing, and the clan builds
   its best designs from the start, as in the recording
   ([The first share covers the whole briefing](evidence/power.md#the-first-share-covers-the-whole-briefing)).
+
+- **Was:** the voice `VOICE_NO_CPU` tells the player that a factory has refused an order for want of a mind.
+
+  **Now:** 2026-12-30: no refused order leads to it. The game loop plays it while the factory page is open in
+  command mode, no factory works and no mind is free
+  ([The bot limit is the clan's mind count](evidence/ore.md#the-bot-limit-is-the-clans-mind-count)).
+
+- **Was:** the recording of Mission 03 has four Energy dips, to 47–55%.
+
+  **Now:** 2026-12-30: five, one for each build, to 41% the first and 49 to 53% the others, read twice a second
+  ([Power](evidence/mission-03.md#power)).
