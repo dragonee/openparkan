@@ -26,8 +26,8 @@ impl Default for Picture {
         Picture {
             fullscreen: false,
             window: (640, 480),
-            reflections: true,
-            // An ini without the key sends 0 (`iron3d.dll:0x10005513`, `0x1006140a`).
+            // An ini without the key sends 0, for either (`iron3d.dll:0x10005513`, `0x1006140a`).
+            reflections: false,
             embm: false,
             subtitles: true,
         }

@@ -114,9 +114,8 @@ In openparkan:
 - **When the ini has no line for a switch**, the game reads it as 0, so the reflections, *EMBM*
   and the subtitles are each off without theirs
   ([03-terrain](03-terrain/evidence/water.md#which-mode-a-machine-runs),
-  [21-briefing](21-briefing/evidence.md#when-it-runs)). openparkan has *EMBM* off too, but the
-  reflections and the subtitles on (the subtitles are M10 in
-  [STAND-INS.md](../engine/STAND-INS.md)).
+  [21-briefing](21-briefing/evidence.md#when-it-runs)). openparkan has the first two
+  off as well, but the subtitles on (M10 in [STAND-INS.md](../engine/STAND-INS.md)).
 
 ## Customize controls
 

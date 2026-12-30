@@ -212,26 +212,27 @@ mod tests {
     #[test]
     fn the_picture_is_the_players_then_the_installs_then_the_games_own_default() {
         let install = |key: &str| match key {
-            "REFLECTIONS" => Some("0".to_owned()),
+            "REFLECTIONS" => Some("1".to_owned()),
             // The original's screen is not this window's.
             "WINDOW_MODE" => Some("0".to_owned()),
             "DISPLAY_WIDTH" | "DISPLAY_HEIGHT" => Some("1024".to_owned()),
             _ => None,
         };
         assert_eq!(picture_from("", |_| None), Picture::default());
-        assert_eq!(picture_from("", install), Picture { reflections: false, ..Picture::default() });
+        assert_eq!(picture_from("", install), Picture { reflections: true, ..Picture::default() });
         let set = Picture {
             fullscreen: true,
             window: (1366, 768),
-            reflections: true,
+            reflections: false,
             embm: true,
             subtitles: false,
         };
         assert_eq!(picture_from(&with_picture("[CS]\nGAME_LEVEL=1\n", &set), install), set);
     }
 
-    /// `REFLECTIONS` and `EMBM` pick among the game's three ways of drawing a liquid, and an ini
-    /// without `EMBM` asks for the mirror in the frame, as one that says 0 does.
+    /// `REFLECTIONS` and `EMBM` pick among the game's three ways of drawing a liquid, and a key the
+    /// ini has no line for is 0: without `EMBM` the mirror is in the frame, and without
+    /// `REFLECTIONS` there is none.
     #[test]
     fn the_inis_two_keys_pick_how_water_reflects() {
         use parkan_render::terrain::Reflections;
@@ -240,6 +241,8 @@ mod tests {
             ("[CS]\nREFLECTIONS=1\nEMBM=0\n", Reflections::InFrame),
             ("[CS]\nREFLECTIONS=1\n", Reflections::InFrame),
             ("[CS]\nREFLECTIONS=0\nEMBM=1\n", Reflections::Off),
+            ("[CS]\nEMBM=1\n", Reflections::Off),
+            ("", Reflections::Off),
         ] {
             assert_eq!(reflections(&picture_from(ini, |_| None)), way, "{ini}");
         }

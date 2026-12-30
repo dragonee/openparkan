@@ -582,8 +582,8 @@ to *Sky and rendering* and *AI, scripts, packages and economy*. [40-command-mode
 - **Was:** the game takes a missing `REFLECTIONS` or `SUBTITLES` line of `Iron_3D.ini` as on, and only a missing
   `EMBM` as off.
 
-  **Now:** 2026-12-29: all three are off, for a key that is not there reads as 0. That openparkan has the first two
-  on is its own ([43-shell](43-shell.md#the-video-options),
+  **Now:** 2026-12-29: all three are off, for a key that is not there reads as 0. openparkan had the first two
+  on, and since 2026-12-30 only the subtitles ([43-shell](43-shell.md#the-video-options),
   [03-terrain](03-terrain/evidence/water.md#which-mode-a-machine-runs)).
 
 ### [06-open-questions](06-open-questions.md)
