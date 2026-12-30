@@ -76,11 +76,22 @@ pub struct TextRun {
     pub scale: f32,
     pub align: Align,
     pub wrap: Option<f32>,
+    /// The colours halfway down each glyph and at its foot, where they are not `colour`'s: the
+    /// font takes six for a glyph's two stacked quads (`Ngi32.dll:0x100111bd`).
+    pub shaded: Option<[[f32; 4]; 2]>,
 }
 
 impl TextRun {
     pub fn new(text: impl Into<String>, anchor: [f32; 2]) -> Self {
-        Self { text: text.into(), anchor, colour: [1.0; 4], scale: 1.0, align: Align::Left, wrap: None }
+        Self {
+            text: text.into(),
+            anchor,
+            colour: [1.0; 4],
+            scale: 1.0,
+            align: Align::Left,
+            wrap: None,
+            shaded: None,
+        }
     }
 }
 

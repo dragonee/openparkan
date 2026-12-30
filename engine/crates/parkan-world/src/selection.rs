@@ -217,9 +217,9 @@ impl Play {
             upgradable,
             first_class: first.map_or(0, |t| self.record_class(t)),
             lode_unfound: self.commander.lodes.iter().any(|l| !l.found),
-            // STAND-IN: docs/32-builder/evidence.md#building-a-building -- a builder's beam's
-            // life is not told apart: a live builder can build.
-            can_build: first.is_some_and(|t| hq::within(self.units[t].type_word, BUILDERS)),
+            // Neither a Build nor an Upgrade row without a whole beam (`0x1007bbb0`).
+            can_build: first
+                .is_some_and(|t| hq::within(self.units[t].type_word, BUILDERS) && self.beam_whole(t)),
             buildable,
         }
     }

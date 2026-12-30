@@ -31,6 +31,17 @@ use crate::robot::{ByTarget, Robot};
 /// (`Control.dll:0x10011704`).
 const PLACE_CONTACT: i32 = 7;
 
+/// `frame` taken through `pose`: its origin as a point, its axes turned.
+fn carried(pose: &Pose, frame: &Frame) -> Frame {
+    let out = |v: [f64; 3]| Vec3::from_array(v.map(|c| c as f32));
+    let of = |v: Vec3| v.to_array().map(f64::from);
+    Frame {
+        origin: out(pose.apply(of(frame.origin))),
+        axes: frame.axes.map(|a| out(parkan_formats::pose::rotate(pose.rotation, of(a)))),
+        ..*frame
+    }
+}
+
 impl Play {
     /// Every placed object's load groups as it is placed (docs/13, "A building's load group").
     pub(super) fn start_building_effects(&mut self) {
@@ -495,36 +506,41 @@ impl Play {
     /// effect at the bubble's centre, its first axis toward the hit, sized by the bubble's
     /// radius, in time mode 1, on the next of its three instances, the fourth restarting the
     /// first.
-    ///
-    /// STAND-IN: docs/26-damage/evidence/shields.md#what-a-shield-hit-draws -- the flash is
-    /// placed on node 0 and so turns with the unit; here it keeps its direction and follows
-    /// the bubble's centre.
+    /// It is kept on the object's node 0 (`0x1002c9ed`), and so goes and turns with it.
     pub(super) fn shield_flash(&mut self, t: usize, point: Vec3, now: f64) {
         let Some(target) = self.battle.combat.target(t) else { return };
         let Some(shield) = target.shield.as_ref().filter(|s| !s.effect.is_empty()) else { return };
         // The bubble the sector pick took the hit's direction from (`Control.dll:0x1002c5cf`):
         // a building's construction sphere, a unit's agent sphere.
         let (name, (centre, radius)) = (shield.effect.clone(), target.bubble_sphere());
-        let slot = self.shield_flashes.entry(t).or_insert(0);
-        let owner = Owner::Shield(t, *slot);
-        *slot = (*slot + 1) % SHIELD_FLASHES;
-        self.fx.retain(|o, _| *o != owner);
         let frame = Frame::along(centre, point - centre, radius);
+        let held = self.first_node(t).map(|node| carried(&node.invert(), &frame));
+        let flashes = self.shield_flashes.entry(t).or_default();
+        let owner = Owner::Shield(t, flashes.next);
+        flashes.held[flashes.next] = held;
+        flashes.next = (flashes.next + 1) % SHIELD_FLASHES;
+        self.fx.retain(|o, _| *o != owner);
         self.fx.start(owner, &name, frame, 1.0, now, Some(SHIELD_FLASH_MODE));
     }
 
-    /// Every shield flash stands at its bubble's centre as the unit moves.
+    /// Where target `t`'s node 0 stands in the world: a machine's, and none for a building, which
+    /// goes nowhere.
+    fn first_node(&self, t: usize) -> Option<Pose> {
+        let robot = if self.is_hero(t) { &self.hero.robot } else { self.robots.of(t)? };
+        Some(robot.placement().compose(&robot.part_pose(robot.chassis_part, 0)))
+    }
+
+    /// Every shield flash goes and turns with its machine's node 0.
     pub(super) fn follow_shield_flashes(&mut self) {
-        let centres: Vec<(usize, Vec3)> = self
-            .shield_flashes
-            .keys()
-            .filter_map(|&t| Some((t, self.battle.combat.target(t)?.bubble_sphere().0)))
-            .collect();
-        for (t, centre) in centres {
-            for k in 0..SHIELD_FLASHES {
-                for instance in self.fx.owned(Owner::Shield(t, k)) {
-                    instance.frame.origin = centre;
-                }
+        let mut stand = Vec::new();
+        for (&t, flashes) in &self.shield_flashes {
+            let Some(node) = self.first_node(t) else { continue };
+            let held = flashes.held.iter().enumerate();
+            stand.extend(held.filter_map(|(k, f)| Some((Owner::Shield(t, k), carried(&node, f.as_ref()?)))));
+        }
+        for (owner, frame) in stand {
+            for instance in self.fx.owned(owner) {
+                instance.frame = frame;
             }
         }
     }
@@ -1102,4 +1118,27 @@ fn round_axes(r: &Round) -> [Vec3; 3] {
     let y = r.forward;
     let x = y.cross(Vec3::Z).normalize_or(Vec3::X);
     [x, y, x.cross(y)]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A shield's flash is kept on node 0 (`Control.dll:0x1002c9ed`): it is carried round with it.
+    #[test]
+    fn a_frame_held_on_a_node_goes_and_turns_with_it() {
+        let quarter = std::f64::consts::FRAC_PI_4;
+        let at = |x: f64, turned: bool| Pose {
+            translation: [x, 0.0, 0.0],
+            rotation: if turned { [quarter.cos(), 0.0, 0.0, quarter.sin()] } else { [1.0, 0.0, 0.0, 0.0] },
+        };
+        let struck = Frame::along(Vec3::new(10.0, 0.0, 2.0), Vec3::X, 3.0);
+        let held = carried(&at(10.0, false).invert(), &struck);
+        assert!(held.origin.distance(Vec3::new(0.0, 0.0, 2.0)) < 1e-5);
+        // The unit has gone 20 on and turned a quarter to its left: what was struck from +x faces +y.
+        let now = carried(&at(30.0, true), &held);
+        assert!(now.origin.distance(Vec3::new(30.0, 0.0, 2.0)) < 1e-5, "{}", now.origin);
+        assert!(now.axes[0].distance(Vec3::new(0.0, 3.0, 0.0)) < 1e-5, "{}", now.axes[0]);
+        assert_eq!(now.points, struck.points);
+    }
 }

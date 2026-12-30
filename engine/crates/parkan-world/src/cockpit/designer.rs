@@ -49,13 +49,10 @@ pub const GREEN: u32 = 0xff00_ff00;
 pub const NO_ITEMS_GREEN: u32 = 0xff00_9600;
 pub const RED: u32 = 0xffff_0000;
 pub const FIGURE: u32 = 0xffb4_b4ff;
-/// A row's text colour.
-///
-/// STAND-IN: docs/37-designer/evidence.md#the-rows -- the game hands the font a
-/// gradient down the glyph, `0xffc8c8c8`, white, `0xffc8c8c8` on a selected row and
-/// `0xff323296`, white, `0xff9696fa` on the rest (`iron3d.dll:0x10046c5e`); a text run here
-/// takes one colour, the light grey the recording reads.
-pub const ROW_TEXT: u32 = 0xffc8_c8c8;
+/// A row's text, its colours down each glyph (`iron3d.dll:0x10046c5e`-`0x10046cad`), and a
+/// selected row's.
+pub const ROW_TEXT: [u32; 3] = [0xff32_3296, 0xffff_ffff, 0xff96_96fa];
+pub const ROW_TEXT_SELECTED: [u32; 3] = [0xffc8_c8c8, 0xffff_ffff, 0xffc8_c8c8];
 /// Where a part box row's value ends and its unit starts, from the row's x (`0x1006ebe5`,
 /// `0x1006ec01`).
 pub const PART_BOX_VALUE_RIGHT: f32 = 125.0;
@@ -95,11 +92,12 @@ pub const FIELD_ROOM: f32 = FIELD[2] - FIELD[0] - 30.0;
 /// (`0x1005020e`–`0x10050332`).
 pub const STRING_TYPE_NAME: u32 = 3056;
 pub const TYPE_NAME_Y: f32 = 326.0;
-/// The field's text: magenta while it takes characters, else pale blue between dark blue
-/// (`0x10045597`–`0x10045639`); the caret, a 5-wide bar after the text for the first half of
+/// The field's text: magenta while it takes characters, else pale blue between dark blue, and
+/// white between greyish blue under the cursor (`0x10045597`–`0x10045639`); the caret, a 5-wide bar after the text for the first half of
 /// every second (`0x10045721`–`0x10045812`).
 pub const FIELD_ACTIVE: u32 = 0xffff_00ff;
-pub const FIELD_IDLE: u32 = 0xffc8_c8ff;
+pub const FIELD_IDLE: [u32; 3] = [0xff32_3264, 0xffc8_c8ff, 0xff32_3264];
+pub const FIELD_HOVERED: [u32; 3] = [0xff96_96c8, 0xffff_ffff, 0xff96_96c8];
 pub const CARET: u32 = 0xff96_00ff;
 /// Load's rows (`0x10045bd0`, placed at `0x100512e3`): 242 × 21 from x 200, the first at the
 /// box's top plus 20 and each 22 below, 4 shown at a time (`0x100503a0`).
@@ -112,12 +110,8 @@ pub const LIST_SHOWN: usize = 4;
 pub const LIST_SCROLL_Y: f32 = 410.0;
 pub const LIST_UP: [f32; 4] = [378.0, 413.0, 391.0, 426.0];
 pub const LIST_DOWN: [f32; 4] = [392.0, 413.0, 405.0, 426.0];
-/// A load row's text: a gradient down the glyph from `0xff326496` to `0xff96c8fa`, halfway
-/// `0xff9696c8` (`0x10045fac`–`0x10045fcb`).
-///
-/// STAND-IN: docs/37-designer/evidence.md#the-rows -- a text run here takes one colour:
-/// the gradient's middle.
-pub const LIST_TEXT: u32 = 0xff96_96c8;
+/// A load row's text, its colours down each glyph (`0x10045fac`–`0x10045fcb`).
+pub const LIST_TEXT: [u32; 3] = [0xff32_6496, 0xff96_96c8, 0xff96_c8fa];
 /// The files load leaves out: any whose name holds one of these (`strstr`,
 /// `0x100511b3`–`0x100511f5`).
 pub const LEFT_OUT: [&str; 3] = ["bld_unit_", "view_unit_", "temp_unit"];
@@ -1562,7 +1556,8 @@ fn draw_session(
                 [178.0, 141.0, 17.0, 21.0]
             };
             cut(ink, "page1", lamp, [x0, y, 17.0, 21.0], LAMP_COLOUR);
-            ink.text(&row.text, [x0 + 10.0, y + 7.0], ROW_TEXT);
+            let colours = if panel.selected == Some(index) { ROW_TEXT_SELECTED } else { ROW_TEXT };
+            ink.text_shaded(&row.text, [x0 + 10.0, y + 7.0], colours);
         }
         if panel.rows.len() > ROWS_SHOWN {
             cut(ink, "page1", [178.0, 141.0, 17.0, 21.0], [x0, 203.0, 17.0, 21.0], LAMP_COLOUR);
@@ -1687,11 +1682,15 @@ fn draw_session(
         let x = x0 + ((x1 - x0 - w) / 2.0).round_ties_even();
         let down = ((y1 - y0 - text_height) / 2.0).round_ties_even();
         let a = ((y1 - y0 - text_height) / 2.0).trunc();
-        // STAND-IN: docs/37-designer/evidence.md#the-rows -- idle, the field's text is
-        // a gradient from `0xff323264` through `0xffc8c8ff` halfway; a text run takes the
-        // middle.
-        let colour = if field.active { FIELD_ACTIVE } else { FIELD_IDLE };
-        ink.text(&field.text, [x, y0 + down], colour);
+        let hovered = cockpit
+            .cursor_at(space, Pin::CENTRE)
+            .is_some_and(|[cx, cy]| (x0..x1).contains(&cx) && (y0..y1).contains(&cy));
+        let colours = match (field.active, hovered) {
+            (true, _) => [FIELD_ACTIVE; 3],
+            (false, true) => FIELD_HOVERED,
+            (false, false) => FIELD_IDLE,
+        };
+        ink.text_shaded(&field.text, [x, y0 + down], colours);
         if field.active && (now_ms - field.stamp_ms).rem_euclid(1000.0) < 500.0 {
             let end = x0 + ((x1 - x0) / 2.0).floor() + (w / 2.0).floor();
             ink.painter.fill(Blend::Alpha, [end + 1.0, y0 + a, 5.0, y1 - y0 - 2.0 * a], argb(CARET));
@@ -1705,7 +1704,7 @@ fn draw_session(
             row_art(ink, y0);
             let name = &list.names[list.first + k];
             let w = ink.font.advance(name);
-            ink.text(
+            ink.text_shaded(
                 name,
                 [320.0 - (w / 2.0).trunc(), y0 + ((y1 - y0 - text_height) / 2.0).trunc()],
                 LIST_TEXT,

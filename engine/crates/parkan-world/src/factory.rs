@@ -73,10 +73,12 @@ pub struct Factory {
     /// 0x10017936`, docs/15, "What ends a problem").
     pub queue: Vec<Project>,
     pub batch: bool,
-    /// Its class-26 efficiency and the level its batteries serve it at, whose product is its
-    /// KPD, and its profile's `Use_Power` (docs/23, "Efficiency is a building's size").
+    /// Its class-26 efficiency, the level its batteries serve it at and the life left in the part,
+    /// whose product is its KPD, and its profile's `Use_Power` (docs/23, "Efficiency is a
+    /// building's size").
     pub efficiency: f32,
     pub level: f32,
+    pub condition: f32,
     pub use_power: f32,
 }
 
@@ -116,6 +118,7 @@ impl Factory {
             batch: false,
             efficiency: 1.0,
             level: 1.0,
+            condition: 1.0,
             use_power: 0.0,
         })
     }
@@ -236,11 +239,10 @@ impl Factory {
 
     /// The factory's efficiency now: KPD.
     ///
-    /// STAND-IN: docs/23-economy/evidence/power.md#efficiency-is-a-buildings-size -- KPD is asked as `0x300`,
-    /// so the value getter also multiplies it by the life left in the efficiency part's node
-    /// (`Control.dll:0x10021d00`), 1 intact and 0 destroyed; here every part is intact.
+    /// It is asked as `0x300`, so the value getter multiplies it by the level its batteries serve
+    /// and by the life left in the efficiency part's node (`Control.dll:0x10021d00`).
     pub fn kpd(&self) -> f32 {
-        self.efficiency * self.level
+        self.efficiency * self.level * self.condition
     }
 
     /// Whether its build is collecting power, and so draws `Use_Power`.
@@ -591,6 +593,7 @@ mod tests {
             batch: false,
             efficiency: 1.0,
             level: 1.0,
+            condition: 1.0,
             use_power: 0.0,
         }
     }

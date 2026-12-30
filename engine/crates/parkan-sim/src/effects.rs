@@ -414,6 +414,8 @@ pub struct Sprite {
     /// The texture's u runs along the quad's long side and v across it, as a bolt's sprites
     /// take theirs (`Effect.dll:0x10009b90`); otherwise u runs across.
     pub lengthwise: bool,
+    /// Where along its texture a lengthwise sprite begins, and how many times it repeats it.
+    pub repeat: [f32; 2],
     /// How long this sprite's own material has been running, ms. A stream's particle counts
     /// from when it left, and everything else from the instance's start.
     pub age_ms: f32,
@@ -2230,6 +2232,7 @@ impl Instance {
             overlay: false,
             unfogged: false,
             lengthwise: false,
+            repeat: [0.0, 1.0],
             age_ms,
             phase,
             dome: None,
@@ -2337,8 +2340,8 @@ impl Instance {
     /// +28 − +24) (`0x10002944`–`0x100299be`) and the draw hands the channel the progress
     /// (`0x10002fb4`). So +24 and +28 are the width at the window's ends, not at the beam's.
     ///
-    /// STAND-IN: docs/11-effects/evidence/beams.md#bolts -- its texture
-    /// repeats every +32 along the line (`0x10002e79`); here each sprite spans its cell once.
+    /// The texture repeats every +32 along the line (`0x10002e79`), and each sprite takes it up
+    /// where the one before let it go (`0x10002f9b`, `0x1000304c`).
     fn bolt(&self, e: &Emitter, p: f32, age_ms: f32, seconds: f32, out: &mut Vec<Sprite>) {
         let line = self.frame.origin - self.start_point;
         // Its phase is +40 to +44, its power fixed at 1 (`0x100029f0`).
@@ -2347,6 +2350,7 @@ impl Instance {
         let n = if step > 0.0 { (line.length() / step) as u32 } else { 0 };
         let n = n.min(word(e, 20)).max(1);
         let alpha = e.f(4) + (e.f(8) - e.f(4)) * p;
+        let repeats = if e.f(32) > 0.0 { line.length() / n as f32 / e.f(32) } else { 1.0 };
         for k in 0..n {
             out.push(Sprite {
                 material: e.resource.member.clone(),
@@ -2359,6 +2363,7 @@ impl Instance {
                 overlay: false,
                 unfogged: false,
                 lengthwise: true,
+                repeat: [(k as f32 * repeats).fract(), repeats],
                 age_ms,
                 phase,
                 dome: None,
@@ -2569,6 +2574,7 @@ impl Instance {
                     colour: [1.0; 3],
                     overlay: false,
                     lengthwise: false,
+                    repeat: [0.0, 1.0],
                     age_ms: 0.0,
                     phase: 0.0,
                     unfogged: false,
@@ -4268,8 +4274,12 @@ mod tests {
 
     /// `hero_laser_bullet`'s red bolt: 20 sprites at most, one per 50, 0.4 wide, fading 1 → 0.
     fn bolt() -> Emitter {
-        let e =
-            block(5, 112, &[(12, 0.0), (16, 1.0), (4, 1.0), (8, 0.0), (24, 0.4), (28, 0.4), (36, 50.0)], "L");
+        let e = block(
+            5,
+            112,
+            &[(12, 0.0), (16, 1.0), (4, 1.0), (8, 0.0), (24, 0.4), (28, 0.4), (32, 5.0), (36, 50.0)],
+            "L",
+        );
         with_word(e, 20, 20)
     }
 
@@ -4292,6 +4302,12 @@ mod tests {
         assert!((out[0].centre - Vec3::new(10.0, piece / 2.0, 0.0)).length() < 1e-3);
         assert!((out[2].along - Vec3::new(0.0, piece, 0.0)).length() < 1e-3);
         assert!(out.iter().all(|s| s.width == 0.4 && s.alpha == 1.0 && !s.overlay));
+        // Its texture repeats every +32, 5 m, from one sprite into the next (`0x10002e79`).
+        for (k, s) in out.iter().enumerate() {
+            let [from, times] = s.repeat;
+            assert!((times - piece / 5.0).abs() < 1e-4, "{times}");
+            assert!((from - (k as f32 * piece / 5.0).fract()).abs() < 1e-3, "{from}");
+        }
         fx.frame.origin = Vec3::new(10.0, 5000.0, 0.0);
         draw(&fx, &mut out);
         assert_eq!(out.len(), 20, "at most +20");

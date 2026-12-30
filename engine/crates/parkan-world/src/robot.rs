@@ -436,6 +436,8 @@ pub struct Robot {
     pub gun_parts: Vec<Option<GunPart>>,
     /// Each gun's node, as a part and a node of it: whose life decides whether it fires.
     pub gun_nodes: Vec<Option<(usize, usize)>>,
+    /// The part and the node of its first class-30 component, a builder's beam.
+    pub beam: Option<(usize, usize)>,
     /// Whether its chassis flies: its movement points keep every axis.
     pub flyer: bool,
     /// The points it follows, and what it does with its orders, when the AI drives it.
@@ -1002,6 +1004,7 @@ impl Robot {
             fire_part: None,
             gun_parts: Vec::new(),
             gun_nodes: Vec::new(),
+            beam: None,
             size_class,
             order: None,
             parts: robot_parts,
@@ -1091,6 +1094,7 @@ impl Robot {
         self.rounds.clear();
         self.gun_parts.clear();
         self.gun_nodes.clear();
+        self.beam = None;
         let guns = crate::shields::slots(assembly, parkan_formats::mission::KIND_UNIT, path, &[GUN_TYPE]);
         let fitted = |part: usize, i: usize, own: &Component| {
             guns.iter().find(|g| (g.0, g.1) == (part, i)).map_or_else(|| own.clone(), |g| g.2.clone())
@@ -1175,6 +1179,9 @@ impl Robot {
                 loaded = ctl;
                 &loaded
             };
+            let beam = ctl.components.iter().find(|c| c.type_id == BUILDER_TYPE);
+            let node = beam.and_then(|c| usize::try_from(c.node).ok());
+            self.beam = self.beam.or(node.map(|n| (p, n)));
             followers += ctl.channels.iter().filter(|c| parkan_sim::turret::follower(c)).count();
             let kinds = ctl.components.iter().enumerate();
             guns.extend(

@@ -8,7 +8,7 @@ use parkan_formats::mission::KIND_BUILDING;
 
 use super::{Cockpit, Ink, WHITE, argb};
 use crate::hud::{Blend, Piece, Pin};
-use crate::play::Play;
+use crate::play::{Mode, Play};
 
 /// The radar's centre, and the radius a contact at the sensor range lands at.
 pub const CENTRE: [f32; 2] = [320.0, 396.0];
@@ -231,10 +231,8 @@ pub fn draw(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play, water_level: f32)
 }
 
 /// The eight indicators (`0x1003f270`): a lamp dark, lit or red, and an icon grey, white or red.
-///
-/// STAND-IN: docs/35-hud/evidence/cockpit.md#the-indicators -- the figure is lit while the
-/// interface's mode is 0 or 1 and the warning is red for 3 s after *Risk area!*
-/// (`0x10062950`); here the figure is always lit and the warning always grey.
+/// The fourth, a figure, is lit on foot and aboard a bot, modes 0 and 1, and the fifth is red for 3 s
+/// after *Risk area!*
 fn indicators(ink: &mut Ink, play: &Play, page6: u16, ui_menu: u16, ui_menu3: u16) {
     let switches = play.driving.as_ref().map_or(play.hero.pilot.switches, |d| d.pilot.switches);
     let level = play.auto_driver();
@@ -242,8 +240,13 @@ fn indicators(ink: &mut Ink, play: &Play, page6: u16, ui_menu: u16, ui_menu3: u1
         u8::from(switches.repair),
         u8::from(switches.infrared),
         u8::from(switches.camouflage),
-        1,
-        0,
+        // Telepresence is mode 2.
+        u8::from(match play.mode() {
+            Mode::OnFoot => true,
+            Mode::Driving(_) => play.driving.as_ref().is_some_and(|d| !d.telepresence),
+            _ => false,
+        }),
+        2 * u8::from(play.risk_area()),
         u8::from(level == 0),
         u8::from(level == 1),
         u8::from(level == 2),

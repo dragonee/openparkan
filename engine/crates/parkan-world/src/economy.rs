@@ -87,9 +87,12 @@ pub struct Site {
     pub use_ore: f32,
     pub off_board: f32,
     pub on_board: f32,
-    /// The class-26 value, and the level the batteries serve it at: KPD is their product.
+    /// The class-26 value, the level the batteries serve it at, and the life left in its root
+    /// node over the most: KPD is their product.
     pub efficiency: f32,
     pub level: f32,
+    pub condition: f32,
+    pub efficiency_node: Option<usize>,
     pub battery: Battery,
     /// The root node its batteries sit on, whose life over its maximum is their condition.
     /// *Measured*: all 182 batteries of the 74 building assemblies that carry any are on the
@@ -120,11 +123,10 @@ pub struct Site {
 impl Site {
     /// The building's efficiency now: KPD.
     ///
-    /// STAND-IN: docs/23-economy/evidence/power.md#efficiency-is-a-buildings-size -- KPD is asked as `0x300`,
-    /// so the value getter also multiplies it by the life left in the efficiency part's node
-    /// (`Control.dll:0x10021d00`), 1 intact and 0 destroyed; here every part is intact.
+    /// It is asked as `0x300`, so the value getter multiplies it by the level its batteries serve
+    /// and by the life left in the efficiency part's node (`Control.dll:0x10021d00`).
     pub fn kpd(&self) -> f32 {
-        self.efficiency * self.level
+        self.efficiency * self.level * self.condition
     }
 }
 
@@ -320,7 +322,7 @@ impl Economy {
             for k in &components {
                 match k.type_id {
                     EFFICIENCY_TYPE => {
-                        efficiency.get_or_insert(k.values[0]);
+                        efficiency.get_or_insert((k.values[0], usize::try_from(k.node).ok()));
                     }
                     control::BATTERY_TYPE => {
                         // A battery with a negative capacity makes the whole building read full
@@ -363,7 +365,9 @@ impl Economy {
             use_ore,
             off_board,
             on_board,
-            efficiency: efficiency.unwrap_or(1.0),
+            efficiency: efficiency.map_or(1.0, |e| e.0),
+            efficiency_node: efficiency.and_then(|e| e.1),
+            condition: 1.0,
             level: 1.0,
             battery: Battery::new(capacity, output),
             battery_node,
@@ -401,6 +405,7 @@ impl Play {
             let site = self.economy.site(t).cloned();
             if let (Some(site), Some(f)) = (site, self.factories.iter_mut().find(|f| f.target == t)) {
                 f.efficiency = site.efficiency;
+                f.condition = site.condition;
                 f.use_power = site.use_power;
             }
         }
@@ -439,6 +444,12 @@ impl Play {
     /// takt, each transport's task takt that has run, and every clan's distribution step that is due.
     pub fn tick_economy(&mut self, now: f64) {
         self.join_sites();
+        // What is left of each building's efficiency part, asked with its KPD wherever that is.
+        for site in &mut self.economy.sites {
+            let root = self.battle.combat.targets.get(site.target).and_then(|x| x.parts.first());
+            let life = root.and_then(|p| p.life.as_ref());
+            site.condition = site.efficiency_node.map_or(1.0, |n| crate::play::node_share(life, n).0);
+        }
         self.building_takts(now);
         // A building's power tick (`Control.dll:0x1002d340`), the tick a unit runs: its batteries
         // give at their node's condition; its efficiency component draws 0.01 and its usage a
@@ -491,7 +502,7 @@ impl Play {
         }
         for f in &mut self.factories {
             if let Some(site) = self.economy.sites.iter().find(|s| s.target == f.target) {
-                f.level = site.level;
+                (f.level, f.condition) = (site.level, site.condition);
             }
         }
         self.tick_mines();

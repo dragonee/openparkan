@@ -2566,7 +2566,7 @@ Part 6.5 falls, good to some 15 s ([34](34-progression/evidence/missions.md)).
   ([07](07-objects/evidence/files.md#an-internal-parts-model-is-not-drawn-on-the-robot)).
 
 **What the engine does otherwise** came out of the same reads, and is filed in
-[STAND-INS](../engine/STAND-INS.md) and not changed: the theme that waits for the briefing's end, `VOICE_NO_CPU`,
-the target panel's distance, a gun's wait that an order cuts short, the small guard that captures, and the parts of
-seven unit files no mission places. The gun's wait is a [question](../OPEN-QUESTIONS.md) too, since no recording
+[STAND-INS](../engine/STAND-INS.md): a gun's wait that an order cuts short, the small guard that captures, and the
+parts of seven unit files no mission places. The theme that waited for the briefing's end, `VOICE_NO_CPU` and the
+target panel's distance were put right the same day. The gun's wait is a [question](../OPEN-QUESTIONS.md) too, since no recording
 has been asked. One row of the list was found to be done already, the upgrade's answer to a refit.

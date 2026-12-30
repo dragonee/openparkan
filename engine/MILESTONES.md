@@ -321,8 +321,8 @@ The mission opens as the game's does, and the rest of its screens.
   each stop's voice plays at once. Over the fade, two black bars leave 75 to
   405 of the 640 × 480 screen, with the mission's title from `descr` and the
   wrapped subtitle. Every object but the hero is paused and the clan scripts
-  wait; the sky's clock runs. When the path ends, or Esc skips it, the theme
-  starts and the cockpit takes over. On Mission 01 its subtitles change within
+  wait; the sky's clock runs. The mission's theme plays under it from the load, and starts
+  over as the path ends, or Esc skips it, and the cockpit takes over. On Mission 01 its subtitles change within
   0.35 s of a recording's, and its shots frame what the recording's frame.
 - The objectives screen opens as the cockpit first shows and closes 7 s after:
   "Primary objectives" and each objective with its state, centred in the menu
@@ -518,8 +518,8 @@ Mission 03, *The Field Base*: a base commanded from a bunker.
   colour, green on a good site and red on a bad one (a mine needs a found lode within 20), turned 0.05 rad a
   press by `,` and `.`; a click on a good site orders the builder, and the right button or
   Esc puts it away with *"Building was cancelled by user"*.
-- The selected units and the unit under the cursor are bracketed in the world in the marking
-  rule's colour, the player's named in green, with their class icon and bars. Each lode's
+- The selected units or building, and the one under the cursor, are bracketed in the world in the marking
+  rule's colour, the player's named in green, with their class or Type's icon and bars. Each lode's
   plume, `env_mineral`, a column of light 350 m tall, stands over it once it is found (the game shows it before
   that too), until a building stands within 80.
 - Telepresence: a unit page's three drive buttons take the selected unit over (mode 2) with

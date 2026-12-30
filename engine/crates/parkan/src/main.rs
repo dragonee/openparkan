@@ -1589,14 +1589,11 @@ impl App {
         let mut audio = if play.is_some() { audio.or_else(|| open_audio(game, args)) } else { None };
         let mut cd = play.is_some().then(|| cd_player(game));
         let started = Instant::now();
-        // STAND-IN: docs/34-progression/evidence/sound.md -- the game's theme plays from the load on,
-        // and the briefing's end starts it again (`0x1005e2e1`, `0x10030fca`); here it waits for that.
         let briefing = open_briefing(game, &loaded, args, play.as_mut());
         let ambience = ambience(game, &loaded);
         let keys = play.as_ref().map(|p| p.assembly.keys.clone()).unwrap_or_default();
-        if briefing.is_none() {
-            theme(&mut audio, game, &loaded);
-        } else {
+        theme(&mut audio, game, &loaded);
+        if briefing.is_some() {
             briefing_music(&mut cd, &mut audio, &loaded, 0.0);
         }
         Ok(App {
@@ -1752,9 +1749,8 @@ impl App {
         self.briefing = open_briefing(&self.game, &self.loaded, &self.args, Some(&mut play));
         self.briefing_clock = None;
         self.ambience = ambience(&self.game, &self.loaded);
-        if self.briefing.is_none() {
-            theme(&mut self.audio, &self.game, &self.loaded);
-        } else {
+        theme(&mut self.audio, &self.game, &self.loaded);
+        if self.briefing.is_some() {
             let now = self.started.elapsed().as_secs_f64() * 1000.0;
             briefing_music(&mut self.cd, &mut self.audio, &self.loaded, now);
         }
@@ -1939,7 +1935,7 @@ impl App {
     }
 
     /// The briefing is over, run out or skipped (`iron3d.dll:0x1005e7a4`): the objects go on,
-    /// the theme starts, and the cockpit takes the view.
+    /// the sounds stop and the theme starts again, and the cockpit takes the view.
     fn end_briefing(&mut self) {
         // A mission that is its briefing alone is won and left as that ends
         // (`iron3d.dll:0x1005ea08`).
@@ -1954,6 +1950,9 @@ impl App {
         }
         if let Some(r) = self.running.as_mut() {
             scene::clear_briefing(&mut r.renderer, &r.gpu.device, &r.gpu.queue);
+        }
+        if let Some(audio) = self.audio.as_mut() {
+            audio.hush();
         }
         theme(&mut self.audio, &self.game, &self.loaded);
     }

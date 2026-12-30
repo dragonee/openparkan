@@ -70,6 +70,15 @@ impl Ink<'_> {
         });
     }
 
+    /// `text` as [`Ink::text`] has it, its colour running down each glyph from the first of
+    /// `colours` through the second, halfway, to the third at its foot.
+    pub fn text_shaded(&mut self, text: &str, at: [f32; 2], colours: [u32; 3]) {
+        self.text(text, at, colours[0]);
+        if let Some(run) = self.text.last_mut() {
+            run.shaded = Some([argb(colours[1]), argb(colours[2])]);
+        }
+    }
+
     /// `text` in `MENU_FONT` with its top left at the layout's `at`, under the painter's pin.
     pub fn menu_text(&mut self, text: &str, at: [f32; 2], colour: u32) {
         let space = self.painter.space;
@@ -344,6 +353,12 @@ impl Cockpit {
                 play.show_production(t);
             }
             self.factory.open = open;
+        }
+        let open =
+            self.commander.page == 5 && (command || matches!(play.mode(), crate::play::Mode::Factory(_)));
+        let (at_work, free) = (play.factory_at_work(), play.free_minds(play.player_clan));
+        if self.commander.mind_voice.pass(now_ms, open, at_work, free, command) {
+            play.say_sound(commander::VOICE_NO_CPU, true);
         }
         if command {
             self.commander.update(play, now_ms);

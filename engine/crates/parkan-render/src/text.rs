@@ -14,7 +14,7 @@
 //! is drawn". Everything is in display space (docs/05).
 
 use bytemuck::{Pod, Zeroable};
-use parkan_world::text::{GameFont, TextRun};
+use parkan_world::text::{GameFont, Placed, TextRun};
 
 use crate::DEPTH_FORMAT;
 
@@ -35,6 +35,34 @@ pub struct TextRenderer {
     vertices: Option<wgpu::Buffer>,
     capacity: usize,
     count: u32,
+}
+
+/// A glyph of `run` as the shader takes it: a quad, or two, one over the other, where the run's
+/// colour changes down it.
+fn glyph(run: &TextRun, g: &Placed) -> Vec<GpuVertex> {
+    let ([x, y], [w, h], [u0, v0, u1, v1]) = (g.at, g.size, g.uv);
+    // A corner `down` of the way to the glyph's foot.
+    let v = |right: bool, down: f32, colour: [f32; 4]| GpuVertex {
+        anchor: run.anchor,
+        offset: [if right { x + w } else { x }, y + h * down],
+        uv: [if right { u1 } else { u0 }, v0 + (v1 - v0) * down],
+        colour,
+    };
+    let quad = |(a, from): (f32, [f32; 4]), (b, to): (f32, [f32; 4])| {
+        [
+            v(false, a, from),
+            v(true, a, from),
+            v(true, b, to),
+            v(false, a, from),
+            v(true, b, to),
+            v(false, b, to),
+        ]
+    };
+    let top = (0.0, run.colour);
+    match run.shaded {
+        None => quad(top, (1.0, run.colour)).to_vec(),
+        Some([middle, foot]) => [quad(top, (0.5, middle)), quad((0.5, middle), (1.0, foot))].concat(),
+    }
 }
 
 impl TextRenderer {
@@ -177,27 +205,7 @@ impl TextRenderer {
     pub fn prepare(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, runs: &[TextRun]) {
         let vertices: Vec<GpuVertex> = runs
             .iter()
-            .flat_map(|run| {
-                self.font.layout(run).into_iter().flat_map(move |g| {
-                    let [x, y] = g.at;
-                    let [w, h] = g.size;
-                    let [u0, v0, u1, v1] = g.uv;
-                    let v = |dx: f32, dy: f32, u: f32, t: f32| GpuVertex {
-                        anchor: run.anchor,
-                        offset: [x + dx, y + dy],
-                        uv: [u, t],
-                        colour: run.colour,
-                    };
-                    [
-                        v(0.0, 0.0, u0, v0),
-                        v(w, 0.0, u1, v0),
-                        v(w, h, u1, v1),
-                        v(0.0, 0.0, u0, v0),
-                        v(w, h, u1, v1),
-                        v(0.0, h, u0, v1),
-                    ]
-                })
-            })
+            .flat_map(|run| self.font.layout(run).into_iter().flat_map(move |g| glyph(run, &g)))
             .collect();
         self.count = vertices.len() as u32;
         if vertices.is_empty() {
@@ -232,5 +240,32 @@ impl TextRenderer {
         pass.set_bind_group(0, &self.bind_group, &[]);
         pass.set_vertex_buffer(0, buffer.slice(..));
         pass.draw(0..self.count, 0..1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `Ngi32.dll:0x100111bd`-`0x100112d4`: a glyph's six vertices, two at its top, two halfway
+    /// down and two at its foot, each pair its own colour.
+    #[test]
+    fn a_shaded_glyph_runs_from_its_first_colour_through_its_second_halfway_to_its_third() {
+        let [blue, white, pale] = [[0.2, 0.2, 0.6, 1.0], [1.0; 4], [0.6, 0.6, 1.0, 1.0]];
+        let placed = Placed { at: [3.0, 5.0], size: [8.0, 16.0], uv: [0.0, 0.25, 0.5, 0.75] };
+        let plain = TextRun { colour: blue, ..TextRun::new("A", [0.0; 2]) };
+        let flat = glyph(&plain, &placed);
+        assert!(flat.len() == 6 && flat.iter().all(|v| v.colour == blue));
+        let shaded = glyph(&TextRun { shaded: Some([white, pale]), ..plain }, &placed);
+        assert_eq!(shaded.len(), 12);
+        for v in shaded {
+            let (colour, row) = match v.offset[1] {
+                5.0 => (blue, 0.25),
+                13.0 => (white, 0.5),
+                21.0 => (pale, 0.75),
+                y => panic!("{y}"),
+            };
+            assert_eq!((v.colour, v.uv[1]), (colour, row));
+        }
     }
 }

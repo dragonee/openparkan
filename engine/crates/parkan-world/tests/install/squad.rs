@@ -850,6 +850,16 @@ fn mission_02s_hero_boards_its_warbot_flies_it_and_gets_out_where_it_may_land() 
         "{:?}",
         play.says
     );
+    // The warning lamp is red for the 3 s after it (`iron3d.dll:0x10062950`).
+    assert!(play.risk_area());
+    for _ in 0..(2 * 60 + 50) {
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+    }
+    assert!(play.risk_area(), "2.8 s on");
+    for _ in 0..20 {
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+    }
+    assert!(!play.risk_area(), "3.2 s on");
     // F sinks to the ground; then the hero gets out beside the bot.
     play.key("SCAN_F", true);
     for _ in 0..(6 * 60) {

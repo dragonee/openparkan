@@ -200,6 +200,14 @@ impl Mode {
     }
 }
 
+/// A target's shield flashes: which of the three instances the next hit takes, and how each stands
+/// in its node 0's own space.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct ShieldFlashes {
+    pub next: usize,
+    pub held: [Option<parkan_sim::effects::Frame>; SHIELD_FLASHES],
+}
+
 /// The bot the player has boarded, and the pilot its own input table drives it with.
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Driving {
@@ -228,6 +236,8 @@ pub const LEAVE_DROP: f32 = 8.0;
 /// "Risk area! Landing impossible." (`0x10063542`), and its voice.
 pub const STRING_RISK_AREA: u32 = 6211;
 pub const VOICE_RISK_AREA: &str = "VOICE_RISK_AREA";
+/// How long the warning lamp stays red after it (`iron3d.dll:0x10062950`).
+pub const RISK_AREA_MS: f64 = 3000.0;
 pub const VOICE_SELECTED_B: &str = "VOICE_SELECTED_B";
 /// The mission message `iron3d.dll` asks for when the player takes over a flyer
 /// (`0x100638a7`, docs/34 "Mission 02").
@@ -363,7 +373,7 @@ pub struct Play {
     pub attitudes: parkan_sim::relations::Relations,
     /// Each shielded target's next effect instance, of three, and where each flash stands off
     /// its bubble's centre, which it follows.
-    pub shield_flashes: HashMap<usize, usize>,
+    pub shield_flashes: HashMap<usize, ShieldFlashes>,
     /// The player's clan, and the hero's logical id.
     pub player_clan: i64,
     pub hero_id: i32,
@@ -481,6 +491,8 @@ pub struct Play {
     /// turns it off (docs/30, "The outer camera").
     pub outer: crate::camera::Outer,
     outer_mode: Mode,
+    /// When the player was last refused a way out of a bot over ground no hero can stand on, ms.
+    risk_area_ms: Option<f64>,
     /// `Iron_3D.ini`'s `MOUSE_SENS` × 0.01, the mouse filter's multiplier while nothing is
     /// zoomed.
     pub mouse_sensitivity: f32,
@@ -1684,6 +1696,7 @@ impl Play {
             driving: None,
             command: crate::command::Camera::default(),
             outer: crate::camera::Outer::default(),
+            risk_area_ms: None,
             outer_mode: Mode::OnFoot,
             mouse_sensitivity: crate::hero::mouse_sensitivity(game) * parkan_sim::input::SENSITIVITY_SCALE,
             commander: crate::selection::Commander::new(mission),
@@ -2191,7 +2204,7 @@ impl Play {
         }
     }
 
-    fn say_sound(&mut self, name: &str, voice: bool) {
+    pub(crate) fn say_sound(&mut self, name: &str, voice: bool) {
         if let Some(s) = self.progression.as_ref().and_then(|p| p.sound(name)) {
             self.says.push(if voice { Say::Voice(s) } else { Say::Sound(s) });
         }
@@ -3299,6 +3312,18 @@ impl Play {
         }
     }
 
+    /// Whether *Risk area!* was said within the last 3 s, which the cockpit's warning lamp shows.
+    pub fn risk_area(&self) -> bool {
+        self.risk_area_ms.is_some_and(|t| self.hero.time_ms - t < RISK_AREA_MS)
+    }
+
+    /// Whether a factory of the player's clan has a build under way.
+    pub fn factory_at_work(&self) -> bool {
+        self.factories.iter().any(|f| {
+            f.build.is_some() && self.units.get(f.target).is_some_and(|u| u.clan == Some(self.player_clan))
+        })
+    }
+
     /// Clan `clan`'s minds not held: its mission's count less every live robot of the clan
     /// (the hero among them) and every reservation a build's start made that the clan's takt
     /// has not yet swept (docs/23, "The bot limit is the clan's mind count"). Every robot a
@@ -4031,6 +4056,7 @@ impl Play {
         let condition = self.condition(t);
         let bounds = self.ground.bounds();
         let mobile = self.mobile(t);
+        let has_beam = self.beam_whole(t);
         let graph = &self.graph;
         let usable = |x: f32, y: f32| graph.as_ref().is_none_or(|g| g.usable(x, y));
         let animal = self.units[t].type_word & CLASS_ANIMAL != 0;
@@ -4052,6 +4078,7 @@ impl Play {
             usable: Usable(&usable),
             takes: Usable(&usable),
             has_weapon: !robot.guns.is_empty(),
+            has_beam,
             mobile,
             walker_idle: robot.walk_done,
             walk_refused: robot.walk_refused,
@@ -4062,8 +4089,19 @@ impl Play {
             pastures: parkan_sim::behaviour::Pastures::NONE,
             spheres: parkan_sim::behaviour::Spheres::NONE,
             clearing: parkan_sim::behaviour::Clearing::NONE,
+            rings: &[],
         };
         robot.behaviour.ask_now(ask, &senses);
+    }
+
+    /// Whether unit `t` lives and its builder's beam is whole (`Behavior.dll:0x10029420`,
+    /// `iron3d.dll:0x10076da0`): its first class-30 component's node has life left. A unit that
+    /// carries none has none.
+    pub fn beam_whole(&self, t: usize) -> bool {
+        let Some(target) = self.battle.combat.targets.get(t).filter(|x| x.alive) else { return false };
+        self.machine(t)
+            .and_then(|r| r.beam)
+            .is_some_and(|(p, n)| node_share(target.parts.get(p).and_then(|x| x.life.as_ref()), n).0 > 0.0)
     }
 
     /// Whether robot `t` can move as an interrupt's task asks (`Behavior.dll:0x10034510`): its
@@ -4513,6 +4551,7 @@ impl Play {
                     usable: Usable(&usable),
                     takes: Usable(&usable),
                     has_weapon: !robot.guns.is_empty(),
+                    has_beam: false,
                     mobile: false,
                     walker_idle: true,
                     walk_refused: false,
@@ -4523,6 +4562,7 @@ impl Play {
                     pastures: parkan_sim::behaviour::Pastures::NONE,
                     spheres: parkan_sim::behaviour::Spheres::NONE,
                     clearing: parkan_sim::behaviour::Clearing::NONE,
+                    rings: &[],
                 };
                 let takt = robot.behaviour.takt(&senses);
                 aim_and_fire(robot, t, type_word, &takt, seen, battle, ground, false, *building_fire_floor);
@@ -4721,6 +4761,16 @@ impl Play {
         let on_building = self.standing_on(r).map(|(b, _, _)| self.units[b].logical_id);
         let mobile = self.mobile(t);
         let ore = self.build_ore(t);
+        let has_beam = self.beam_whole(t);
+        // The contours a patrol about a building lays its points from.
+        let guards = self.robots[r].1.behaviour.guards_about(self.robots[r].1.time_ms);
+        let rings: Vec<(i32, Vec<Vec3>)> = guards
+            .into_iter()
+            .filter_map(|id| {
+                let b = self.units.iter().position(|u| u.logical_id == id && u.kind == KIND_BUILDING)?;
+                Some((id, self.contour(b)))
+            })
+            .collect();
         // A refit at its dock or walking off asks `SetTarget` of the points it draws: the search's
         // ground, laid out only then (docs/27, "Which dock a refit picks").
         let leaving = matches!(
@@ -4786,6 +4836,7 @@ impl Play {
             usable: Usable(&usable),
             takes: Usable(&takes),
             has_weapon: !robot.guns.is_empty(),
+            has_beam,
             mobile,
             walker_idle: robot.walk_done,
             walk_refused: robot.walk_refused,
@@ -4796,6 +4847,7 @@ impl Play {
             pastures: parkan_sim::behaviour::Pastures(&ask),
             spheres: parkan_sim::behaviour::Spheres(&sphere),
             clearing: parkan_sim::behaviour::Clearing(&clearing),
+            rings: &rings,
         };
         let takt = robot.behaviour.takt(&senses);
         if let Some(lode) = robot.behaviour.take_found() {

@@ -738,6 +738,30 @@ doc = "docs/25-sensors/evidence.md"
 
 [[entry]]
 module = "iron3d.dll"
+at = "0x10034c5d"
+kind = "site"
+name = "building marker: its Type's icon, drawn from cx + g + 14, y cy - 14"
+doc = "docs/25-sensors/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10034cb1"
+kind = "site"
+name = "building marker: the left edge of its Type's icon handed to the sprite"
+doc = "docs/25-sensors/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10034cc9"
+kind = "site"
+name = "building marker: names a building of the player's clan alone"
+doc = "docs/25-sensors/evidence.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
 at = "0x10039370"
 kind = "function"
 name = "clan record: 1 when its id list (+0x54..+0x58) holds the given id"

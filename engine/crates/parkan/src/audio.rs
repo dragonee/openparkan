@@ -33,6 +33,9 @@ pub struct Audio {
     /// The voice queue (`ISoundServer` slot 4): what waits, and what plays.
     voices: VecDeque<StaticSoundData>,
     voice: Option<StaticSoundHandle>,
+    /// The mission's theme, and what [`Audio::play_now`] has started.
+    theme: Option<StaticSoundHandle>,
+    whole: Vec<StaticSoundHandle>,
     /// The effects' loops playing, by instance and emitter.
     loops: HashMap<(u64, usize), StaticSoundHandle>,
     /// The last one-shot each emitter played, which it stops before playing again.
@@ -127,6 +130,8 @@ impl Audio {
                     named: HashMap::new(),
                     voices: VecDeque::new(),
                     voice: None,
+                    theme: None,
+                    whole: Vec::new(),
                     loops: HashMap::new(),
                     onces: HashMap::new(),
                     music: None,
@@ -203,17 +208,30 @@ impl Audio {
     /// A sound played at once, past the queue (`0x10011bb0`).
     pub fn play_now(&mut self, sound: &Sound) {
         if let Some(data) = self.named(sound) {
-            let _ = self.sounds_track.play(data);
+            self.whole.retain(|h| h.state() != PlaybackState::Stopped);
+            self.whole.extend(self.sounds_track.play(data).ok());
         }
     }
 
-    /// A mission's theme, from the briefing's end on. It loops because its descriptor is
+    /// The theme, the voice that plays and every other sound with no place in the world stop, as
+    /// the briefing's end has them (`Ngi32.dll:0x1000ce00`, `0x1000eb30`).
+    pub fn hush(&mut self) {
+        for mut handle in self.theme.take().into_iter().chain(self.voice.take()).chain(self.whole.drain(..)) {
+            handle.stop(Tween::default());
+        }
+    }
+
+    /// A mission's theme, from its load on, under the briefing (`iron3d.dll:0x1005e2e1`), whose
+    /// end starts it again (`0x10030fca`). It loops because its descriptor is
     /// type 5: that binding case hands the sound flag 2 (`services.dll:0x10009ae3`) where
     /// type 4 hands 0, and the play passes bit 1 on as `DSBPLAY_LOOPING`
     /// (`Ngi32.dll:0x1000eb15`). See docs/34, "Ambient sound".
     pub fn theme(&mut self, sound: &Sound) {
+        if let Some(mut handle) = self.theme.take() {
+            handle.stop(Tween::default());
+        }
         if let Some(data) = self.named(sound) {
-            let _ = self.sounds_track.play(data.loop_region(..));
+            self.theme = self.sounds_track.play(data.loop_region(..)).ok();
         }
     }
 

@@ -975,9 +975,10 @@ than 0.3**. So g = 44 at 60 m, and at 200 m or more it stays 13.2; nearer than
 `0x10034900` (*read* 2026-12-28). That one marks the building
 selected and the one under the cursor (`0x1007db00`), and none whose owner word is `0xfffe`, that
 the clan does not see (`0x1007e660`) or whose property `0x20c` is not 0. Its brackets, frame, bars
-and name stand as a unit's below. In place of the signs and the class icon it has one icon at the
-icon's place, its Type's from the map (`0x1009f4c0`, the cells at `0x1010b660`), whatever its
-clan's type.
+and name stand as a unit's below. In place of the signs and the class icon it has one icon, its
+Type's from the map (`0x1009f4c0`, the cells at `0x1010b660`), whatever its clan's type. It stands where a
+unit's clan's sign does, from cx + g + 14 to cx + g + 30 (`0x10034c5d`–`0x10034cb1`), and a building of the
+player's clan alone is named (`0x10034cc9`).
 
 With L = cx − g − 14, the left bracket's left edge, each piece stands at:
 

@@ -180,6 +180,38 @@ pub const STRING_SATELLITE_MAP: u32 = 5074;
 pub const BUTTON_CLICK: &str = "BUTTON_CLICK";
 pub const BAR_OPEN: &str = "BAR_OPEN";
 
+/// Said while the factory page is open, no mind is free and no factory is at work.
+pub const VOICE_NO_CPU: &str = "VOICE_NO_CPU";
+/// How long the factories have stood idle by then (`0x10087911`).
+pub const NO_CPU_AFTER_MS: f64 = 1000.0;
+
+/// Whether the player has been told that no mind is free (`iron3d.dll:0x1005ee05`-`0x1005ef8b`).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct MindVoice {
+    /// The last pass with the page open that found a factory of the player's at work.
+    at_work_ms: Option<f64>,
+    /// It has been said, or passed over, since the conditions last failed (`+0xeb`).
+    said: bool,
+}
+
+impl MindVoice {
+    /// One pass at `now_ms`, `open` with the factory page up in a command view or a factory's
+    /// screen, `at_work` with a build running in any factory of the player's: whether the voice
+    /// is due, once until one of the first three conditions fails. In a factory's own screen, no
+    /// `command` view, it is passed over in silence.
+    pub fn pass(&mut self, now_ms: f64, open: bool, at_work: bool, free_minds: usize, command: bool) -> bool {
+        if open && at_work {
+            self.at_work_ms = Some(now_ms);
+        }
+        let idle = !at_work && self.at_work_ms.is_none_or(|t| now_ms - t > NO_CPU_AFTER_MS);
+        if !(open && idle && free_minds == 0) {
+            self.said = false;
+            return false;
+        }
+        !std::mem::replace(&mut self.said, true) && command
+    }
+}
+
 /// What the panel keeps from frame to frame.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Panel {
@@ -207,6 +239,7 @@ pub struct Panel {
     pub hovered: Option<usize>,
     /// The research panel page 4 draws (`+0x7b8`).
     pub research: super::research::Panel,
+    pub mind_voice: MindVoice,
 }
 
 impl Default for Panel {
@@ -227,6 +260,7 @@ impl Default for Panel {
             band: None,
             hovered: None,
             research: super::research::Panel::default(),
+            mind_voice: MindVoice::default(),
         }
     }
 }
@@ -1137,6 +1171,26 @@ mod tests {
         );
         let tints: Vec<u32> = (1..=4).map(unit_tint).collect();
         assert_eq!(tints, [0xffff_e7ff, 0xffff_8080, 0xff80_ff80, 0xff80_80ff]);
+    }
+
+    /// `iron3d.dll:0x1005ee05`-`0x1005ef8b`.
+    #[test]
+    fn no_free_mind_is_said_once_when_the_open_factory_page_finds_every_factory_idle_for_a_second() {
+        let mut v = MindVoice::default();
+        let mut pass =
+            |ms: f64, open: bool, at_work: bool, free: usize| v.pass(ms, open, at_work, free, true);
+        assert!(!pass(0.0, true, true, 0), "a factory is at work");
+        assert!(!pass(1000.0, true, false, 0), "idle for no more than a second");
+        assert!(pass(1001.0, true, false, 0));
+        assert!(!pass(1017.0, true, false, 0), "once");
+        assert!(!pass(1034.0, true, false, 1), "a mind is free");
+        assert!(pass(1051.0, true, false, 0), "and none is again");
+        assert!(!pass(1067.0, false, false, 0), "the page is shut");
+        assert!(pass(1084.0, true, false, 0));
+        // In a factory's own screen it is passed over, and not made up for in a command view.
+        let mut v = MindVoice::default();
+        assert!(!v.pass(0.0, true, false, 0, false));
+        assert!(!v.pass(16.0, true, false, 0, true));
     }
 
     #[test]

@@ -549,6 +549,9 @@ pub struct Senses<'a> {
     /// (`0x1003bfdf`).
     pub takes: Usable<'a>,
     pub has_weapon: bool,
+    /// Whether its builder's beam is whole: its first class-30 component's node has life left
+    /// (`Behavior.dll:0x10029420`). A unit without one has none.
+    pub has_beam: bool,
     /// It can move, as the factory that makes every interrupt's task asks (`0x10034510`): its
     /// live forward top speed is at least 0.5 and its behaviour's flag `0x800` is set. A gun
     /// tower has neither, so it takes up no fight, hit, call or refit and fires as it stands.
@@ -573,6 +576,9 @@ pub struct Senses<'a> {
     /// A building's construction sphere, which an upgrade's point is drawn about.
     pub spheres: Spheres<'a>,
     pub clearing: Clearing<'a>,
+    /// The contours, by logic id, of the buildings its patrols draw a loop about
+    /// ([`Behaviour::guards_about`]).
+    pub rings: &'a [(i32, Vec<Vec3>)],
 }
 
 /// A building's construction sphere in the world, by logic id, as `IBuilding` slot 15 answers
@@ -1790,6 +1796,18 @@ impl Behaviour {
         (self.random() * 65_536.0) as u32
     }
 
+    /// The buildings, by logic id, whose contours a takt now may draw a patrol's loop from: those
+    /// of every patrol it holds, for one task may end and the next start in the same takt.
+    pub fn guards_about(&self, now_ms: f64) -> Vec<i32> {
+        let due = |t: &Task| match *t {
+            Task::Patrol { guarded: Guarded::Building(id), next_loop_ms, .. } => {
+                next_loop_ms.is_none_or(|n| now_ms >= n).then_some(id)
+            }
+            _ => None,
+        };
+        self.tasks.iter().filter_map(due).collect()
+    }
+
     /// A patrol's loop about `centre` (`0x1002dd90`): a place's or a unit's 15 or 3 points
     /// and up to 4 more, each within the radius on x and y, inside the map less 100 and, but
     /// for a flyer's, on a usable areal, the last try kept; a building's points about it.
@@ -1802,17 +1820,13 @@ impl Behaviour {
                 && p.y < hi[1] - ROAM_INSET
         };
         let count = match guarded {
-            // STAND-IN: docs/31-packages/evidence/tasks.md#the-patrol-tick-by-tick -- a building's
-            // contour (property `0x203`) is not modelled: eight points on its sphere, pushed
-            // out by the block's 30, stand in for its vertices.
+            // Each vertex of the building's contour, pushed out from their mean by the block's 30
+            // (`0x1002e041`-`0x1002e164`); with none the draw fails, and the patrol with it.
             Guarded::Building(id) => {
-                let reach = senses.find(id).map_or(0.0, |s| s.radius) + PATROL_BUILDING_RADIUS;
-                return (0..8)
-                    .map(|k| {
-                        let a = k as f32 * std::f32::consts::FRAC_PI_4;
-                        centre + Vec3::new(a.cos(), a.sin(), 0.0) * reach
-                    })
-                    .collect();
+                let ring = senses.rings.iter().find(|r| r.0 == id).map_or(&[][..], |r| &r.1);
+                let mean = ring.iter().sum::<Vec3>() / ring.len().max(1) as f32;
+                let out = |&p: &Vec3| p + (p - mean).normalize_or_zero() * PATROL_BUILDING_RADIUS;
+                return ring.iter().map(out).collect();
             }
             Guarded::Place(_) => PATROL_PLACE_POINTS,
             Guarded::Unit(_) => PATROL_UNIT_POINTS,
@@ -2104,6 +2118,10 @@ impl Behaviour {
                 Some(Takt { walk, target: self.fire_target(senses), fire_freely: true })
             }
             Task::Build { type_word, site, state } => {
+                // Its every takt asks for a whole beam first (`0x10028b80`, `0x10029420`).
+                if !senses.has_beam {
+                    return None;
+                }
                 // A walk its walker takes nowhere fails the build, and its order goes (`0x10028b33`,
                 // `0x100349bc`): its idle walker is no arrival.
                 if senses.walk_refused && matches!(state, BuildState::ToOre { .. } | BuildState::Going) {
@@ -2135,6 +2153,10 @@ impl Behaviour {
                 if state == UpgradeState::Going {
                     match goal {
                         None => {
+                            // The order is taken with a whole beam alone (`0x10033376`, `0x10033250`).
+                            if !senses.has_beam {
+                                return None;
+                            }
                             let spot = self.beside(&it, senses)?;
                             if let Some(spot) = spot {
                                 walk = Walk::To(spot, GO_SPEED);
@@ -2750,6 +2772,7 @@ mod tests {
             usable: Usable::ANYWHERE,
             takes: Usable::ANYWHERE,
             has_weapon: true,
+            has_beam: true,
             mobile: true,
             walker_idle: idle,
             walk_refused: false,
@@ -2760,6 +2783,7 @@ mod tests {
             pastures: Pastures::NONE,
             spheres: Spheres::NONE,
             clearing: Clearing::NONE,
+            rings: &[],
         }
     }
 
@@ -2907,6 +2931,54 @@ mod tests {
             !Behaviour::new(1)
                 .insert_order(&Order { code: orders::PATROL, parameter: 0, target: Target::Any }, 3)
         );
+    }
+
+    /// A patrol about a building goes round its contour, a point for each vertex, 30 out from it
+    /// (`0x1002e041`-`0x1002e164`); a building with no contour ends it.
+    #[test]
+    fn a_patrol_about_a_building_goes_round_its_contour_30_out() {
+        let plant = Seen { building: true, own: true, radius: 60.0, ..unit(-5, 100.0, 100.0) };
+        let seen = [plant];
+        // An oblong 80 by 20 about the building.
+        let corner = |x: f32, y: f32| Vec3::new(100.0 + x, 100.0 + y, 0.0);
+        let ring = vec![corner(40.0, 10.0), corner(-40.0, 10.0), corner(-40.0, -10.0), corner(40.0, -10.0)];
+        let rings = [(-5, ring.clone())];
+        let order = Order { code: orders::PATROL, parameter: 0, target: Target::LogicId(-5) };
+        let mut b = Behaviour::new(3);
+        b.order(&order);
+        assert_eq!(b.guards_about(0.0), [-5]);
+        b.takt(&Senses { rings: &rings, ..senses(&seen, 0.0, Vec3::ZERO, true) });
+        assert_eq!(b.patrol_loop.len(), 4);
+        for (p, v) in b.patrol_loop.iter().zip(&ring) {
+            assert!((p.distance(*v) - 30.0).abs() < 1e-3, "{p} from {v}");
+            assert!((p.distance(plant.position) - v.distance(plant.position) - 30.0).abs() < 1e-3, "outward");
+        }
+        assert!(b.guards_about(1.0).is_empty(), "drawn once, until its timer runs out");
+        let mut none = Behaviour::new(3);
+        none.order(&order);
+        none.takt(&senses(&seen, 0.0, Vec3::ZERO, true));
+        assert!(!matches!(none.task(), Task::Patrol { .. }), "{:?}", none.task());
+    }
+
+    /// A build ends, and an upgrade is not begun, once the builder's beam is shot off
+    /// (`0x10029420`, `0x10033250`).
+    #[test]
+    fn a_builder_without_its_beam_drops_a_build_and_takes_no_upgrade() {
+        let plant = Seen { building: true, own: true, radius: 60.0, ..unit(-5, 100.0, 100.0) };
+        let seen = [plant];
+        let going = Task::Build { type_word: 4, site: [0.0; 4], state: BuildState::Going };
+        let upgrade = Order { code: orders::UPGRADE, parameter: 0, target: Target::LogicId(-5) };
+        for has_beam in [true, false] {
+            let s = Senses { has_beam, ..senses(&seen, 0.0, Vec3::ZERO, false) };
+            let mut b = Behaviour::new(3);
+            b.tasks.push(going);
+            b.takt(&s);
+            assert_eq!(matches!(b.task(), Task::Build { .. }), has_beam);
+            let mut u = Behaviour::new(3);
+            u.order(&upgrade);
+            u.takt(&s);
+            assert_eq!(matches!(u.task(), Task::Upgrade { .. }), has_beam);
+        }
     }
 
     #[test]

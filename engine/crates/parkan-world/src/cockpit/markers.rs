@@ -4,7 +4,7 @@
 //! See `docs/25-sensors/`, "How the game colours what it marks".
 
 use glam::{Mat4, Vec3, Vec4};
-use parkan_formats::mission::{CLAN_NATURE, CLAN_NEUTRAL};
+use parkan_formats::mission::{CLAN_NATURE, CLAN_NEUTRAL, KIND_BUILDING};
 
 use super::panels::life_share;
 use super::{Cockpit, Ink};
@@ -20,9 +20,11 @@ pub const FRAME_TINT: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
 /// The gap either side of the centre is this × the record's figure (`0x100e5c9c`).
 pub const GAP: f32 = 44.0;
 /// A unit record's figure for the camera distance d, its slot 5 (`0x10075650`): 2 ÷ d × 30,
-/// never below 0.3.
+/// never below 0.3. A building record's (`0x10033800`): 2 ÷ d × 300, never below 0.2.
 pub const FIGURE_NEAR: f32 = 60.0;
 pub const FIGURE_LEAST: f32 = 0.3;
+pub const BUILDING_NEAR: f32 = 600.0;
+pub const BUILDING_LEAST: f32 = 0.2;
 /// A full bar's width: the life percentage × 0.25, the battery's fill × 25.
 pub const BAR: f32 = 25.0;
 pub const LIFE: [u8; 3] = [30, 180, 80];
@@ -48,9 +50,11 @@ pub fn eye_of(view_proj: Mat4) -> Vec3 {
 }
 
 /// The gap either side of a unit's projected centre, for the camera `distance` from it:
-/// 44 × max(60 ÷ d, 0.3) (`0x10077e4c`, the unit record's slot 5 `0x10075650`).
-pub fn gap(distance: f32) -> f32 {
-    GAP * (FIGURE_NEAR / distance.max(1e-3)).max(FIGURE_LEAST)
+/// 44 × max(60 ÷ d, 0.3) (`0x10077e4c`, the unit record's slot 5 `0x10075650`), and of a
+/// building's 44 × max(600 ÷ d, 0.2) (`0x100349d0`, `0x10033800`).
+pub fn gap(distance: f32, building: bool) -> f32 {
+    let (near, least) = if building { (BUILDING_NEAR, BUILDING_LEAST) } else { (FIGURE_NEAR, FIGURE_LEAST) };
+    GAP * (near / distance.max(1e-3)).max(least)
 }
 
 /// The class icon's x on the `icons` page by Type (`0x10078157`): a transport the crates, a
@@ -63,8 +67,25 @@ pub fn class_icon(type_word: u32) -> f32 {
     }
 }
 
+/// What is marked: the selected units and the selected building, and `hovered`; a building only
+/// where `known` has the player's clan see it (`0x1007e660`) and its construction sphere is done
+/// (property `0x20c`).
+pub fn marked(play: &Play, hovered: Option<usize>, known: &[bool]) -> Vec<usize> {
+    let mut out = play.selected_units();
+    let buildings = play.selected.iter().copied().filter(|&t| play.units[t].kind == KIND_BUILDING);
+    for t in buildings.chain(hovered) {
+        let shown = play.units[t].kind != KIND_BUILDING
+            || known.get(t).copied().unwrap_or(false) && !play.building_itself(t);
+        if shown && !out.contains(&t) {
+            out.push(t);
+        }
+    }
+    out
+}
+
 /// Every marker this frame: over the selected units and `hovered`, never the hero, through
-/// `view_proj` (`0x10077d80`). About the projected centre (cx, cy) with the gap g, and
+/// `view_proj` (`0x10077d80`), and over the selected building and one under the cursor
+/// (`0x10034900`), but none that the player's clan does not see or that is going up. About the projected centre (cx, cy) with the gap g, and
 /// L = cx − g − 14:
 /// - the brackets, (L, cy − 14)–(cx − g, cy + 14) and its mirror from cx + g;
 /// - for a clan neither nature's nor neutral, its sign at (cx + g + 14, cy − 14) and the class
@@ -72,14 +93,13 @@ pub fn class_icon(type_word: u32) -> f32 {
 ///   at (L + 6, cy − 14 − (the font's height + 2));
 /// - the bars' frame at (L, cy + 16) tinted blue, the life bar (L + 1, cy + 18)–(+ its
 ///   percentage × 0.25, cy + 21), the battery bar (L + 1, cy + 22)–(+ 25 × its fill, cy + 25).
+///
+/// A building's is the same but for its signs: whatever its clan, it has its Type's icon from the
+/// map alone, where a unit's clan's sign stands (`0x10034c43`–`0x10034cc0`).
 pub fn draw(cockpit: &Cockpit, ink: &mut Ink, play: &Play, view_proj: Mat4, hovered: Option<usize>) {
     let space = ink.painter.space;
-    let mut marked = play.selected_units();
-    if let Some(t) =
-        hovered.filter(|t| !marked.contains(t) && play.units[*t].kind == parkan_formats::mission::KIND_UNIT)
-    {
-        marked.push(t);
-    }
+    let known = super::map::known_to_player(play);
+    let marked = marked(play, hovered, &known);
     let eye = eye_of(view_proj);
     ink.painter.pin = Pin::TOP_LEFT;
     for t in marked {
@@ -94,7 +114,8 @@ pub fn draw(cockpit: &Cockpit, ink: &mut Ink, play: &Play, view_proj: Mat4, hove
         }) else {
             continue;
         };
-        let g = gap(target.centre.distance(eye));
+        let building = unit.kind == KIND_BUILDING;
+        let g = gap(target.centre.distance(eye), building);
         let colour = play.mark_colour(unit.clan).map(|v| f32::from(v) / 255.0);
         let colour = [colour[0], colour[1], colour[2], 1.0];
         let [bx, by, bw, bh] = BRACKET;
@@ -114,7 +135,17 @@ pub fn draw(cockpit: &Cockpit, ink: &mut Ink, play: &Play, view_proj: Mat4, hove
         let clan = unit.clan.and_then(|k| usize::try_from(k).ok().map(|i| (i, play.clans.get(i))));
         let signed =
             clan.is_some_and(|(_, c)| c.is_some_and(|c| c.kind != CLAN_NATURE && c.kind != CLAN_NEUTRAL));
-        if signed && let Some(&page) = cockpit.pages.get(super::map::ICONS) {
+        if building
+            && let (Some(&page), Some([x, y])) =
+                (cockpit.pages.get(super::map::ICONS), super::map::building_icon(unit.type_word))
+        {
+            let cell = [x, y, CLASS_CELL, CLASS_CELL];
+            ink.painter.sprite_to(Blend::Alpha, page, cell, [c[0] + g + bw, top, ICON, ICON], colour);
+        }
+        if !building
+            && signed
+            && let Some(&page) = cockpit.pages.get(super::map::ICONS)
+        {
             let index = clan.map_or(0, |(i, _)| i) as f32;
             let sign = [SIGN_CELL * index, SIGN_ROW, SIGN_CELL, SIGN_CELL];
             ink.painter.sprite_to(Blend::Alpha, page, sign, [c[0] + g + bw, top, ICON, ICON], colour);
@@ -144,10 +175,13 @@ mod tests {
 
     #[test]
     fn the_gap_is_44_times_60_over_the_distance_and_never_below_13_2() {
-        assert!((gap(60.0) - 44.0).abs() < 1e-4);
-        assert!((gap(30.0) - 88.0).abs() < 1e-4);
-        assert!((gap(200.0) - 13.2).abs() < 1e-4);
-        assert!((gap(1000.0) - 13.2).abs() < 1e-4);
+        assert!((gap(60.0, false) - 44.0).abs() < 1e-4);
+        assert!((gap(30.0, false) - 88.0).abs() < 1e-4);
+        assert!((gap(200.0, false) - 13.2).abs() < 1e-4);
+        assert!((gap(1000.0, false) - 13.2).abs() < 1e-4);
+        // A building's, ten times as wide and least at 3,000 m.
+        assert!((gap(600.0, true) - 44.0).abs() < 1e-4);
+        assert!((gap(5000.0, true) - 8.8).abs() < 1e-4);
     }
 
     #[test]

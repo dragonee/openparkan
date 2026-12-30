@@ -1082,12 +1082,14 @@ fn effect_quads(
                 None => billboard(s.centre, s.along, s.width, s.height, eye),
             };
             let corners = if s.lengthwise { lengthwise(corners) } else { corners };
+            let [from, times] = s.repeat;
+            let uv = [[from, 1.0], [from + times, 1.0], [from + times, 0.0], [from, 0.0]];
             vec![Quad {
                 look,
                 corners,
                 alpha: s.alpha,
                 overlay: s.overlay,
-                uv: None,
+                uv: s.lengthwise.then_some(uv),
                 depth: corners[0].distance(eye),
                 layer: EFFECTS_LAYER,
                 tint,
@@ -2142,6 +2144,7 @@ mod tests {
             alpha: 1.0,
             overlay: false,
             lengthwise: false,
+            repeat: [0.0, 1.0],
             age_ms: 0.0,
             phase: 0.0,
             unfogged: false,

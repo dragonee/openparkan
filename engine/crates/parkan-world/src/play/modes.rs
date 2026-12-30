@@ -1057,6 +1057,7 @@ impl Play {
                 self.says.push(Say::Text(crate::progress::Sender::System, text));
             }
             self.say_sound(VOICE_RISK_AREA, true);
+            self.risk_area_ms = Some(self.hero.time_ms);
             return false;
         };
         let top = self.ground.below(place.x, place.y, 10_000.0).map_or(place.z, |h| h.point.z);

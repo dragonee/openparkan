@@ -508,3 +508,68 @@ fn a_building_going_up_is_owned_and_no_second_of_its_kind_is_offered() {
     }
     assert!((40..=43).contains(&seconds), "{seconds} s in all");
 }
+
+/// The builder's Build rows ask for its beam's node to have life left (`iron3d.dll:0x10076da0`), and
+/// so does the build under way, each takt (`Behavior.dll:0x10029420`).
+#[test]
+#[ignore = "needs the game install"]
+fn mission_03s_builder_is_offered_no_building_once_its_beam_is_shot_off() {
+    let (mut play, m, _) = mission_03_command_view();
+    let builder = object_target(&play, &m, "tut3_b.dat");
+    play.select_unit_alone(builder);
+    let builds = |rows: Vec<u8>| rows.iter().filter(|r| (10..=16).contains(*r)).count();
+    assert!(play.beam_whole(builder));
+    assert!(builds(play.hq_rows()) > 0, "{:?}", play.hq_rows());
+    let (part, node) = play.machine(builder).unwrap().beam.expect("a class-30 component");
+    let life = play.battle.combat.targets[builder].parts[part].life.as_mut().unwrap();
+    life.lose(node, life.nodes[node].max);
+    assert!(play.battle.combat.targets[builder].alive && !play.beam_whole(builder));
+    assert_eq!(builds(play.hq_rows()), 0, "{:?}", play.hq_rows());
+}
+
+/// A building works by its efficiency part's life (`Control.dll:0x10021d00`): Mission 03's Large
+/// Factory, whose KPD is 5, works at 2.5 with half of it gone.
+#[test]
+#[ignore = "needs the game install"]
+fn mission_03s_factory_works_at_half_its_pace_with_half_its_efficiency_part_gone() {
+    let (mut play, m) = mission_03_play();
+    let plant = object_target(&play, &m, "lplant01.dat");
+    play.units[plant].clan = Some(play.player_clan);
+    play_for(&mut play, 1.0, |_| {});
+    let f = play.factories.iter().position(|f| f.target == plant).unwrap();
+    let whole = play.factories[f].kpd();
+    let node = play.economy.site(plant).unwrap().efficiency_node.expect("on a node");
+    let life = play.battle.combat.targets[plant].parts[0].life.as_mut().unwrap();
+    let most = life.nodes[node].max;
+    life.lose(node, most / 2.0);
+    let left = life.nodes[node].life / most;
+    assert!((left - 0.5).abs() < 0.02, "{left}");
+    play.tick(1000.0 / 60.0, [0.0; 2]);
+    let (site, now) = (play.economy.site(plant).unwrap(), play.factories[f].kpd());
+    assert!((now / whole - left).abs() < 0.02, "{now} of {whole}");
+    assert_eq!(site.kpd(), now);
+}
+
+/// A command view marks the building selected and one under the cursor, as it does units
+/// (`iron3d.dll:0x10034900`), but none the clan does not see, and none that is going up.
+#[test]
+#[ignore = "needs the game install"]
+fn mission_03s_command_view_marks_the_factory_selected_or_pointed_at_and_no_building_unseen() {
+    use parkan_world::cockpit::map::known_to_player;
+    use parkan_world::cockpit::markers::marked;
+
+    let (mut play, m, bunker) = mission_03_command_view();
+    let plant = object_target(&play, &m, "lplant01.dat");
+    let builder = object_target(&play, &m, "tut3_b.dat");
+    let known = known_to_player(&play);
+    assert!(known[plant] && known[bunker]);
+    play.select_unit_alone(builder);
+    assert_eq!(marked(&play, None, &known), [builder]);
+    assert_eq!(marked(&play, Some(plant), &known), [builder, plant], "under the cursor");
+    play.select_building(plant);
+    assert_eq!(marked(&play, None, &known), [plant], "selected");
+    assert_eq!(marked(&play, Some(plant), &known), [plant], "once");
+    let mut unseen = known;
+    unseen[plant] = false;
+    assert!(marked(&play, Some(plant), &unseen).is_empty());
+}

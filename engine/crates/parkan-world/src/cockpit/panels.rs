@@ -559,14 +559,21 @@ fn panel(
             ink.centred(cockpit.string(STRING_DANGEROUS), x0, 138.0, 469.0, DANGEROUS_COLOUR);
         }
     }
-    // STAND-IN: docs/35-hud/evidence/target-panel.md#distance -- the game rounds the distance to the
-    // nearest, and draws the box at 0 as well.
-    if !own && distance > 0.0 {
+    // The box whatever the distance (`0x10042569`), and in it a distance above 0, to the nearest
+    // whole one (`0x1004258d`, `fistp`).
+    if !own {
         put(ink, skin, "targeter_range", [108.0, 440.0, 147.0, 456.0]);
-        let text = format!("{} {}", distance as i32, cockpit.string(STRING_METRES));
-        ink.centred(&text, 112.0, 31.0, 444.0, RANGE_COLOUR);
+        if distance > 0.0 {
+            let text = format!("{} {}", metres(distance), cockpit.string(STRING_METRES));
+            ink.centred(&text, 112.0, 31.0, 444.0, RANGE_COLOUR);
+        }
     }
     Some(view)
+}
+
+/// A distance as the target panel says it.
+fn metres(distance: f32) -> i32 {
+    distance.round_ties_even() as i32
 }
 
 /// Whether unit `t` carries a heavy gun: one whose node has life left (value `0x400` above 0) and
@@ -684,6 +691,12 @@ mod tests {
         .into_iter()
         .map(|(k, v)| (k, v.to_owned()))
         .collect()
+    }
+
+    /// `iron3d.dll:0x1004258d`, an `fistp`.
+    #[test]
+    fn a_distance_is_said_to_the_nearest_metre() {
+        assert_eq!([0.4, 0.6, 1.5, 2.5, 54.6, 199.49].map(metres), [0, 1, 2, 2, 55, 199]);
     }
 
     #[test]
