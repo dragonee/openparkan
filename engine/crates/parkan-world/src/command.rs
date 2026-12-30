@@ -32,7 +32,8 @@ pub const ABOVE_LOW: f32 = 36.0;
 pub const ABOVE_HIGH: f32 = 236.0;
 /// x and y are each held within this of the bunker's position (`0x100e5cf0`).
 pub const HOLD: f32 = 200.0;
-/// The zoomed field of view, and how far the field steps toward it or back each update.
+/// The field of view a zoom narrows the view while it is above, and how far the field steps in or
+/// back each update.
 pub const ZOOMED_FIELD: f32 = 0.2;
 pub const ZOOM_STEP: f32 = 0.1;
 /// Following a unit, an axis within this of its target is set to it (`0x100e5c14`,
@@ -273,11 +274,14 @@ impl Camera {
         self.rates[TILT].push(pair(self.edges.top, self.edges.bottom), now);
         self.rates[YAW].update(turn, now, dt);
         self.rates[TILT].update(turn, now, dt);
-        let goal = if self.zoomed { ZOOMED_FIELD } else { FIELD };
-        if self.field < goal {
-            self.field = (self.field + ZOOM_STEP).min(goal);
-        } else if self.field > goal {
-            self.field = (self.field - ZOOM_STEP).max(goal);
+        // Each step is whole, so the zoom ends past 0.2 and not on it, at 0.14
+        // (`0x10037b84`-`0x10037bb9`).
+        if self.zoomed {
+            if self.field > ZOOMED_FIELD {
+                self.field -= ZOOM_STEP;
+            }
+        } else if self.field < FIELD {
+            self.field += ZOOM_STEP;
         }
         // The follow's move stamps the position's and the yaw's axes, so the ordinary move
         // after it has no time for them.
@@ -522,6 +526,33 @@ mod tests {
         let left = Edges { left: true, ..Edges::default() };
         run(&mut c, 0.0, 1.0, left);
         assert!(c.yaw > std::f32::consts::FRAC_PI_2 + 0.5, "{}", c.yaw);
+    }
+
+    /// Z steps the field 0.1 an update while it is above 0.2, with nothing to stop it at 0.2
+    /// (`0x10037b84`-`0x10037bb9`): nine updates from 1.04, to 0.14, and nine back to 1.04.
+    #[test]
+    fn the_zoom_goes_nine_updates_in_to_8_degrees_and_nine_back() {
+        let mut c = camera_at(Vec3::new(1000.0, 800.0, 100.0));
+        let mut now = 0.0;
+        let mut updates = |c: &mut Camera, done: fn(f32) -> bool| {
+            let mut n = 0;
+            while !done(c.field) {
+                now = run(c, now, 1.0 / 60.0, Edges::default());
+                n += 1;
+                assert!(n < 50, "{}", c.field);
+            }
+            n
+        };
+        for k in 1..=3 {
+            c.toggle_zoom();
+            assert_eq!(updates(&mut c, |f| f <= ZOOMED_FIELD), 9);
+            assert!((c.field - 0.14).abs() < 1e-5, "{}", c.field);
+            run(&mut c, 100.0 * f64::from(k), 0.5, Edges::default());
+            assert!((c.field - 0.14).abs() < 1e-5, "and there it stays: {}", c.field);
+            c.toggle_zoom();
+            assert_eq!(updates(&mut c, |f| f >= FIELD), 9);
+            assert_eq!(c.field, FIELD);
+        }
     }
 
     #[test]
