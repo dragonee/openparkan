@@ -105,11 +105,18 @@ fn cut_away(world: vec3<f32>) -> bool {
     if layers.cut.w < 0.5 {
         return false;
     }
-    let t = (world.xy - layers.cut.xy) * layers.cut.z;
-    if t.x < 0.0 || t.y < 0.0 || t.x >= layers.cut_size.x || t.y >= layers.cut_size.y {
+    // The mask tells the distance to a contour at its texels' centres; between four of them it is
+    // blended, which keeps the contour's sides straight.
+    let t = (world.xy - layers.cut.xy) * layers.cut.z - 0.5;
+    let last = vec2<i32>(layers.cut_size.xy) - 1;
+    let i = vec2<i32>(floor(t));
+    if any(i < vec2<i32>(0)) || any(i >= last) {
         return false;
     }
-    return textureLoad(cuts, vec2<i32>(t), 0).r > 0.5;
+    let f = fract(t);
+    let near = mix(textureLoad(cuts, i, 0).r, textureLoad(cuts, i + vec2<i32>(1, 0), 0).r, f.x);
+    let far = mix(textureLoad(cuts, i + vec2<i32>(0, 1), 0).r, textureLoad(cuts, i + 1, 0).r, f.x);
+    return mix(near, far, f.y) > 0.5;
 }
 
 struct VertexIn {

@@ -599,10 +599,12 @@ triangulation of what of it lies outside that contour:
    ([above](#a-building-made-in-play)).
 
 openparkan's ground does 1 to 5 and 7 (`parkan_sim::insertion`), and its drawing 3, 4, 6 and
-7: the drawing cuts the landscape by a mask, a texel at a time, under every
+7: the drawing cuts the landscape by a mask under every
 building's outer contour, the mission's and those made in play as each goes in
-(`Terrain::catch_up`), lays the footing over the cut, and keeps an apron of its own, buried
-past the contour, over the mask's edge. That, and the set-down over the landscape uncut, is a
+(`Terrain::catch_up`). The mask tells the distance to the contour, two texels a unit, and is
+blended between them, so the cut runs straight along the contour's sides and is rounded by
+less than a texel at its corners. The drawing lays the footing over the cut, and keeps an apron of
+its own, buried past the contour, over the mask's edge. That, and the set-down over the landscape uncut, is a
 stand-in ([STAND-INS.md](../../../engine/STAND-INS.md#stand-ins)); and so is 6's split by a
 corner's place in its triangle, which it does not make: it shares by tile alone.
 

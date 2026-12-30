@@ -134,15 +134,20 @@ pub fn liquid_micro_blend() -> wgpu::BlendState {
 
 /// Texels a unit in the mask of where buildings cut the landscape away.
 pub const CUT_TEXELS_PER_UNIT: f32 = 2.0;
+/// How far either side of a contour the mask tells the distance to it, in units: past the texels
+/// that are blended across it.
+pub const CUT_REACH: f32 = 1.0;
 
-/// The mask of the buildings' inner rings over their joint box: 255 inside a ring. Its origin,
-/// width and height; a 1 × 1 empty mask with no rings.
+/// The mask of the buildings' outer rings over their joint box and [`CUT_REACH`] about it: how far
+/// inside a ring each texel's centre lies, 128 on the ring, 255 [`CUT_REACH`] inside it and 0 as far
+/// outside. Blended between four texels it is over a half inside the ring's own straight sides
+///. Its origin, width and height; a 1 × 1 empty mask with no rings.
 pub fn cut_mask(cuts: &[Vec<[f32; 2]>]) -> ([f32; 2], u32, u32, Vec<u8>) {
     let mut lo = [f32::MAX; 2];
     let mut hi = [f32::MIN; 2];
     for p in cuts.iter().flatten() {
-        lo = [lo[0].min(p[0]), lo[1].min(p[1])];
-        hi = [hi[0].max(p[0]), hi[1].max(p[1])];
+        lo = [lo[0].min(p[0] - CUT_REACH), lo[1].min(p[1] - CUT_REACH)];
+        hi = [hi[0].max(p[0] + CUT_REACH), hi[1].max(p[1] + CUT_REACH)];
     }
     if cuts.is_empty() || lo[0] > hi[0] {
         return ([0.0; 2], 1, 1, vec![0]);
@@ -154,17 +159,33 @@ pub fn cut_mask(cuts: &[Vec<[f32; 2]>]) -> ([f32; 2], u32, u32, Vec<u8>) {
         let rlo = ring.iter().fold([f32::MAX; 2], |m, p| [m[0].min(p[0]), m[1].min(p[1])]);
         let rhi = ring.iter().fold([f32::MIN; 2], |m, p| [m[0].max(p[0]), m[1].max(p[1])]);
         let texel = |v: f32, a: usize| ((v - lo[a]) * CUT_TEXELS_PER_UNIT).floor().max(0.0) as u32;
-        for y in texel(rlo[1], 1)..=texel(rhi[1], 1).min(h - 1) {
-            for x in texel(rlo[0], 0)..=texel(rhi[0], 0).min(w - 1) {
-                let cx = lo[0] + (x as f32 + 0.5) / CUT_TEXELS_PER_UNIT;
-                let cy = lo[1] + (y as f32 + 0.5) / CUT_TEXELS_PER_UNIT;
-                if contains(ring, cx, cy) {
-                    mask[(y * w + x) as usize] = 255;
-                }
+        for y in texel(rlo[1] - CUT_REACH, 1)..=texel(rhi[1] + CUT_REACH, 1).min(h - 1) {
+            for x in texel(rlo[0] - CUT_REACH, 0)..=texel(rhi[0] + CUT_REACH, 0).min(w - 1) {
+                let c = [x, y].map(|v| (v as f32 + 0.5) / CUT_TEXELS_PER_UNIT);
+                let c = [lo[0] + c[0], lo[1] + c[1]];
+                let off = off_ring(ring, c).min(CUT_REACH);
+                let inside = if contains(ring, c[0], c[1]) { off } else { -off };
+                let told = ((0.5 + 0.5 * inside / CUT_REACH) * 255.0).round() as u8;
+                let at = &mut mask[(y * w + x) as usize];
+                *at = told.max(*at);
             }
         }
     }
     (lo, w, h, mask)
+}
+
+/// How far `p` lies from the nearest side of `ring`.
+fn off_ring(ring: &[[f32; 2]], p: [f32; 2]) -> f32 {
+    let p = glam::Vec2::from(p);
+    let sides = ring.iter().zip(ring.iter().cycle().skip(1));
+    sides
+        .map(|(&a, &b)| {
+            let (a, b) = (glam::Vec2::from(a), glam::Vec2::from(b));
+            let along = b - a;
+            let t = ((p - a).dot(along) / along.length_squared().max(1e-12)).clamp(0.0, 1.0);
+            p.distance(a + along * t)
+        })
+        .fold(f32::MAX, f32::min)
 }
 
 struct DrawGroup {
@@ -867,6 +888,42 @@ mod tests {
     use super::*;
 
     const TUT_1: WaterBox = WaterBox { min: [385.5, 255.8], max: [1480.5, 1531.7], level: -1.7255 };
+
+    /// The landscape's edge about a building runs straight along the contour's sides, where a mask
+    /// of whole texels had it go by steps of half a metre.
+    #[test]
+    fn the_mask_cuts_along_a_contours_own_sides_and_not_by_its_texels() {
+        let ring = vec![[10.0, 10.0], [40.0, 17.0], [33.0, 45.0], [6.0, 30.0]];
+        let far = vec![[100.0, 100.0], [110.0, 100.0], [105.0, 112.0]];
+        let (lo, w, h, mask) = cut_mask(&[ring.clone(), far.clone()]);
+        // As the shader reads it.
+        let cut = |p: glam::Vec2| {
+            let t = (p - glam::Vec2::from(lo)) * CUT_TEXELS_PER_UNIT - 0.5;
+            let (i, f) = (t.floor(), t - t.floor());
+            let at = |dx: usize, dy: usize| {
+                let (x, y) = (i.x as usize + dx, i.y as usize + dy);
+                assert!(x < w as usize && y < h as usize);
+                f32::from(mask[y * w as usize + x]) / 255.0
+            };
+            let row = |dy| at(0, dy) * (1.0 - f.x) + at(1, dy) * f.x;
+            row(0) * (1.0 - f.y) + row(1) * f.y > 0.5
+        };
+        for ring in [&ring, &far] {
+            for (a, b) in ring.iter().zip(ring.iter().cycle().skip(1)) {
+                let (a, b) = (glam::Vec2::from(*a), glam::Vec2::from(*b));
+                let inward = (b - a).perp().normalize();
+                // Along the side, but for the metre at each corner, where the blend rounds it.
+                let long = a.distance(b);
+                for k in 0..200 {
+                    let p = a + (b - a) / long * (1.0 + (long - 2.0) * k as f32 / 199.0);
+                    assert!(cut(p + inward * 0.03), "3 cm inside at {p}");
+                    assert!(!cut(p - inward * 0.03), "3 cm outside at {p}");
+                }
+            }
+        }
+        assert!(cut(glam::Vec2::new(22.0, 25.0)) && !cut(glam::Vec2::new(70.0, 70.0)));
+        assert_eq!(cut_mask(&[]), ([0.0; 2], 1, 1, vec![0]));
+    }
 
     #[test]
     fn the_grounds_and_the_objects_shaders_parse_with_the_shade_ahead_of_them() {
