@@ -222,7 +222,7 @@ buffer to copy from and frees it. One write for all of them would be the first t
 A release is made by a tag and by nothing else; a push is only tested.
 
 ```
-git tag v0.1.0-alpha.2 && git push origin v0.1.0-alpha.2
+git tag v0.1.0-alpha.3 && git push origin v0.1.0-alpha.3
 ```
 
 1. **Before the tag**, change the version in the download links in the project's [README.md](../README.md).
