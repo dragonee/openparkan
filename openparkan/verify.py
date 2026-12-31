@@ -20258,6 +20258,21 @@ def check_behaviour(check, game: Path) -> None:
           f"({literals} literals {pool[0]}..{pool[19]} plus {', '.join(pool[20:])}), "
           f"while {len(read)} of them are read as operands")
 
+    # Four figures the clan's takt writes (ai.dll:0x100063f0), and nothing reads.
+    factors = {"dTechnologyFactor", "dBaseFactor", "dUnitBattleFactor", "dArealFactor"}
+    named = Counter(table[v].name for n in nodes
+                    for v in (*(n.operands if n.calls or n.kind == behaviour.IF else ()),
+                              n.reference, n.destination)
+                    if 0 <= v < len(table))
+    for s in scripts:
+        for e in behaviour.formulas(s.source):
+            named.update(_IDENTIFIER.findall(e))
+    check("behaviour: no script names any of the four factors the game writes",
+          factors <= {v.name for v in table} and not factors & set(named)
+          and named["fDifficulty"] > 0,
+          f"{', '.join(sorted(factors))}: 0 nodes and formulas; fDifficulty, the control, "
+          f"{named['fDifficulty']}")
+
     check_behaviour_flow(check, game, scripts, table)
 
 

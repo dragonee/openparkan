@@ -4031,3 +4031,91 @@ kind = "site"
 name = "world writer: skips a unit whose owner word is 0xfffe"
 doc = "docs/15-behaviour/evidence/functions.md"
 read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10004d00"
+kind = "function"
+name = "problem record: a copy of another with no units, no actions and no groups"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10013390"
+kind = "function"
+name = "variable as a signed whole number, by its type: text through atol, int and DWORD as they are, BOOL 1 or 0, a float cut"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10009738"
+kind = "site"
+name = "function 2: a detail whose variable is a DWORD is taken as its word"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100097b1"
+kind = "site"
+name = "function 2: a detail whose variable is a float is taken as its 32 bits; any other type gives 0"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000c9fa"
+kind = "site"
+name = "function 35: looks for a problem of code 9, PBM_BUILDING_CAPTURE, on the building"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000d97c"
+kind = "site"
+name = "function 47: looks for a problem of code 12, PBM_BASE_DEFENCE, on the unit"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10006670"
+kind = "function"
+name = "index of the first problem of a code with a given p1, and p2 where one is named; -1 for none"
+doc = "docs/15-behaviour/evidence/planner.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100063f0"
+kind = "function"
+name = "clan's takt: writes dTechnologyFactor, dBaseFactor, dUnitBattleFactor and dArealFactor, which no script reads"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x100059d3"
+kind = "site"
+name = "clan's takt, end of its first walk: the call that writes the four factors"
+doc = "docs/15-behaviour/evidence/scripts.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010100"
+kind = "function"
+name = "upgrade test: walks a scheme's nodes and counts the parts the clan's tree lists and has not researched, with their prices"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10010350"
+kind = "function"
+name = "scheme file's reader, one node: a 0x6c-byte component, its child count and its children in turn"
+doc = "docs/15-behaviour/evidence/functions.md"
+read = true

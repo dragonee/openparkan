@@ -637,8 +637,10 @@ count at `+0x54c`. Each order 14 is one research task on it.
   behaviour's time has started (*"SetClan() called after TimeInit"*, `0x1000917c`):
   it is the clan an object is made with. Only an object with the behaviour's flag 4 or
   its `+0xa64` set — the editor's and a network mirror's, as `Capture` names them —
-  passes on before that test (`0x10009164`–`0x10009172`, to `0x10009244`), which is
-  not followed here.
+  passes on before that test (`0x10009164`–`0x10009172`, to `0x10009244`). There it writes
+  the clan, takes the clan's map away, and drops the SuperAI, or for a mirror takes the new
+  clan's; the tree at `+0x50` and the task list it leaves as they are. So such an object keeps
+  the tree it had.
 - **Upgraded.** The builder's arrival gives the old centre order 18 with insert mode
   3, replace (`0x100335df`–`0x1003360b`, [32-builder](../32-builder/evidence.md#upgrading-a-building)),
   and `MBehaviour::MakeNewOrder`'s replace (`0x10004280`, behind `IBehaviour` slot 3;

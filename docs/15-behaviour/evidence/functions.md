@@ -567,6 +567,15 @@ to. That routine, the brain's, asks in turn:
 5. that every part of the scheme's next `.dat` is researched in the clan's tree (`0x1000f7a0`, over
    the brain's `+0x3b0`).
 
+The fifth reads the `.dat` into a tree of nodes (`0x100102c0`, `0x10010350`) and walks it
+(`0x10010100`): a component whose flags word is 0 is left out with all that hangs on it, and the
+others are looked up in the clan's tree by record name. It counts those not researched, once
+each, with their prices, and the test wants none. A part the tree does not list is not counted,
+so it does not hold the upgrade back. *Measured*: that never matters. Over the 20 upgrade steps of
+`BuildDat.lst` and the 29 trees, 580 pairs, every part is listed; 48 steps are open and 532 are
+not, and openparkan's own rule, every part listed, in the tree and researched, gives the same
+answer on all 580.
+
 *Measured*: one script calls it, `scream`, in `Problems0`, which counts *n* up from 0 in a loop that
 only `ERROR` ends, and raises `PBM_UPGRADE_NEEDED` for each building it is told. `scream` plays
 Single.01's enemy and Single.02's two; no campaign mission names it. The 23 nodes after the loop are the ones

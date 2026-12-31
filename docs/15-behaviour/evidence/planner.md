@@ -170,7 +170,24 @@ raise is a lighter one and does nothing.
 
 A new record goes into the first slot whose code, `p1` and `p2` are all 0
 (`0x100073e0`, the same three compares against a blank record), and onto the
-end of the list when there is none.
+end of the list when there is none. What is filed is a copy of the raise's own record with
+no units, no actions and no groups, whatever the raise's held (`0x10004d00`).
+
+**How the seven operands are read** (*read*, `0x10009610`). The weight is taken as a float.
+The life and the drain are taken as whole numbers whatever their variable's type
+(`0x10013390`): a float is cut, a text goes through `atol`, a `BOOL` is 1 or 0. Each of the
+three details is a `DWORD`'s word or a float's 32 bits as they stand, and 0 for a variable of
+any other type (`0x10009738`, `0x100097b1`). *Measured*: all 176 raises pass a float for the
+weight and a `DWORD` for each of the others, so no raise needs any of that.
+
+**Two functions look the list up before they name a target** (*read*). Function 35 passes
+over a building a `PBM_BUILDING_CAPTURE` stands for (`0x1000c9fa`, code 9), and function 47 a
+unit a `PBM_BASE_DEFENCE` stands for (`0x1000d97c`, code 12), both by `0x10006670`: the first
+problem of that code with that `p1`, whatever its state or weight. The routine takes two
+more details to match, and both calls pass −1, any. So a clan never picks a second time what it
+has a problem for already. *Measured*: function 35 is called at 5 places in 5 scripts, which 7
+of the 101 clans run, and function 47 at 8 in 8, which 10 run. openparkan asks the same
+(`Planner::raised_for`).
 
 One thing the caching does (*read*, `0x10005a3b`–`0x10005a41`): a code whose
 `_Start` is already cached is not looked up again, **either name**. A script

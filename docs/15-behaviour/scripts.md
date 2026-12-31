@@ -82,6 +82,11 @@ worked on, who sent the event, and the
 [difficulty](functions.md#the-difficulty-level), `fDifficulty`, which is 0 on easy,
 0.5 on medium and 1 on hard.
 
+**Four more the game keeps up to date, and no script reads them**: `dTechnologyFactor` is
+1000 for each research centre the clan has, `dBaseFactor` the strength of its buildings, and
+`dUnitBattleFactor` and `dArealFactor` are always 0. They look like the remains of a plan that
+was dropped. openparkan leaves them at 0.
+
 For anyone editing the file:
 
 - **The order matters.** A script knows a variable by its place in the list, so a

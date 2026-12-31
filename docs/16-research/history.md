@@ -310,3 +310,10 @@
   **Now:** 2026-12-30: 277 is the free items of one tree, in 21 of the 29. Over all 29 there are 8,038, and
   3,217 of them are researched from the start
   ([The four floats are two resources](evidence.md#the-four-floats-are-two-resources-charged-twice)).
+
+- **Q:** What being given a clan in the mission editor or in a network game, and not by a capture, does to a
+  research centre's research.
+
+  **A:** closed 2026-12-31, read: nothing. The object's clan changes and it loses its clan's map, but it keeps the
+  tree it had and its tasks (`Behavior.dll:0x10009244`,
+  [A centre captured, upgraded or destroyed](evidence.md#a-centre-captured-upgraded-or-destroyed)).

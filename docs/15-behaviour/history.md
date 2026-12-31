@@ -731,3 +731,14 @@
 
   **Now:** 2026-12-30: its sort exchanges two entries for each place it fills, and an entry swapped out
   can land behind its equal ([evidence](evidence/designs.md#the-sort)).
+
+- **Q:** What the clan's planner does below a function's first step, where it had been read one call deep: the
+  sums at the head of the takt, the look-up functions 35 and 47 make, how function 2 reads its operands, and
+  the research walk of the upgrade test.
+
+  **A:** closed 2026-12-31 for those. The sums go into four variables no script reads
+  ([evidence](evidence/scripts.md#four-figures-the-game-writes-and-no-script-reads)); 35 and 47 pass over what a
+  problem already stands for, and function 2 cuts its life and drain to whole numbers
+  ([evidence](evidence/planner.md#a-raise-and-the-standing-problem-it-may-meet)); the upgrade test passes a part
+  the tree does not list, which no shipped tree and scheme meets
+  ([evidence](evidence/functions.md#function-58-walks-the-buildings-to-upgrade)).

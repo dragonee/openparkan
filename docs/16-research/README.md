@@ -258,7 +258,5 @@ when it decides where a part belongs.
 - Whether a destroyed centre still draws power and ore for the research it was doing.
 - A tree can be marked as holding debugging information, and the game then shows a warning.
   Nothing else was found that reads the mark, and no shipped tree carries it.
-- An object in the mission editor or in a network game can be given a clan by another path
-  than a capture, and what that does to its research was not followed.
 - No recording shows a warehouse being drained by research. In all three where a paid
   research was found, the clan had no ore stored.

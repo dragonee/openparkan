@@ -231,6 +231,9 @@ freely. Those 23 are exactly the things you cannot assign to:
 | `d0`–`d9` | the integer literals 0 to 9 |
 | `dCurrentProblem`, `dCurrentSender`, `fDifficulty` | written by the engine ([`fDifficulty` is the game level](functions.md#fdifficulty-is-the-game-level-0-05-or-1)) |
 
+**Four more are written by the game and are not on that list**, `dTechnologyFactor`,
+`dBaseFactor`, `dUnitBattleFactor` and `dArealFactor` ([below](#four-figures-the-game-writes-and-no-script-reads)).
+
 That last row is confirmed from the other side: the SuperAI constructor
 resolves `dCurrentProblem` and `dCurrentSender` by name right after the table
 gate and keeps pointers to them at `+0x868` and `+0x86c`, along with ten more —
@@ -241,6 +244,30 @@ result, and 3561 of the 6065 write nowhere at all.
 The same table serves the `.fml` formula files beside the scripts: of the 15
 identifiers they use, 11 are `varset.var` declarations and the other four are
 the format's own keywords (`FUNCTION`, `FormulaSet`, `export`, `file`).
+
+### Four figures the game writes, and no script reads
+
+Status: *read*, and *measured*.
+
+The clan's takt ends its first walk by writing four variables (`0x100063f0`, called at
+`0x100059d3`), 7 to 8 s apart, for every clan with a script:
+
+| variable | what is written | the SuperAI's pointer |
+|---|---|---|
+| `dTechnologyFactor` | 1000 for each entry of the clan's own list whose Type is exactly `0x80000400`, a research centre | `+0x888` |
+| `dBaseFactor` | the summed [strength](planner.md#what-a-strength-is), at full, of the entries whose id has the top bit, the buildings | `+0x88c` |
+| `dUnitBattleFactor` | the same sum over the entries whose **id** has the bit `0x01000000` | `+0x890` |
+| `dArealFactor` | 0 | `+0x894` |
+
+All four are whole numbers, so a sum is cut to one. **`dUnitBattleFactor` is always 0**
+(*derived*): `0x01000000` is the bit a robot's *Type* carries, and the test is made on its id.
+The 296 units the missions place have ids from 1 up, none with a bit in the top byte, and ids
+made in play go on from there.
+
+`varset.var` marks the four *READ ONLY (this var changing from CPP code)*. *Measured* over the
+58 scripts: no node reads or writes any of them, and none of the 1379 formulas names one. The
+control is `fDifficulty`, read in 55 places. **So nothing in a shipped mission
+hangs on them**, and openparkan does not work them out.
 
 ## The kinds of line
 

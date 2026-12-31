@@ -72,6 +72,7 @@ About the scripts and the planner:
 - what `SELECT_BEST_RANGE` was meant to rank designs by. The game never fills that figure in,
   and no script asks for it;
 - that the AI's table of clans holds the mission's alliances, which is a guess;
-- most of what the game does below a function's first step. The functions were read one call
-  deep;
+- what some functions do more than one call down. The steps that raise a problem, look one up,
+  add up a clan's strength and test an upgrade have been read to the end; others only as far as
+  their first call;
 - the order in which a loaded clan's list is filed again, which openparkan cannot reproduce.
