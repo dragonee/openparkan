@@ -2570,3 +2570,51 @@ Part 6.5 falls, good to some 15 s ([34](34-progression/evidence/missions.md)).
 parts of seven unit files no mission places. The theme that waited for the briefing's end, `VOICE_NO_CPU` and the
 target panel's distance were put right the same day. The gun's wait is a [question](../OPEN-QUESTIONS.md) too, since no recording
 has been asked. One row of the list was found to be done already, the upgrade's answer to a refit.
+
+## 2026-12-31
+
+The thirty-seventh round was worked on **2026-12-31**, on what was left of the AI unread: the 49 functions that
+[COVERAGE](../analysis/COVERAGE.md) put first and four beside them that had been read at a few places only. Four agents took
+them, by subject: orders and tasks, weapons and the areal map's questions, what is cut out of the areal map, and what a clan knows and plans.
+None of the queue's lines was in it.
+
+**All 53 are read, and the twelve questions made of them closed.** 1.51 of the 2.65 MB of the game's own code is read now, 57%. The guesses the list was
+drawn up with, by who calls a function and what it logs, were wrong for some: `0x10028330` gives an attacker no object to follow, `0x1001c9a0` asks about a turret and not a
+load, `0x10009ef0` reads nothing from a file, and `0x1001c3e0`, *run by every unit's and building's tick*, runs for buildings alone in the shipped game.
+
+**The engine changed in some twenty places.** What a player may notice:
+- **an attacker goes into the building its target stands in**, and one too large for it, or an animal, stays at a corner; with a wall between, it fires on the building;
+- after ten seconds of a fight it goes right up to its target;
+- a tiny or small guard of another clan's building takes it first, and takes its own back once lost;
+- **a worn gun, turret, engine, radar or running gear sends a unit to a dock and switches its repair on**, and one gun without limit keeps it from ever going for ammunition;
+- a unit out to capture leaves for a dock whenever it needs service;
+- **the first bot of a factory put up or upgraded in play is free**, and a mission's *Life state* and *Invulnerability* are read;
+- a felled tree and an upgraded building leave no hole behind, and only a contour wholly inside an areal is gone round;
+- a transport without a turret stands, and one with no mine to go to keeps its order.
+
+One was an older fault of the engine's own: a guard stopped guarding for good when a refit or an attack over its patrol ended early.
+
+**What was negative carries its controls**: no unit is ever in the two fire modes that weigh contacts, with all 20 callers of the request read; six of the nine questions of the areal map are asked by
+nobody, where the same search finds 69 calls of another; nothing reads the number of a linked zone, where 19 readers of its neighbour are found; no script names four variables the clan's takt writes, where `fDifficulty` is read in 55
+places; and nothing gives orders 13 and 23.
+
+**Premises corrected**, each where it stands:
+- [31-packages](31-packages/): *an attacker sometimes follows an object*; the *unstuck* of a long fight; a capturer that holds on to a fifth of its life; and *with no mine the transport's order ends* ([32-builder](32-builder/));
+- [26-damage](26-damage/) and [27-ownership](27-ownership/): *C02 M04's Light Towers do not repair a turret shot off and nothing else*. They do, as the player who reported them had said. **An install test had pinned the wrong reading**;
+- [04-missions](04-missions.md): *a factory has no free bot until a mission gives it one*;
+- [24-motion](24-motion/): *a building's death empties its order list*, and *every footprint joins an areal's holes*;
+- [32-builder](32-builder/): the upgrade seen in Part 6 makes a Large Factory and not a Medium one, which two pages had disagreed on.
+
+*Read since the stand-in was written* stays at 53 rows, one gone and one new; *Settled* stays at 21.
+
+The coordinator re-read the free bot's store, the modes of the 20 requests, the hole's filing, the zones' two calls and what the nine others at the same offset are made on, both service tests to their ends, the guard's branch, the
+close-in's two times and the capturer's gate; read the factory's name and its sign off Part 6 at each size; and broke two of the engine's changes to see their tests fail.
+
+**The merged tree failed three plays at first.** *The Dead City*'s wanted the research centre to stay the player's, and the two flyers told to guard it take it back; its script opens the objective again as it goes, and the win asks nothing of it. The other
+two were *The Last Gate*'s, on the play's own seed alone, and not by a fault of the round's. **The hero was thrown onto the generator's roof** as he ran in between its two sliding leaves. The engine of before the round throws him the same way, run for run,
+from 45 of 48 starts, and does as read; whether the game does is a [new question](../OPEN-QUESTIONS.md#does-a-generators-sliding-door-throw-a-runner), the queue's sixth line. The plans' player waits for a door to open now, as a person does, and steps across to a goal he is
+walking past.
+**All plans were played on the seven seeds**: 90 plays of 91 are won or go as they should, where it was 88. *The Dead City* and *Brute Force* win on every one. The one that does not is the raid on the bunker on 3735928559: the monster is thrown off a
+Large Factory it climbs over, by the same sum of pushes.
+
+**Then the tree passed every check**: `winnable::`' 13 missions; the engine's 84 slow tests and its `quick` tier; 481 tests and 1196 of 1196 checks; `rustfmt`, `ruff`, and clippy 1.98 with `-D warnings`.
