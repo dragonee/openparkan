@@ -25,7 +25,6 @@ use glam::{Vec2, Vec3};
 use parkan_formats::gamedir;
 use parkan_sim::behaviour::Task;
 use parkan_sim::orders::{self, Order, Target};
-use parkan_world::buildings::Phase;
 use parkan_world::keys::Keys;
 use parkan_world::play::{Mode, Play};
 
@@ -159,26 +158,11 @@ impl Player {
         [counts(wrap(heading(way) - heading(look))), counts(pitch(way) - pitch(look))]
     }
 
-    /// Whether a door by the hero is on its way open. It starts as he comes within its reach, and a
-    /// person stands until it is: one who runs into the leaves as they slide is thrown off his way, and
-    /// at times up onto the roof (docs/24, "A runner between two sliding leaves").
-    fn door_opening(&self) -> bool {
-        self.play.buildings.iter().any(|b| {
-            let opening = b.doors.iter().filter(|d| d.phase == Phase::Opening).flat_map(|d| &d.nodes);
-            let solid = &self.play.ground.solids[b.target];
-            opening.into_iter().any(|n| {
-                let leaf = solid.nodes.iter().find(|s| s.part == b.part && s.node == *n);
-                leaf.is_some_and(|s| s.centre.distance(self.here()) < s.radius + 6.0)
-            })
-        })
-    }
-
-    /// W held along `route`, turned toward each point in turn, until `done` or the route's end; on
-    /// foot let go while a door ahead opens.
+    /// W held along `route`, turned toward each point in turn, until `done` or the route's end.
     fn follow(&mut self, route: &[Vec3], seconds: usize, done: impl Fn(&Player) -> bool) -> bool {
         self.play.key("SCAN_W", true);
         let mut next = 0;
-        let (mut finished, mut waiting) = (false, false);
+        let mut finished = false;
         for _ in 0..seconds * 60 {
             let on_foot = self.play.mode() == Mode::OnFoot;
             while next < route.len() && self.off(route[next]) < if on_foot { 1.2 } else { 8.0 } {
@@ -190,11 +174,6 @@ impl Player {
             }
             let way = (route[next] - self.here()).with_z(0.0);
             if on_foot {
-                let waits = self.door_opening();
-                if waits != waiting {
-                    self.play.key("SCAN_W", !waits);
-                    waiting = waits;
-                }
                 self.play.hero.walker.body.yaw = (-way.x).atan2(way.y);
                 self.tick([0.0; 2]);
             } else {
@@ -311,10 +290,8 @@ impl Player {
         self.go_out();
         let mut back = Vec::new();
         let mut stepped = false;
-        for turn in 0..seconds.div_ceil(20) {
-            if self.off(goal) <= near {
-                break;
-            }
+        let (mut turn, mut left) = (0, seconds.next_multiple_of(20));
+        while left > 0 && self.off(goal) > near {
             let mut way = self.way(goal);
             // Near by, a player walks straight at it before he looks for a way round.
             if way.is_none() && turn == 0 && self.off(goal) < 120.0 {
@@ -335,7 +312,12 @@ impl Player {
             // The map's way may lead by the goal and round to it, and a person who comes by it steps
             // across. Tried once, as something may stand between.
             let by = if stepped { near } else { near.max(STEP_ACROSS) };
-            self.follow(&way, 20, |p| p.off(goal) <= by);
+            // To its end at the walk's 14 m/s and some: cut off half way round, the next search may lead
+            // the other way, and back again, for ever.
+            let long: f32 = way.windows(2).map(|w| w[0].distance(w[1])).sum();
+            let time = ((long / 10.0) as usize).max(20).min(left);
+            (turn, left) = (turn + 1, left - time);
+            self.follow(&way, time, |p| p.off(goal) <= by);
             if self.off(goal) > near && self.off(goal) <= by {
                 stepped = true;
                 self.follow(&[goal], 5, |p| p.off(goal) <= near);
@@ -1124,8 +1106,8 @@ fn c04_m02s_raised_arc_puts_the_hero_down_once_every_generator_is_his() {
 /// Wizard asks for, which holds the monster to 4 and 5 m/s for some seconds at a leg's start; its
 /// flight takes longer since, and the bunker falls at 143 to 153 over 16 frame rates (docs/24, "A driven
 /// machine's step"), and at 151 to 163 over six walk seeds (2026-12-31). On the seventh, 3735928559, it does
-/// not come in time to be seen here: the monster is thrown off the Large Factory it climbs over, its two
-/// legs end there, and it makes straight for the bunker (docs/24, "A runner between two sliding leaves").
+/// not come in time to be seen here: the monster is still over the Large Factory as its escape's 20 s run
+/// out, is put back on that building's hall way (`Play::escape_too_long`), and its two legs end there.
 #[test]
 #[ignore = "needs the game install"]
 fn c04_m02s_monster_brings_the_bunker_down_and_its_command_view_with_it() {
