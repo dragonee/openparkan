@@ -161,8 +161,8 @@ and takes it. Then it picks the next. The order never ends by itself.
 - **Nothing else counts**: not what the building is worth, who defends it, or whether another
   unit is on its way there already.
 - **A flyer lands first**, at the nearest corner of the building it can stand at, and walks in.
-- **It does not stop to fight**, and leaves for a refit only when its life is down to 20% or
-  its charge to 30%.
+- **It does not stop to fight.** It does leave for a refit, though not for a battery that
+  still has over 30%.
 
 With nothing to take, it looks again every 3 to 6 seconds. A ruin has no pod, but it is
 picked all the same. So a unit may hang about one, picking it again and again. That follows

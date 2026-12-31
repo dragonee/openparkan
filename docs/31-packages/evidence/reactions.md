@@ -37,13 +37,37 @@ reason 1, is [below](#what-each-task-answers-a-hit), and a call for help, reason
 | go (`0x1002b390`), transport (`0x10031f40`), build (`0x100285c0`) | 0 | base |
 | follow (`0x1002acd0`) | **1 if armed**, within 2 × radius + 20 of the leader | base |
 | patrol (`0x1002d250`) | 1 | base |
-| search (`0x10030000`) | 1 looking for enemies, else 0 | base looking for enemies, else base only at 0.2 of life or 0.3 of charge |
+| search (`0x10030000`) | 1 looking for enemies, else 0 | base, but for a capture whose unit wants charge alone and has over 0.3 of it: 0, [below](#a-captures-gate-for-a-refit) |
 | attack (`0x10026b10`) | 0 if an order gave it, else the contact weighed against its target | base |
 | migrate (`0x1002c640`) | by where the animal and the contact stand | base |
 | refit (`0x1002e710`) | 0 | 0 |
 | upgrade (`0x10033200`) | 0 | base in its first two states, then 0 |
 | random go (`0x1002e470`) | 0 | base |
 | standby (`0x10031c80`), shutdown (`0x10031b10`), the escape (`0x1002b9f0`), boarding (`0x1002b0e0`), research (`0x1002f460`), the construction sphere (`0x10031140`) | 0 | 0 |
+
+### A capture's gate for a refit
+
+Status: *read*, and *checked* in an emulator.
+
+A search by type or on one building (`+0x5c`; a search for minerals and one for enemies are not asked)
+answers a refit by the unit's state (`0x1003004a`–`0x100300ce`):
+
+| the unit | is let go |
+|---|---|
+| [needs service](../../27-ownership/evidence.md#the-three-tests), whatever its life and its charge | **yes** |
+| needs none, its charge under half and over 0.3 | **no** |
+| needs none, its charge at 0.3 or less | yes |
+| wants ammunition alone | yes |
+
+*Let go* is the base's answer, 1 while the clan has a dock. The code compares the life with 0.2 and the charge
+with 0.3, and holds a unit over both. But it calls the charge's test (`0x1001cbe0`), which is what writes the
+charge, **only where the first test, needs service (`0x1001c700`), has answered no** (`0x1003007c`). With a yes it
+goes straight to the comparisons (`0x100300a8`), and what it reads for the charge is the word its first instruction
+pushed, the task's own address. As a float an address up to `0x3e99999a`, 1.05 GB, is no more than 0.3, so
+the unit is let go. It looks like a slip: by the figures compared, a capturer was to hold on down to a fifth of
+its life. *Checked* by running `0x10030000` with its four callees stubbed, on seven states and five addresses:
+as the table says at the four addresses under 1.05 GB, and at `0x45000000` a unit that needs service is held, down to 0.2
+of its life. That the game's heap never lies so high is *inferred*. The engine does as the table says.
 
 ### The gate
 

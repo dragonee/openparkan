@@ -248,9 +248,8 @@ pub const SERVICE_DEVICE_LIFE: f32 = 0.3;
 pub const SERVICE_CHARGE: f32 = 0.5;
 pub const SERVICE_GUNS: f32 = 0.8;
 pub const SERVICE_MAGAZINE: f32 = 0.2;
-/// A capture answers 0 for a refit unless its life is at most 0.2 or its charge at most 0.3
-/// (`0x10030000`).
-pub const CAPTURE_REFIT_LIFE: f32 = 0.2;
+/// A capture answers 0 for a refit to a unit that needs no service and has its charge under half
+/// and over this (`0x10030000`).
 pub const CAPTURE_REFIT_CHARGE: f32 = 0.3;
 /// The AI's repair decision (`0x10017c70`, docs/26, "What the AI does with the switch"): the
 /// life it switches the repair system on below and off above, and the charge it needs to
@@ -981,19 +980,23 @@ impl Task {
 
     /// The interrupt priority for a refit, reason 3 (docs/31, "Between orders"): the base's,
     /// which lets one through while a dock is reachable (`0x100018a0`), except that a capture
-    /// answers 0 to a unit that needs service or charge unless its life is at most 0.2 or its
-    /// charge at most 0.3 (`0x10030000`; one that only wants ammunition is let go), that a task
-    /// that neither moves nor fights answers 0, and that an upgrade takes the base's until it has
-    /// begun and answers 0 after (`0x10033200`).
+    /// answers 0 to a unit that wants charge alone and still has over 0.3 of it (`0x10030000`),
+    /// that a task that neither moves nor fights answers 0, and that an upgrade takes the base's
+    /// until it has begun and answers 0 after (`0x10033200`).
+    ///
+    /// The capture's gate was meant to hold a unit that needs service too, down to 0.2 of its life,
+    /// but it asks the charge only of one that does not, and else weighs what lay on the stack: the
+    /// task's own address, which as a float is as good as 0 (docs/31, "What each task answers").
     fn refit_priority(&self, condition: Condition) -> f32 {
         match self {
             Task::StayGround | Task::Shutdown | Task::Leave { .. } | Task::Reload { .. } => 0.0,
             // One begun lets nothing through (`0x10033200`-`0x10033229`).
             Task::Upgrade { state, .. } if *state != UpgradeState::Going => 0.0,
             Task::Search { search: Search::Capture(_) | Search::Building(_), .. } => {
-                let low = condition.life <= CAPTURE_REFIT_LIFE || condition.charge <= CAPTURE_REFIT_CHARGE;
-                let asks = condition.needs_service(false) || condition.charge < SERVICE_CHARGE;
-                if low || !asks { 1.0 } else { 0.0 }
+                let kept = !condition.needs_service(false)
+                    && condition.charge < SERVICE_CHARGE
+                    && condition.charge > CAPTURE_REFIT_CHARGE;
+                if kept { 0.0 } else { 1.0 }
             }
             _ => 1.0,
         }
@@ -4504,9 +4507,8 @@ mod tests {
     }
 
     /// The repair decision (`0x10017c70`) asks the life and the wear (`0x1001c700`) and neither
-    /// the charge nor the guns, which send a unit to a dock alone; a capture refuses a refit to a
-    /// unit that wants life or charge and has some, and lets one go that is only out of
-    /// ammunition (`0x10030000`).
+    /// the charge nor the guns, which send a unit to a dock alone; a capture refuses a refit only
+    /// to a unit that wants charge alone and has over 0.3 of it (`0x10030000`).
     #[test]
     fn a_worn_part_switches_repair_on_and_an_empty_gun_or_battery_only_sends_to_a_dock() {
         let whole = Condition::default();
@@ -4523,7 +4525,9 @@ mod tests {
         assert!(!whole.wants_dock());
 
         let capture = Task::search(Search::Building(-5));
-        for (c, lets) in [(worn, 0.0), (flat, 0.0), (dry, 1.0)] {
+        let hurt = Condition { life: 0.45, ..whole };
+        let hurt_and_flat = Condition { charge: 0.4, ..hurt };
+        for (c, lets) in [(worn, 1.0), (hurt, 1.0), (hurt_and_flat, 1.0), (flat, 0.0), (dry, 1.0)] {
             assert_eq!(capture.refit_priority(c), lets, "{c:?}");
         }
         assert_eq!(capture.refit_priority(Condition { charge: 0.3, ..whole }), 1.0);

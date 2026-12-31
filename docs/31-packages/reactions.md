@@ -36,8 +36,8 @@ again.
 | on *Route* or *Standby*, carrying ore, capturing, looking for minerals, going for a refit, upgrading a building, leaving one, boarding, or shut down | no | no | no |
 
 Most tasks let a unit go for a refit as long as it can reach a dock. *Standby*, being
-shut down, leaving a building and boarding do not. A unit out to capture or to look for
-minerals waits until it is down to a fifth of its life or three tenths of its charge.
+shut down, leaving a building and boarding do not. A unit out to capture goes too, unless all
+it wants is charge and it still has over three tenths.
 
 ### What is never pulled away
 

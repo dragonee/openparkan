@@ -2244,7 +2244,7 @@ read = true
 module = "Behavior.dll"
 at = "0x10030000"
 kind = "function"
-name = "search task interrupt priority: enemy mode lets engagements in (1); capture/minerals refuse reasons 0-2, 5; a capturer refits only at life <= 0.2 or charge <= 0.3"
+name = "search task interrupt priority: enemy mode lets engagements in (1); capture/minerals refuse reasons 0-2, 5; a capturer is refused a refit only where it needs no service and its charge is over 0.3 and under 0.5, the charge being unwritten where it needs service"
 doc = "docs/31-packages/evidence/orders.md"
 read = true
 
@@ -2254,6 +2254,30 @@ at = "0x10030027"
 kind = "site"
 name = "search task's interrupt priority: answers 1 to an engagement while it looks for enemies"
 doc = "docs/31-packages/evidence/orders.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1003004a"
+kind = "site"
+name = "search priority, a refit: only a capture (+0x5c) is asked its unit's state"
+doc = "docs/31-packages/evidence/reactions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1003007c"
+kind = "site"
+name = "search priority, a refit: a unit that needs service skips the charge's test, which writes the charge compared below"
+doc = "docs/31-packages/evidence/reactions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100300a8"
+kind = "site"
+name = "search priority, a refit: the life against 0.2 and the charge against 0.3, over both answering 0"
+doc = "docs/31-packages/evidence/reactions.md"
 read = true
 
 [[entry]]

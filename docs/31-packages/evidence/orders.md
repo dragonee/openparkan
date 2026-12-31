@@ -631,8 +631,8 @@ walks out of the building towards its next target ([The escape](tasks.md#the-esc
   and still another clan's, the takt goes straight to the walker
   (`0x10030352`).
 - **No fighting on the way:** its interrupt priority is 0 for engagements
-  (reasons 0–2 and 5), and for a refit unless its life is at most 0.2 or its
-  charge at most 0.3 (`0x10030000`).
+  (reasons 0–2 and 5). It goes for a refit as other tasks do, but where it wants charge alone and
+  has over 0.3 of it ([reactions.md](reactions.md#a-captures-gate-for-a-refit)).
 
 ### Capture building
 

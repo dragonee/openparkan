@@ -728,3 +728,10 @@
   ended for good.
 
   **Now:** 2026-12-31: the patrol starts again, as the game's does.
+
+- **Was:** a unit on *Search and capture* breaks off for a refit only at a fifth of its life or three tenths of its
+  charge, and one looking for minerals too.
+
+  **Now:** 2026-12-31: a capturer that needs service goes at once, whatever it has left, for its gate reads the charge
+  from a word nothing has written. What holds it is wanting charge alone, with over 0.3 of it. A search for minerals
+  is let go as other tasks are ([A capture's gate for a refit](evidence/reactions.md#a-captures-gate-for-a-refit)).
