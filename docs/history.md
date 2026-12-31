@@ -469,6 +469,15 @@ to *Sky and rendering* and *AI, scripts, packages and economy*. [40-command-mode
   **Now:** 2026-12-13: so is every building
   ([What is cut out of them](08-arealmap.md#what-is-cut-out-of-them)).
 
+- **Q:** What the areal map answers in its nine questions not read before, who asks them, and what the names are that
+  it keeps
+
+  **A:** closed 2026-12-31, read, a **negative with its control** for six of the nine: no module asks for a building at
+  a point, for the side of an outline a line crosses, for a building to be made, or for a name to be filed, forgotten or
+  looked up. The same search finds 69 calls of the slot that gives an object by its logic id. The other three
+  are asked by the game queue, by a clan's own map and by the walker's search
+  ([What the game asks the map](08-arealmap.md#what-the-game-asks-the-map)). The engine needs no names.
+
 ### [20-resources](20-resources.md)
 
 - **Was:** types 4 and 5 were guessed to tell a sampled sound from a streamed one.

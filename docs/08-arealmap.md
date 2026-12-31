@@ -127,6 +127,56 @@ Only 1 and 2 are nodes of the walker's search, beside a hall way's exits (3) and
 vertices (6). A goal or a unit on 8, 9 or 10 has no way anywhere
 ([24-motion](24-motion/evidence/driving.md#how-a-walk-joins-a-hall-way)).
 
+## What the game asks the map
+
+Status: *read* 2026-12-31.
+
+The map does more than lead walkers. It also knows every unit and building by its logic id, which areal each stands on,
+the mineral lodes, the patrol areas and the pastures. The rest of the game asks it all this through one table of
+functions (`ArealMap.dll:0x10039810`). Most of those questions are described where their answers are used. These nine are
+not, and **six of the nine nobody asks**:
+
+| slot | the question | the answer | who asks |
+|---:|---|---|---|
+| 4, `0x1001fa20` | *an object leaves the game* | nothing: it tells the object to give up its logic id by setting −1, which the object refuses | the game queue, for every unit and building it takes off its lists (`World3D.dll:0x10005fc2`) |
+| 14, `0x10020ab0` | which units and which buildings stand on areal *i* | the two lists of logic ids and their lengths | each clan's own map, whenever it refreshes the areal (`0x1000189d`) |
+| 19, `0x10020f10` | make a building from a scheme at a placement | the building | **nobody** |
+| 23, `0x100217a0` | in which building's outline, grown by a margin, a point lies | the building's id, or −1, and a point outside it | **nobody** |
+| 24, `0x10021c10` | where a line crosses the outline of the object with a given id | the first and the last side crossed, −1 and −1 for none | **nobody** |
+| 40, `0x100243d0` | *register a name for a logic id* | 1, or 0 for a name in use | **nobody** |
+| 41, `0x10024680` | *forget a name* | 1, or 0 for one it does not have | **nobody** |
+| 42, `0x10024860` | the logic id a name stands for | the id, or −1 | **nobody** |
+| 49, `0x1001e8c0` | the graph record of a node | an areal's, a sub-areal's, or a hall way's vertex or exit; none for any other kind | the walker's search (`Behavior.dll:0x10042daa`, `0x1004324c`, `0x100432ec`) and the map's own (`0x1001eeaa`) |
+
+- **An object's leaving** (slot 4). The object's `SetLogicID` refuses −1 and logs *"LogicID -1 Rejected"*
+  (`Behavior.dll:0x1000858a`, `0x100086e0`). The id is given back by the object itself as it is released
+  ([34-progression](34-progression/evidence/objectives.md#what-takes-a-dead-unit-off-a-route)). Handed no object, the slot logs *"Greate bug in Victor's code"*.
+- **What stands on an areal** (slot 14) is what a clan's AI knows of the map
+  ([31-packages](31-packages/evidence/tasks.md#where-a-search-looks)). It answers 0 for an areal past the last, and
+  logs *"bad initialization"* where the map has not as many lists as areals.
+- **The point outside a building** (slot 23) is worked out for every building within 450 m of the point. Its outline is
+  the behaviour's variable `0x203`, each corner pushed the margin further from the corners' mean. The point answered lies on the
+  line from that mean through the point asked about, past the farthest corner by a distance the asker gives.
+- **The outline's sides** (slot 24) are of an object found by its id in the game queue, not by its logic id.
+- **A node's record** (slot 49) is checked against the node it was asked for, and *"Error in Apex Logic"* is logged where
+  the two differ. One more call of it stands in a function nothing reaches (`Behavior.dll:0x10015f65`). openparkan's search
+  keeps its nodes by the same kinds.
+
+### The names
+
+**The map keeps a tree of names, and it stays empty.** A name would stand for one logic id. Nothing registers one, nothing
+asks for one, and the missions and scripts name every object by its number. So openparkan has none.
+
+### How nobody was established
+
+Every call through a slot's offset in the 16 modules was listed with where its receiver comes from: 90 at slot 19's, 38 at
+23's, 65 at 24's, 13, 14 and 2 at the names'. None of these receivers is the map. It is got in four ways, and each was
+looked for: the export `GetSystemArealMap`; interface `0x302`; the pointer an object of `Behavior.dll`, `ai.dll` or
+`iron3d.dll` keeps (`+0x48`, `+0x360`, `+0xae8`); and the landscape's own (`+0x7bec`). Where the receiver could not be
+told, the call pushes fewer arguments than the slot takes, or is a library's, for drawing or streams. *The control*, the same list at slot 21, the object by its
+logic id, finds 69 calls on the map, and at slot 44 the two that
+[file a building](#what-is-cut-out-of-them).
+
 ## Layout
 
 Each map's `Land.map` is an [NRes](01-nres.md) archive with a single member of type 12
