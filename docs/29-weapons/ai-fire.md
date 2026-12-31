@@ -24,8 +24,8 @@ sometimes let off the score ([below](#firing-without-aim)).
 ## Which target, and which part of it
 
 **The target** is picked again every 2 to 3 seconds. Depending on what the unit has been told to do, it
-aims at nothing, at a target it was given, or at one it picks for itself, such as the nearest enemy on its
-radar, out to 500 m ([25-sensors](../25-sensors/)).
+aims at nothing, at a target it was given, or at the nearest enemy on its radar, out to 500 m
+([25-sensors](../25-sensors/)).
 
 **The part** is the one that weighs most in this list. A damaged part weighs more than a whole one, up to
 twice as much when it is nearly gone, and a destroyed one weighs nothing.

@@ -46,9 +46,10 @@ Status: *read*.
 
 **The target.** The module picks one target for the unit on a timer, every 1.98 to 2.94 s
 ([When a turret lets its target go](rounds.md#when-a-turret-lets-its-target-go)), by the
-selector's mode of [25-sensors](../../25-sensors/): none, fixed, nearest,
-units only, or weighted by the areal figure (`0x100240ae`). With the target it
-picks **a part of it**, the node it will aim at
+selector's mode (`0x100240ae`): none, the target it was given, or the nearest hostile contact. The
+selector has two modes more, which weigh the contacts by their life and guns, and
+[no unit is ever in either](../../25-sensors/evidence.md#the-two-weighted-pickers-which-no-unit-uses).
+With the target it picks **a part of it**, the node it will aim at
 ([below](#the-part-the-ai-aims-at)).
 
 ### The part the AI aims at

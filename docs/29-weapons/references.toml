@@ -516,7 +516,7 @@ read = true
 module = "Behavior.dll"
 at = "0x100240ae"
 kind = "site"
-name = "fight module: goes by the selector's mode: none, fixed, nearest, units only, or weighted by the areal figure"
+name = "fight module: goes by the selector's mode: none, fixed or nearest; 3 and 4, the weighted pickers, are never asked for"
 doc = "docs/29-weapons/evidence/ai-fire.md"
 read = true
 

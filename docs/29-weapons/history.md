@@ -821,3 +821,8 @@
 
   **Now:** 2026-12-31: a building would refill its own, and has none to refill
   ([A building fills its own guns](evidence/guns.md#a-building-fills-its-own-guns)).
+
+- **Was:** the AI's fire control may also pick its target from units only, or by the areal figure.
+
+  **Now:** 2026-12-31: the selector has those two modes, and no unit is ever in either
+  ([25-sensors](../25-sensors/evidence.md#the-two-weighted-pickers-which-no-unit-uses)).
