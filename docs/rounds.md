@@ -2612,9 +2612,19 @@ close-in's two times and the capturer's gate; read the factory's name and its si
 
 **The merged tree failed three plays at first.** *The Dead City*'s wanted the research centre to stay the player's, and the two flyers told to guard it take it back; its script opens the objective again as it goes, and the win asks nothing of it. The other
 two were *The Last Gate*'s, on the play's own seed alone, and not by a fault of the round's. **The hero was thrown onto the generator's roof** as he ran in between its two sliding leaves. The engine of before the round throws him the same way, run for run,
-from 45 of 48 starts, and does as read; whether the game does is a [new question](../OPEN-QUESTIONS.md#does-a-generators-sliding-door-throw-a-runner), the queue's sixth line. The plans' player waits for a door to open now, as a person does, and steps across to a goal he is
+from 45 of 48 starts, and does as read; whether the game does was made a new question, the queue's sixth line ([closed the same day](24-motion/history.md#closed-on-this-page)). The plans' player waits for a door to open now, as a person does, and steps across to a goal he is
 walking past.
 **All plans were played on the seven seeds**: 90 plays of 91 are won or go as they should, where it was 88. *The Dead City* and *Brute Force* win on every one. The one that does not is the raid on the bunker on 3735928559: the monster is thrown off a
 Large Factory it climbs over, by the same sum of pushes.
 
 **Then the tree passed every check**: `winnable::`' 13 missions; the engine's 84 slow tests and its `quick` tier; 481 tests and 1196 of 1196 checks; `rustfmt`, `ruff`, and clippy 1.98 with `-D warnings`.
+
+**The sixth line was closed the same day**, by the player's word that a door in the original pins a machine and never throws
+it. The push-out was read again from its start. **It gathers its faces by the segment's filter**, so a doorway's quads hide no
+leaf; the engine had gathered them, and with them every shut door in the game had lost its front. 45 walks of 48
+were thrown, and none is. The plans' player waits at no door now, and walks a way to its end where he
+had looked for another every 20 s. Two things said above are corrected by it:
+- *the engine does as read* of the throw. The evidence had said that the use of that filter was not traced, and the ledger
+  that the function was not read;
+- *thrown by the same sum of pushes* of the monster on 3735928559. It is put back on the factory's hall way as its escape's 20 s run
+  out, which is the game's rule. That play still ends otherwise, and is the one of 91 that does.

@@ -1,6 +1,6 @@
 # Open questions
 
-What is being looked for in the game now. Six questions are open.
+What is being looked for in the game now. Five questions are open.
 
 - A question stays here until it is answered. It then moves, with its answer, to the
   `history.md` of its subject ([where they are](COMPLETED-QUESTIONS.md)), and what the
@@ -54,23 +54,6 @@ By the code ([evidence](docs/29-weapons/evidence/ai-fire.md#a-guns-range-and-its
    builder's battle-slot `e_gun_lc_03` is one of the 19.
 
 C02 M01's `21mwlk1`, with two flamers of 170 m, is the first to look for.
-
-## Movement and buildings
-
-### Does a generator's sliding door throw a runner?
-
-*Raised 2026-12-31, from a mission plan that ended on a generator's roof.*
-
-By the code it may, and in openparkan it does. A hero who runs in between the two leaves as they slide apart is
-thrown up to 6.4 m aside in one tick, in 74 walks of 96, and in 3 of them lands on the roof. One who waits
-until they are open walks through ([evidence](docs/24-motion/evidence/buildings.md#a-runner-between-two-sliding-leaves)).
-It has been so all along, and no recording was asked.
-
-**To try it in the original**: play *The Field Base* (`CAMPAIGN.00`, mission 3), and run at the Small Generator's
-closed door with W held and **without firing**, as a shot opens it from afar. Five or six runs are enough.
-
-**What to look for**: whether the hero is held at the leaves and then goes through, or jumps aside. If he is held, the
-engine's sum of pushes is wrong somewhere, and every doorway with two leaves will feel better once it is found.
 
 ## AI, scripts, packages and economy
 
