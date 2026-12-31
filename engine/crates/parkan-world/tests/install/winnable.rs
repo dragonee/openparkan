@@ -25,10 +25,13 @@ use glam::{Vec2, Vec3};
 use parkan_formats::gamedir;
 use parkan_sim::behaviour::Task;
 use parkan_sim::orders::{self, Order, Target};
+use parkan_world::buildings::Phase;
 use parkan_world::keys::Keys;
 use parkan_world::play::{Mode, Play};
 
 const TICK_MS: f64 = 1000.0 / 60.0;
+/// How near its goal a walk that leads by it is left for a straight line.
+const STEP_ACROSS: f32 = 12.0;
 
 /// The logical id of a mission's building `n`.
 const fn building(n: i32) -> i32 {
@@ -156,11 +159,26 @@ impl Player {
         [counts(wrap(heading(way) - heading(look))), counts(pitch(way) - pitch(look))]
     }
 
-    /// W held along `route`, turned toward each point in turn, until `done` or the route's end.
+    /// Whether a door by the hero is on its way open. It starts as he comes within its reach, and a
+    /// person stands until it is: one who runs into the leaves as they slide is thrown off his way, and
+    /// at times up onto the roof (docs/24, "A runner between two sliding leaves").
+    fn door_opening(&self) -> bool {
+        self.play.buildings.iter().any(|b| {
+            let opening = b.doors.iter().filter(|d| d.phase == Phase::Opening).flat_map(|d| &d.nodes);
+            let solid = &self.play.ground.solids[b.target];
+            opening.into_iter().any(|n| {
+                let leaf = solid.nodes.iter().find(|s| s.part == b.part && s.node == *n);
+                leaf.is_some_and(|s| s.centre.distance(self.here()) < s.radius + 6.0)
+            })
+        })
+    }
+
+    /// W held along `route`, turned toward each point in turn, until `done` or the route's end; on
+    /// foot let go while a door ahead opens.
     fn follow(&mut self, route: &[Vec3], seconds: usize, done: impl Fn(&Player) -> bool) -> bool {
         self.play.key("SCAN_W", true);
         let mut next = 0;
-        let mut finished = false;
+        let (mut finished, mut waiting) = (false, false);
         for _ in 0..seconds * 60 {
             let on_foot = self.play.mode() == Mode::OnFoot;
             while next < route.len() && self.off(route[next]) < if on_foot { 1.2 } else { 8.0 } {
@@ -172,6 +190,11 @@ impl Player {
             }
             let way = (route[next] - self.here()).with_z(0.0);
             if on_foot {
+                let waits = self.door_opening();
+                if waits != waiting {
+                    self.play.key("SCAN_W", !waits);
+                    waiting = waits;
+                }
                 self.play.hero.walker.body.yaw = (-way.x).atan2(way.y);
                 self.tick([0.0; 2]);
             } else {
@@ -287,6 +310,7 @@ impl Player {
     fn go(&mut self, goal: Vec3, near: f32, seconds: usize) -> bool {
         self.go_out();
         let mut back = Vec::new();
+        let mut stepped = false;
         for turn in 0..seconds.div_ceil(20) {
             if self.off(goal) <= near {
                 break;
@@ -308,7 +332,14 @@ impl Player {
                 back = last.into_iter().chain([goal]).collect();
             }
             let way = way.expect("one way or the other");
-            self.follow(&way, 20, |p| p.off(goal) <= near);
+            // The map's way may lead by the goal and round to it, and a person who comes by it steps
+            // across. Tried once, as something may stand between.
+            let by = if stepped { near } else { near.max(STEP_ACROSS) };
+            self.follow(&way, 20, |p| p.off(goal) <= by);
+            if self.off(goal) > near && self.off(goal) <= by {
+                stepped = true;
+                self.follow(&[goal], 5, |p| p.off(goal) <= near);
+            }
         }
         self.way_in = back;
         self.off(goal) <= near
@@ -950,6 +981,11 @@ fn c04_m01_is_won_as_its_monsters_fight_and_the_neutral_warbot_ends_the_last_on_
 /// it first, as the arc sends nobody down while a generator is another clan's. The flyer is made
 /// whole every tick with the hero: the centre's two guards shoot it down on its way.
 ///
+/// It may not stay his. Those two are `Enm1`'s, told to guard their ally's centre, and a small unit guards
+/// another clan's building by taking it (docs/31, "What each package does"): once as the mission
+/// opens, and again whenever it is lost. The player's script opens the objective again as the
+/// centre goes (`c4m2p`'s `Mission`), and asks nothing of it for the win, which is the Teleport's alone.
+///
 /// The hunt is wide. Each time a generator changes hands clan 2 sends one of the SFW Warriors that
 /// patrol about its other buildings, 150 to 450 m off, after it on a capture search. Once the drawn
 /// stride came in (docs/24, "Collision between objects") the run went so that one retook generator
@@ -963,8 +999,8 @@ fn c04_m01_is_won_as_its_monsters_fight_and_the_neutral_warbot_ends_the_last_on_
 /// with it, and whoever stands on it then, the hero made whole or not
 /// ([`c04_m02s_monster_brings_the_bunker_down_and_its_command_view_with_it`]).
 ///
-/// Won on the play's own walk seed and on 1, 3, 777, 12345 and 3735928559 (`PARKAN_WALK_SEED`), and lost
-/// on 2, where the mission fails as he hunts one sent to take the generator back (2026-12-28).
+/// Won on the play's own walk seed and on 1, 2, 3, 777, 12345 and 3735928559 (`PARKAN_WALK_SEED`,
+/// 2026-12-31).
 #[test]
 #[ignore = "needs the game install"]
 fn c04_m02_is_won_by_the_flyers_capture_the_ruins_the_generator_and_the_teleport_they_raise() {
@@ -1005,7 +1041,8 @@ fn c04_m02_is_won_by_the_flyers_capture_the_ruins_the_generator_and_the_teleport
 
     assert!(p.go_into(0), "to the ruins, at {}", p.here());
     p.wait(6.0);
-    assert_eq!(p.objectives(), [1, 0, 1, 0, 0], "3. Explore the ruins of the dead city");
+    // The centre may be `Enm1`'s by now, and its objective open again: see above.
+    assert_eq!(p.objectives()[1..], [0, 1, 0, 0], "3. Explore the ruins of the dead city");
     let teleport = p.play.units.iter().position(|u| u.name == "teleport.dat").expect("the ruins raise it");
     assert!(p.mine(teleport) && p.alive(teleport), "the player's, and standing");
 
@@ -1086,7 +1123,9 @@ fn c04_m02s_raised_arc_puts_the_hero_down_once_every_generator_is_his() {
 /// play) falls about 156 s in. It fell at 137 to 143 until the planner tested the velocity the
 /// Wizard asks for, which holds the monster to 4 and 5 m/s for some seconds at a leg's start; its
 /// flight takes longer since, and the bunker falls at 143 to 153 over 16 frame rates (docs/24, "A driven
-/// machine's step").
+/// machine's step"), and at 151 to 163 over six walk seeds (2026-12-31). On the seventh, 3735928559, it does
+/// not come in time to be seen here: the monster is thrown off the Large Factory it climbs over, its two
+/// legs end there, and it makes straight for the bunker (docs/24, "A runner between two sliding leaves").
 #[test]
 #[ignore = "needs the game install"]
 fn c04_m02s_monster_brings_the_bunker_down_and_its_command_view_with_it() {
