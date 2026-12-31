@@ -56,8 +56,8 @@ constructor (`0x1001cfb0`) and then loads the map's `Land.map` into it (`0x1001e
 random number and seeds none, and reads no switch and no limit. What it leaves:
 
 - **Every list empty**: the areals, their cells, the mineral lodes, the tactical areals, the
-  clans' types, the names scripts register, and the ids of the trees and stones filed. With no
-  clan type set, a clan's type reads 3 (`GetClanType`, `0x10020a10`).
+  clans' types, the names (which [nothing ever registers](../../08-arealmap.md#the-names)), and the
+  ids of the trees and stones filed. With no clan type set, a clan's type reads 3 (`GetClanType`, `0x10020a10`).
 - **The logical ids' table** (`0x1002b0c0`), 32 lists of buildings and 128 of units. Its two
   counters start at 0 and are bumped before they are used, so each kind's ids begin at 1. An id is
   24 bits of the counter, 7 of the machine's player number (`0x1002b1a5`–`0x1002b1b4`) and the top
