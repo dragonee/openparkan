@@ -55,9 +55,10 @@ uv run --group analysis python analysis/coverage.py --unknown MisLoad.dll
 uv run --group analysis python analysis/coverage.py --closure MisLoad.dll:0x100025f0
 ```
 
-The install is **17343 functions over 3.4 MB** of x86, and nothing in a
+The install is **17426 functions over 3.4 MB** of x86, and nothing in a
 stripped release build tells you whether you have been somewhere before.
 The ledger does, and `coverage.py` builds the map it sits on.
+What has been read so far, what has not, and what to read next is in [COVERAGE.md](COVERAGE.md).
 
 **The ledger is in two parts, in one format.** Each folder of `docs/` has a `references.toml`
 with one entry for every address its evidence cites, and `known.toml` here holds the rest: the
