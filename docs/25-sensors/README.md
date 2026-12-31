@@ -191,6 +191,13 @@ how far its radar reaches. The clan then notes every unit and building on the
 [patches of land](../08-arealmap.md) round it, hidden or not. So a camouflaged machine
 drops off the enemy's radars, but not off the map the enemy searches by.
 
+Of each thing the map keeps its kind, its owner, its place, the life it has and would have
+whole, and its guns. That is what a clan goes by when it measures
+[how strongly a place is held](../15-behaviour/functions.md#how-strongly-a-place-is-held). The
+map is taken afresh as a whole at least every 6 seconds. In between, a machine that has just
+moved can be on it twice, and a place then counts it twice (worked out from the code, not seen).
+Nothing was found that shares a map between allied clans.
+
 ## Clan relations
 
 To each other, two clans are **hostile**, **neutral** or **allied**. The mission says which,
@@ -293,8 +300,6 @@ place of the sign and the icon.
 
 - No recording we have looked at shows a machine dropping off a radar because of its
   camouflage.
-- Two of the AI's ways to choose a target weigh the distance against figures that its
-  clan's map keeps for each unit. What those figures are has not been read.
 - *Outflanking Maneuver* has five clans, and each lists its relations to four. Whether the
   game reads four lines there or five, and so what it makes of a fifth, is not known.
 - That no AI unit runs away from what it sees rests on a search of the code, not on a proof.

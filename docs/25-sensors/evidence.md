@@ -527,10 +527,9 @@ Every behaviour owns a **radar module** (`Behavior.dll:0x10023120`, at
 
 **Targets come from the hostile list.** The target selector (`0x10025410`),
 refreshed on a timer, picks by mode: none, a given target, or one of three
-pickers that walk only the hostile radar list and only within 500 — the contact
-nearest a point (`0x100254b0`), and two that weigh distance against two figures
-the clan's areal map keeps for each unit (`0x100255a0`, units only — a building
-calling it logs a warning; `0x100256e0`). What those figures are was not read.
+pickers that walk only the hostile radar list and only within 500. No unit is ever
+in two of those three: a unit fires on what it was given or on the contact nearest
+it (`0x100254b0`; [the two weighted pickers](#the-two-weighted-pickers-which-no-unit-uses)).
 And the behaviour's own
 tick scores the hostile contacts through its task stack and puts a task
 against the best (`0x10017e70`): an attack, with reason 0
@@ -552,6 +551,91 @@ against the best (`0x10017e70`): an attack, with reason 0
   its tick (`Control.dll:0x100247c0`) reads the target's node position and
   life and no signature, so camouflage does not throw off a round already
   flying — *read*.
+
+### What a clan's map keeps of each thing
+
+Status: *read*, and *derived*.
+
+The clan's SuperAI makes the map (`ai.dll:0x10005cb0`), and its table is
+`ArealMap.dll:0x10039130`, 14 slots. It holds one snapshot for each areal: a stamp, a list
+of buildings and a list of units. Beside them stands an index from logical id to areal and
+place in the list. An entry of either list is 40 bytes, filled in one go from the live object
+(`ArealMap.dll:0x10006e40`):
+
+| word | what | asked of the object |
+|---|---|---|
+| `+0x00` | logical id | `IGameObject` slot 12 |
+| `+0x04` | Type | slot 14 |
+| `+0x08` | owner, a clan's number | slot 17 |
+| `+0x0c` | x, y, z | its world matrix |
+| `+0x18` | the life it would have whole, its shield full | property 54 |
+| `+0x1c` | its guns' damage a second | device query 6 |
+| `+0x20` | the life it has left, its shield as it stands | property 38 |
+| `+0x24` | its guns: one round's damage of each, by the rounds it has left | variable `0x204` |
+
+The four figures are told in
+[15-behaviour](../15-behaviour/evidence/planner.md#what-a-strength-is). There is no figure an
+entry starts with: before the first fill there is no entry. An object that lacks one of the
+four interfaces asked, or whose owner is `0xfffe`, destroyed, gets −1 for its id, Type and
+owner and 0 for the rest (`0x10006fed`, `0x100071cc`). Device query 6 always answers, 0 for a
+machine with no gun (`Control.dll:0x1002b62b`).
+
+**Nothing but the refresh writes an entry**, and what a refresh of an areal does
+(`ArealMap.dll:0x10001840`) is also all the forgetting there is:
+
+1. Each thing the system map lists in the areal now is taken out of wherever this map had it
+   (`0x10001be0`): its old entry's id becomes −1, and its place in the index is freed
+   (`0x10001b10`). The old entry's Type, owner, place and figures stay.
+2. The areal's own old entries go, from the index and from both lists (`0x10001c70`).
+3. The lists are filled again, and the index with them (`0x10001d40`).
+
+So a thing that has left an areal is gone from it at that areal's next refresh, and nothing is
+forgotten by its age.
+
+**A unit can be on the map twice for a few seconds** (*derived*). A radar report refreshes
+only the areals in reach. A unit that has crossed from an areal out of reach into one within it
+then has a new entry, and its old one with the id −1, until the clan's own tick refreshes every
+areal, at most 5.9 s later. Two walks go by the Type and the owner and never look at the id:
+the strength about a place (`ai.dll:0x10006130`) counts such a unit twice, and the collector of
+units (`Behavior.dll:0x10015310`) hands a search the place it has left, which the search walks
+to (`0x10030e61`). Functions 35, 36 and 47 ask for the object by its id first and pass the old
+entry over (`ai.dll:0x1000c9d5`, `0x1000dd64`, `0x1000d8f9`).
+
+**Clans do not share their maps** (*read*, as a search). Slot 11 (`ArealMap.dll:0x10001760`)
+takes another clan's map in, areal by areal, where the other's stamp is the later
+(`0x10006db0`), and leaves an areal empty where it is not. Nothing calls it. A clan's map is
+kept in three places, the behaviour's `+0x54`, the SuperAI's `+0x3d8` and its brain's `+0x35c`,
+and of the calls through a pointer from any of them none is at slot 11. The control is the same
+trace, which finds slots 3, 6, 7, 9 and 12 called.
+
+### The two weighted pickers, which no unit uses
+
+Status: *read*.
+
+| mode | takes the contact with the greatest | so |
+|---|---|---|
+| 3 (`Behavior.dll:0x100255a0`) | (life left + guns) ÷ (d + 10) | the strongest, near ones first |
+| 4 (`0x100256e0`) | 1 ÷ ((d + 10) × (life left + guns + 10)) | the weakest, near ones first |
+
+*d* is the distance across the ground, strictly under 500, and the two figures are the
+clan map's `+0x20` and `+0x24`. Of equals the first listed is kept, and a contact the map does
+not hold is passed over. A building is told by its id and logged: mode 3 then answers no target,
+mode 4 goes on.
+
+**The mode is never 3 or 4.** It is the fire control's `+0x28`, and it has two writers. The
+constructor writes 2 (`0x10023ec2`). The request `0x10023f30` copies what it is handed, and
+all 20 of its calls are tasks handing it a constant:
+
+| mode | calls | tasks |
+|---|---:|---|
+| 0, none | 3 | migrate (`0x1002ca97`), shutting down (`0x10031b82`, `0x10031c03`) |
+| 1, the target given | 4 | attack |
+| 2 on its way to the target, 1 once it fights | 1 | attack's takt (`0x10027312`) |
+| 2, the nearest | 12 | every other |
+
+Nothing else reaches that word: the 30 places that form the fire control's address
+(the behaviour's `+0x35c`) are those 20, the constructor, the destructor, the resets, the fight's
+own takt and its playback, and the debug lines.
 
 ## Clan relations
 

@@ -380,7 +380,7 @@ read = true
 module = "Behavior.dll"
 at = "0x100255a0"
 kind = "function"
-name = "target picker mode 3: hostile contacts within 500, units only (a building logs a stub warning)"
+name = "target picker mode 3: of the hostile contacts within 500 the greatest (life left + guns) / (d + 10), the strongest near ones first; a building logs a warning; no unit is in the mode"
 doc = "docs/25-sensors/evidence.md"
 read = true
 
@@ -388,9 +388,9 @@ read = true
 module = "Behavior.dll"
 at = "0x100256e0"
 kind = "function"
-name = "target picker mode 4: hostile contacts within 500, 1 / ((d + 10) x (areal figure + 10))"
+name = "target picker mode 4: of the hostile contacts within 500 the greatest 1 / ((d + 10) x (life left + guns + 10)), the weakest near ones first; no unit is in the mode"
 doc = "docs/25-sensors/evidence.md"
-read = false
+read = true
 
 [[entry]]
 module = "Behavior.dll"
@@ -1581,5 +1581,117 @@ module = "Terrain.dll"
 at = "0x1005602b"
 kind = "site"
 name = "CBuilding constructor: takes its agent's ILifeSystem, 'Could not obtain ILifeSystem' without it"
+doc = "docs/25-sensors/evidence.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x100071cc"
+kind = "site"
+name = "clan areal map refresh: a unit with an interface missing or its owner 0xfffe entered as -1, -1, -1 and zeros"
+doc = "docs/25-sensors/evidence.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10001be0"
+kind = "function"
+name = "clan areal map: takes everything the system map lists in an areal now out of wherever this map had it"
+doc = "docs/25-sensors/evidence.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10001b10"
+kind = "function"
+name = "clan areal map: forgets one logical id: -1 over the id of its old entry, whose other words stay, and its place in the index freed"
+doc = "docs/25-sensors/evidence.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10001c70"
+kind = "function"
+name = "clan areal map: drops an areal's own old entries from the index and empties its two lists"
+doc = "docs/25-sensors/evidence.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10001d40"
+kind = "function"
+name = "clan areal map: files an areal's new entries in the index, logical id to areal and place in the list"
+doc = "docs/25-sensors/evidence.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10001760"
+kind = "function"
+name = "clan areal map slot 11: takes another clan's map in, areal by areal, where its stamp is the later; nothing calls it"
+doc = "docs/25-sensors/evidence.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10006db0"
+kind = "function"
+name = "clan areal map: an areal's two lists copied from another map's when its stamp is later than this one's"
+doc = "docs/25-sensors/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10030e61"
+kind = "site"
+name = "search plan, enemies: the walk to the place the clan's map has for the contact"
+doc = "docs/25-sensors/evidence.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000c9d5"
+kind = "site"
+name = "function 35: asks the clan's map for the object by the entry's id, and passes over an entry none answers"
+doc = "docs/25-sensors/evidence.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000dd64"
+kind = "site"
+name = "function 36: asks the clan's map for the object by the entry's id, and passes over an entry none answers"
+doc = "docs/25-sensors/evidence.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x1000d8f9"
+kind = "site"
+name = "function 47: asks the clan's map for the object by the entry's id, and passes over an entry none answers"
+doc = "docs/25-sensors/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002ca97"
+kind = "site"
+name = "migrate's takt: a fire control request of mode 0"
+doc = "docs/25-sensors/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10031b82"
+kind = "site"
+name = "shutting down, start: a fire control request of mode 0"
+doc = "docs/25-sensors/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10031c03"
+kind = "site"
+name = "shutting down, takt: a fire control request of mode 0"
 doc = "docs/25-sensors/evidence.md"
 read = true

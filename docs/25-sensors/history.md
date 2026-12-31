@@ -288,3 +288,12 @@
 
   **A:** closed 2026-12-28: read; brackets, frame, bars and name as a unit's, with one icon by its Type
   ([The unit marker's layout](evidence.md#the-unit-markers-layout)).
+
+- **Q:** What figures a clan's map keeps for each unit, and how two of the AI's ways to choose a target weigh
+  the distance against them.
+
+  **A:** closed 2026-12-31: life whole and left, the guns' damage a second and one round's damage of each gun,
+  copied from the live object at each refresh
+  ([What a clan's map keeps of each thing](evidence.md#what-a-clans-map-keeps-of-each-thing)). One way takes the
+  strongest contact and the other the weakest, and no unit is ever set to either
+  ([The two weighted pickers](evidence.md#the-two-weighted-pickers-which-no-unit-uses)).
