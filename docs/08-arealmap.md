@@ -146,7 +146,7 @@ not, and **six of the nine nobody asks**:
 | 40, `0x100243d0` | *register a name for a logic id* | 1, or 0 for a name in use | **nobody** |
 | 41, `0x10024680` | *forget a name* | 1, or 0 for one it does not have | **nobody** |
 | 42, `0x10024860` | the logic id a name stands for | the id, or −1 | **nobody** |
-| 49, `0x1001e8c0` | the graph record of a node | an areal's, a sub-areal's, or a hall way's vertex or exit; none for any other kind | the walker's search (`Behavior.dll:0x10042daa`, `0x1004324c`, `0x100432ec`) and the map's own (`0x1001eeaa`) |
+| 49, `0x1001e8c0` | the graph record of a node | an areal's, a sub-areal's, or a hall way's vertex or exit; none for any other kind | the walker's search (`Behavior.dll:0x10042daa`, `0x1004324c`, `0x100432ec`), and the map as it numbers [its zones](24-motion/evidence/routes.md#the-zones-which-nothing-asks-for) (`0x1001eeaa`) |
 
 - **An object's leaving** (slot 4). The object's `SetLogicID` refuses −1 and logs *"LogicID -1 Rejected"*
   (`Behavior.dll:0x1000858a`, `0x100086e0`). The id is given back by the object itself as it is released
@@ -159,13 +159,15 @@ not, and **six of the nine nobody asks**:
   line from that mean through the point asked about, past the farthest corner by a distance the asker gives.
 - **The outline's sides** (slot 24) are of an object found by its id in the game queue, not by its logic id.
 - **A node's record** (slot 49) is checked against the node it was asked for, and *"Error in Apex Logic"* is logged where
-  the two differ. One more call of it stands in a function nothing reaches (`Behavior.dll:0x10015f65`). openparkan's search
-  keeps its nodes by the same kinds.
+  the two differ. The kinds are those that [a point resolves to](#what-a-point-resolves-to) and a hall way's own; the ground,
+  a hole and a contour of a broken areal have no record. One more call of it stands in a function nothing reaches
+  (`Behavior.dll:0x10015f65`). openparkan's search keeps its nodes by the same kinds.
 
 ### The names
 
-**The map keeps a tree of names, and it stays empty.** A name would stand for one logic id. Nothing registers one, nothing
-asks for one, and the missions and scripts name every object by its number. So openparkan has none.
+**The map keeps a tree of names, and it stays empty.** It is made empty with the map
+([24-motion](24-motion/evidence/routes.md#how-the-map-is-set-up)). A name would stand for one logic id. Nothing registers one,
+nothing asks for one, and the missions and scripts name every object by its number. So openparkan has none.
 
 ### How nobody was established
 
