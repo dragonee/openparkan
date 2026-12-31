@@ -722,21 +722,41 @@ fn a_captured_bot_stands_by_until_ordered_and_with_no_order_engages_as_the_games
     // down does, a flyer too (`Behavior.dll:0x1003de0d`, `0x1003de8d`; docs/24, "Walking out").
     let (mut play, [mf1, helic, _]) = mission_01_captured(true);
     let graph = play.graph.clone().expect("an areal map");
-    let in_hole = |play: &Play| {
-        [mf1, helic].iter().any(|&b| {
+    let in_hole = |play: &Play, bots: &[usize]| {
+        bots.iter().any(|&b| {
             let p = play.battle.combat.targets[b].position;
             let r = &play.robots.iter().find(|(t, _)| *t == b).unwrap().1;
             graph.in_footprint(p.x, p.y) || r.walking_out || !r.trail.idle()
         })
     };
     let mut seconds = 0;
-    while in_hole(&play) && seconds < 60 {
-        for _ in 0..60 {
-            play.tick(tick, [0.0; 2]);
+    let mut walk_out = |play: &mut Play, bots: &[usize]| {
+        while in_hole(play, bots) && seconds < 60 {
+            for _ in 0..60 {
+                play.tick(tick, [0.0; 2]);
+            }
+            seconds += 1;
         }
-        seconds += 1;
-    }
-    assert!(!in_hole(&play), "out of the trees' boxes");
+        assert!(!in_hole(play, bots), "out of the trees' boxes");
+        seconds
+    };
+    // Both end at one corner, (729.2, 884.6). It is the helicopter's box's, 1.5 out; the warbot walks
+    // out of its own box into that one, and then out of that, each box left as it is and not joined
+    // with the other (`ArealMap.dll:0x10011de0`). So the first there is set aside for the second.
+    walk_out(&mut play, &[helic]);
+    let stood = play.battle.combat.targets[helic].position;
+    assert!(stood.truncate().distance(glam::Vec2::new(729.2, 884.6)) < 1.0, "{stood}");
+    let clear = |p: glam::Vec3| graph.usable(p.x, p.y) && !graph.in_footprint(p.x, p.y);
+    let aside = (0..16)
+        .map(|k| stood + (glam::Vec2::from_angle(k as f32 * std::f32::consts::PI / 8.0) * 40.0).extend(0.0))
+        .find(|&p| [-6.0, 0.0, 6.0].iter().all(|&d| clear(p + glam::Vec3::new(d, d, 0.0))))
+        .expect("open ground 40 m off");
+    let robot = &mut play.robots.iter_mut().find(|(t, _)| *t == helic).unwrap().1;
+    robot.walker.put(aside);
+    robot.walker.from = (robot.walker.body.position, robot.walker.body.yaw);
+    let seconds = walk_out(&mut play, &[mf1, helic]);
+    let corner = play.battle.combat.targets[mf1].position;
+    assert!(corner.truncate().distance(stood.truncate()) < 1.0, "the same corner: {corner}");
     eprintln!("clear of the trees {seconds} s after the capture");
     let at: Vec<_> = [mf1, helic].iter().map(|&b| play.battle.combat.targets[b].position).collect();
     for _ in 0..600 {

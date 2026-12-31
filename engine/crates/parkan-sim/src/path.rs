@@ -65,6 +65,9 @@ pub const ESCAPE_SPEED_ANIMAL: f32 = 20.0;
 /// normals of the edges at the hole's nearest corner (`0x1003ea66`-`0x1003ea92`), at
 /// [`LEAVE_SPEED`] (`0x1003f37a`).
 pub const LEAVE_REACH: f32 = 5.0;
+/// How far out each corner of a footprint that cuts an areal's edge is moved to make the contour a
+/// walker standing in it walks out of (`ArealMap.dll:0x10011576`).
+pub const CONTOUR_REACH: f32 = 1.5;
 pub const LEAVE_SPEED: f32 = 7.0;
 /// A walk onto a hall way's exit from the areals makes first for a point this far beyond the
 /// exit, on the line from the first vertex it links to (`Behavior.dll:0x100383c7`-`0x10038466`).
@@ -292,9 +295,10 @@ pub struct Graph {
     /// The footprints that meet each walkable areal.
     holes_of: Vec<Vec<usize>>,
     /// A broken areal's holes as the game keeps them: its footprints, each that meets another
-    /// joined into one contour with it ([`unite`]), indices into [`Graph::contours`].
+    /// joined into one contour with it ([`unite`]), where that lies wholly inside the areal;
+    /// indices into [`Graph::contours`].
     obstacles_of: Vec<Vec<usize>>,
-    /// The holes the broken areals keep, one for each run of footprints that meet on an areal.
+    /// The contours of the footprints on the broken areals, one for each run that meet on one.
     contours: Vec<Vec<Vec2>>,
     /// Each areal's centre as the map's load leaves it ([`load_centre`]).
     centres: Vec<Vec2>,
@@ -454,6 +458,15 @@ fn meet(a: &[Vec2], b: &[Vec2]) -> bool {
             .any(|i| (0..b.len()).any(|j| crosses(a[i], a[(i + 1) % a.len()], b[j], b[(j + 1) % b.len()])))
 }
 
+/// Whether `contour` lies wholly inside `polygon`: every corner in it and no edge across its own
+/// (`ArealMap.dll:0x10018090`, asked where the two do not cross).
+fn within(polygon: &[Vec2], contour: &[Vec2]) -> bool {
+    let edges = |of: &[Vec2]| (0..of.len()).map(|k| (of[k], of[(k + 1) % of.len()])).collect::<Vec<_>>();
+    let (outer, inner) = (edges(polygon), edges(contour));
+    contour.iter().all(|&p| inside(polygon, p))
+        && !inner.iter().any(|&(p, q)| outer.iter().any(|&(a, b)| segments_meet(p, q, a, b)))
+}
+
 /// Where the line from `p` to `q` crosses the edge from `a` to `b` (`Behavior.dll:0x10022060`):
 /// how far along the edge and how far along the line, each from 0 to 1, ends included; none where
 /// either falls outside that or the two are within [`PARALLEL`] of each other.
@@ -576,6 +589,14 @@ fn unite(a: &[Vec2], b: &[Vec2]) -> Option<Vec<Vec2>> {
         }
     }
     None
+}
+
+/// A counter-clockwise contour with each corner moved `by` out along the normal of its two edges'
+/// unit directions summed (`ArealMap.dll:0x10013190`).
+fn moved_out(contour: &[Vec2], by: f32) -> Vec<Vec2> {
+    let n = contour.len();
+    let along = |k: usize| unit(contour[(k + 1) % n] - contour[k % n]);
+    (0..n).map(|k| contour[k] - left(unit(along(k + n - 1) + along(k))) * by).collect()
 }
 
 /// A footprint's box across the ground, [`SNAP`] wider all round.
@@ -899,10 +920,11 @@ impl Graph {
     ///
     /// A piece of an areal a footprint broke is the game's sub-areal, measured from the corners
     /// the game traces it by ([`Graph::outline`], [`sub_areal_centre`]), and walked across inside
-    /// that outline, round every footprint that meets the areal ([`Graph::local_points`]).
+    /// that outline, round every contour that lies wholly inside the areal ([`Graph::local_points`]).
     ///
     /// The holes a broken areal keeps for its local path are its footprints with each run of those
-    /// that meet joined into one contour ([`Graph::join_holes`]).
+    /// that meet joined into one contour, where that crosses no edge of the areal
+    /// ([`Graph::join_holes`]).
     ///
     /// STAND-IN: docs/24-motion/evidence/routes.md#the-local-path -- the footprints' edges are cut into the
     /// triangles, what lies inside goes, and each areal's triangles that still hang together make
@@ -980,14 +1002,22 @@ impl Graph {
 
     /// Every areal the grid lists over the box from `lo` to `hi`.
     /// Each broken areal's holes as `MBrokenAreal::Divide` keeps them (`ArealMap.dll:0x10010b10`):
-    /// a footprint joins the areal's holes, one inside a hole becomes that hole and one that meets
-    /// a hole becomes their union. So each run of the areal's footprints that meet one another is
-    /// one contour, the outer contour of their union ([`unite`]); a pair whose union does not trace
-    /// stays two. The same run on several areals is one contour.
+    /// a footprint inside a hole becomes that hole and one that meets a hole becomes their union, so
+    /// each run of the areal's footprints that meet one another is one contour, the outer contour of
+    /// their union ([`unite`]); a pair whose union does not trace stays two. The same run on several
+    /// areals is one contour.
+    ///
+    /// **Only a contour that lies wholly inside a sub-areal is kept for a hole**
+    /// (`0x1001112d`-`0x10011177`), and so an obstacle of the local path. One that crosses a
+    /// sub-areal's edge is cut out of its outline instead (`0x100111e2`), and the outline is all
+    /// the local path has of it.
     fn join_holes(&mut self) {
         let mut runs: HashMap<Vec<usize>, Vec<usize>> = HashMap::new();
         let mut contours: Vec<Vec<Vec2>> = Vec::new();
         let mut obstacles_of = vec![Vec::new(); self.map.areals.len()];
+        let whole: Vec<Vec<Vec2>> = (0..self.map.areals.len())
+            .map(|a| if self.holes_of[a].is_empty() { Vec::new() } else { self.polygon(a) })
+            .collect();
         for (a, list) in self.holes_of.iter().enumerate() {
             let mut left: Vec<usize> = list.clone();
             while let Some(first) = left.first().copied() {
@@ -1015,7 +1045,7 @@ impl Graph {
                     contours.extend(joined);
                     (start..contours.len()).collect()
                 });
-                obstacles_of[a].extend(indices.iter().copied());
+                obstacles_of[a].extend(indices.iter().copied().filter(|&c| within(&whole[a], &contours[c])));
             }
         }
         self.contours = contours;
@@ -1409,9 +1439,26 @@ impl Graph {
     /// a walker in the hole that `from` lies in: from the hole's corner nearest it, across the
     /// ground, [`LEAVE_REACH`] along the sum of the outward unit normals of the corner's two
     /// edges (`0x1003e9a2`-`0x1003ea92`). None outside every hole.
+    ///
+    /// The hole is the contour the areal keeps, where it lies wholly inside the areal (kind 9 of
+    /// slot `0xc0`, `0x1003e864`), and else the footprint that cut the areal's edge, its corners
+    /// moved [`CONTOUR_REACH`] out (kind 10, `0x1003e8c2`; `ArealMap.dll:0x10011576`).
+    ///
+    /// STAND-IN: docs/24-motion/evidence/driving.md#walking-out -- on an areal a footprint covers
+    /// whole, which keeps no contour at all (kind 8), the walker goes back into the last areal it
+    /// held a place in (`Behavior.dll:0x1003dea1`-`0x1003e119`), where this walks it out of the
+    /// footprint.
     pub fn leave_hole(&self, from: Vec3) -> Option<Vec3> {
         let p = from.truncate();
-        let hole = self.contours.iter().chain(&self.holes).find(|f| inside(f, p))?;
+        let areal = self.areal_at(p.x, p.y);
+        let kept = areal.and_then(|a| {
+            self.obstacles_of[a].iter().map(|&c| &self.contours[c]).find(|c| inside(c, p)).cloned()
+        });
+        let cut = || {
+            let prints = areal.map_or(&[][..], |a| &self.holes_of[a]).iter().map(|&h| &self.holes[h]);
+            prints.map(|h| moved_out(h, CONTOUR_REACH)).find(|c| inside(c, p))
+        };
+        let hole = kept.or_else(cut).or_else(|| self.holes.iter().find(|f| inside(f, p)).cloned())?;
         let n = hole.len();
         let k = (0..n).min_by(|&a, &b| hole[a].distance(p).total_cmp(&hole[b].distance(p)))?;
         let outward = |a: Vec2, b: Vec2| {
@@ -2799,6 +2846,18 @@ mod tests {
         cut.carve(&[rectangle([18.0, 24.0], [22.0, 26.0])]);
         assert_eq!((cut.edge_runs(12, 3), cut.edge_runs(12, 0), cut.edge_runs(7, 1)), (2, 1, 2));
         assert!(cut.broken[7] && cut.broken[12]);
+        // It lies wholly inside neither, so neither keeps it for a hole, an obstacle of the local
+        // path: it is part of each one's outline (`ArealMap.dll:0x1001112d`-`0x10011177`). A walker
+        // standing in it leaves by its corner moved 1.5 out, along (1, 1) here, and 5 along the
+        // sum of the edges' outward normals from there (`0x10013190`, `Behavior.dll:0x1003e8c2`).
+        assert!(cut.obstacles_of[7].is_empty() && cut.obstacles_of[12].is_empty());
+        let out = cut.leave_hole(Vec3::new(21.5, 25.5, 0.0)).expect("a way out").truncate();
+        let corner = Vec2::new(22.0, 26.0) + Vec2::splat(CONTOUR_REACH / 2f32.sqrt());
+        assert!((out - corner - Vec2::splat(LEAVE_REACH)).length() < 1e-3, "{out}");
+        // Two that meet, one of them across the edge, are no hole either.
+        cut = Graph::new(squares(5, 5, &[]));
+        cut.carve(&[rectangle([18.0, 24.0], [22.0, 26.0]), rectangle([21.0, 23.0], [25.0, 25.0])]);
+        assert!(cut.obstacles_of[7].is_empty() && cut.obstacles_of[12].is_empty());
         // The local path goes round the one contour: from below the stones to above them along
         // x = 27, the line cuts the union and the walk makes for its corner (28, 24) pushed out,
         // where with the two apart it would push the second stone's corner (24, 24) into the first.
