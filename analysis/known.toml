@@ -1290,9 +1290,9 @@ read = false
 module = "ArealMap.dll"
 at = "0x1000a400"
 kind = "function"
-name = "MHallWay::LoadFromResource"
-doc = "the binary's own assertion text"
-read = false
+name = "MHallWay::LoadFromResource: the building's stream 17, its vertices and links, then its list of exits"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
 
 [[entry]]
 module = "ArealMap.dll"
@@ -1306,9 +1306,9 @@ read = false
 module = "ArealMap.dll"
 at = "0x1000b950"
 kind = "function"
-name = "MHallWay::GrowLinkedZone"
-doc = "the binary's own assertion text"
-read = false
+name = "MHallWay::GrowLinkedZone: a building's own points numbered at +0x50; nothing calls it"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
 
 [[entry]]
 module = "ArealMap.dll"
@@ -1322,9 +1322,9 @@ read = false
 module = "ArealMap.dll"
 at = "0x1001ee30"
 kind = "function"
-name = "M_ISystemArealMap::GrowLinkedZone"
-doc = "the binary's own assertion text"
-read = false
+name = "M_ISystemArealMap::GrowLinkedZone: a number spread in rings over every link, whatever its flags"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
 
 [[entry]]
 module = "ArealMap.dll"
@@ -1346,9 +1346,9 @@ read = false
 module = "ArealMap.dll"
 at = "0x10022d80"
 kind = "function"
-name = "M_ISystemArealMap::OnRemoveStatic"
-doc = "the binary's own assertion text"
-read = false
+name = "M_ISystemArealMap::OnRemoveStatic: the id taken off every areal that holds it, those built and linked again"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
 
 [[entry]]
 module = "ArealMap.dll"
@@ -1390,6 +1390,32 @@ at = "0x1001e2cb"
 kind = "site"
 name = "areal map load: the per-areal load, 120 bytes an areal"
 doc = "docs/08-arealmap.md"
+read = true
+
+# --- the areal map's cutting, ../docs/24-motion/evidence/routes.md: list code and a log ---
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10007c50"
+kind = "function"
+name = "a broken areal's tree of static ids made empty, 16 nodes at a time"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10012f00"
+kind = "function"
+name = "a list of sub-areals copied over another, 160 bytes each with its four arrays: Divide's result kept"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10017990"
+kind = "function"
+name = "the signed angle between two vectors across the ground: only logged, as OnAddStatic's 'StaticContour Angle' and by the map's own check"
+doc = "docs/24-motion/evidence/routes.md"
 read = true
 
 # --- cadence, condition, bot power, minds, ../docs/23-economy/ ---------------

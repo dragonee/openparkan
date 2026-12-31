@@ -46,6 +46,33 @@ end and one vertex with flag 4 toward the joint. On Tut_1 and KM_4 every exit st
 walkable areal, and the two halves' flag-4 vertices are 6.96 and 8.24 apart.
 So the only link across either canyon runs over the deck.
 
+### How the map is set up
+
+Status: *read*.
+
+`CreateSystemArealMap` (`ArealMap.dll:0x10014440`) makes the object, 0x2ac bytes, through its
+constructor (`0x1001cfb0`) and then loads the map's `Land.map` into it (`0x1001e0d0`,
+[08-arealmap.md](../../08-arealmap.md)). The constructor asks the landscape nothing, draws no
+random number and seeds none, and reads no switch and no limit. What it leaves:
+
+- **Every list empty**: the areals, their cells, the mineral lodes, the tactical areals, the
+  clans' types, the names scripts register, and the ids of the trees and stones filed. With no
+  clan type set, a clan's type reads 3 (`GetClanType`, `0x10020a10`).
+- **The logical ids' table** (`0x1002b0c0`), 32 lists of buildings and 128 of units. Its two
+  counters start at 0 and are bumped before they are used, so each kind's ids begin at 1. An id is
+  24 bits of the counter, 7 of the machine's player number (`0x1002b1a5`–`0x1002b1b4`) and the top
+  bit for a building.
+- **The twelve build schemes**, read afresh from `BuildDat.lst` for every map (`0x1001d358`). For
+  each of the twelve names in the module's own order (`0x1001ce90`,
+  [32-builder](../../32-builder/evidence.md)) it reads on to a line that holds the name, `//` and what
+  follows cut off, takes the number after it, and then that many lines' quoted paths
+  (`0x1001d3b5`–`0x1001d52e`). So a scheme out of that order, or one left out, runs the file to its
+  end; that, a missing file and an empty path all end in *"SystemArealMap panic: BuildDat.lst is
+  corrupted"*. There is no default for any of it.
+
+**The engine** starts the same way in what bears on play: the same twelve schemes, ids from 1 with
+the top bit on a building, and a map with nothing cut out of it.
+
 ### The shape of the areals
 
 **The areals are not all convex** (*measured*). 10,441 of the 34,662 areals
@@ -85,6 +112,14 @@ kind 10, a tree or a stone (`0x1001f68e`), and asks one thing more:
   (`0x1001f6c0`–`0x1001f960`). Event 1, after a move, takes the add's path and
   so re-files nothing, and event 0 is passed over.
 
+**A felled tree or stone is taken off as it leaves the world**, 5 s after it falls on 79 of the 81
+kinds ([26-damage](../../26-damage/evidence/life.md#vegetation-and-rock-carry-node-life)).
+`DeleteGameObject` hands it to its parent to detach (`World3D.dll:0x1000886c`), the landscape tells
+its child handler 3 (`Terrain.dll:0x1008a913`), and slot 3 calls `OnRemoveStatic`
+(`ArealMap.dll:0x1001f7b0`): each areal it was filed on is built again without it, and it and its
+walkable neighbours are linked again. **The engine** does so (2026-12-31,
+`a_felled_trees_hole_is_taken_off_the_areals_as_it_leaves_the_world`).
+
 **Every tree and stone a mission places reaches it.** `iron3d.dll`'s mission
 load makes the landscape first, class 1 with no parent (`0x100a2322`), and from
 the same routine (`0x100a26c3` → `0x100a3ea0`) the mission's records sorted by
@@ -114,37 +149,100 @@ boxes are huge: `s_tree_0_87`'s is 92 × 113 m, `s_stn_0_13`'s 64 × 139 m.
 
 **Which areals** (`0x10022580`). A walkable areal is broken when its box
 overlaps the footprint's and its polygon meets it (`0x10018150`: a corner of
-either inside the other, or two edges crossing). Each broken areal is built
-again (`0x10011900`). It, its walkable neighbours and the areals under
+either inside the other, or two edges crossing). Each broken areal keeps the ids
+filed on it in a tree, by id, and is given one sub-areal, the areal's own corners
+(`0x10007760`). It is built again from the start whenever its list of ids changes: the
+sub-areals reset to the whole areal (`0x10025b10`), every contour dropped, and then one
+`Divide` for each id still filed, **in rising order of the id** (`0x10011900`). An object's id has
+its class in its high bits ([40-command-mode](../../40-command-mode/evidence.md#which-units-the-bind-lets-go)),
+so the buildings, class 3, are cut before the trees and stones, class 10, and each kind by its place
+in the queue. The areal, its walkable neighbours and the areals under
 hall-way vertices are then linked again (`0x10023240`). An areal left with
 no static is made whole (`0x10007920`).
 
-**Divide** (`MBrokenAreal::Divide`, `0x10010b10`) runs once per static,
-starting from the whole areal:
+### How a footprint is cut out of an areal
 
-1. The footprint joins the areal's holes. One inside a hole becomes that
-   hole; one crossing a hole becomes their union. *Measured* over the 28 missions
-   with a hero, 90 pairs of the 564 footprints meet on a walkable areal they both
-   break, on 106 areals, in 53 runs. The engine makes each run one hole for the
-   local path, the outer contour of their union traced from a
-   corner outside the other and turning at each crossing of their edges
-   (`footprints_that_meet_on_an_areal_are_one_hole_the_outer_contour_of_their_union`).
-2. A sub-areal the footprint crosses is replaced by what is left of it
-   outside the footprint, traced as one or more polygons (`0x1000fe00`). An
-   edge along the footprint gets no neighbour. The tracer names itself in its two
-   panics, *"GenerateSubAreal(): Logical Error"* (`0x100100ea`, `0x1001024e`), and
-   steps round the two contours through trees of their points, its other panics
-   being *MTree::FindPrev* and *FindNext* errors (`0x1001032a`, `0x100103fc`).
-   **It keeps every point it passes** (*read* 2026-12-18,
-   [Which points a sub-areal keeps](#which-points-a-sub-areal-keeps-and-where-its-centre-falls)).
-   A sub-areal the footprint lies
-   wholly inside is kept whole, the footprint a hole in it. So **a stone in
-   the middle of an areal leaves the links as they were**. A sub-areal inside
-   the footprint is dropped.
-3. On a crossing, the footprint's contour with each corner moved 1.5 out is
-   kept (`0x10013190`). It only classifies points.
+Status: *read*, and *measured*.
 
-The footprint lies in no sub-areal, so it is not walkable.
+`MBrokenAreal::Divide` (`0x10010b10`) runs once per static on the broken areal's three lists: its
+sub-areals (`+0x30`), its **holes** (`+0x44`) and its **inflated contours** (`+0x58`). Everything is
+flat, in x and y. Areals and footprints both turn counter-clockwise (*measured*: 34,662 areals, the
+rings of the 32 designs of `BuildDat.lst` and of every building the missions place, and the 68 meshes
+of `static.rlb`), nothing turns one that does not, and the rules below need it.
+
+**First the footprint is merged with the holes**, each hole asked once, in order
+(`0x10010c28`–`0x10010f9d`):
+
+- the footprint lies inside the hole: it becomes the hole;
+- the two cross: it becomes the outer contour of their union (`0x10010430`);
+- the hole lies inside the footprint: the hole is dropped;
+- otherwise the hole is kept as it is.
+
+"Inside" is every corner inside (`0x10017b90`) and no two edges crossing, and "cross" is two edges
+crossing strictly within both (`0x10017f80`), so contours that only touch stay two.
+
+**The union** starts from the leftmost corner of the two contours, the hole's or the footprint's, and
+of two as far left the footprint's first. It goes forward, and at every crossing turns onto the
+other contour, going forward again, until it is back at the corner it began at. Every corner and
+every crossing passed is kept, in that order. So a gap the two enclose between them is filled in.
+Nothing but coming back ends the walk: it marks no crossing and has no count.
+
+**Then each sub-areal is weighed against what came of it** (`0x10010fc1`–`0x10011700`):
+
+| the footprint and the sub-areal | what becomes of the sub-areal | the summary's count |
+|---|---|---|
+| cross | replaced by the pieces left of it outside the footprint | `nHit` |
+| the footprint wholly inside | kept, and **the footprint is filed as a hole** | `nInside` |
+| the sub-areal wholly inside the footprint | dropped | `nKill` |
+| apart | kept | `nOutside` |
+
+**So a hole is only ever a contour that lies wholly inside one sub-areal.** A footprint that crosses a
+sub-areal's edge, or one merged with a hole that then does, is no hole: it is part of the outlines of
+what is left. What is kept of it apart from that is its inflated contour, one copy for each piece: the
+static's own footprint, before any merging, with each corner moved 1.5 m out along the normal of its two
+edges' directions summed (`0x10011543`–`0x10011594`, `0x10013190`). That classifies points and gives a
+walker standing there a way out ([Walking out](driving.md#walking-out)), and does nothing else.
+
+**The crossings** (`0x1000f880`) are worked out edge against edge, the first contour's edges in order
+and the second's within each, and filed in a tree for each edge, ordered along it (`0x10011e90` puts
+one in; `0x10012040`, `0x100120e0` and `0x100126f0` find an edge's first and the next). Each holds its
+point, the other contour's edge, its twin there, how far along the edge it lies, and whether it has been
+passed.
+
+- Two edges whose directions' cross product is within 10⁻⁶ of 0 give none, and log *"Lines are
+  parallel... warning"*. So outlines that share a stretch of edge meet at their other edges only.
+- A crossing strictly inside both edges counts. One at an end counts by which way the second contour
+  passes over the first there, so that a corner lying on an edge is taken once and not twice. Going to
+  the left over it, the first's edge counts at its start and not at its end; going to the right, at
+  its end and not at its start. In a cut the second's edge goes by the same end as the first's, and in
+  a union by the other (`0x1000fa02`–`0x1000fad4`, the last argument, 1 and 0).
+
+**A piece** is traced from the first crossing not yet passed, by the sub-areal's edges in order, until
+none is left ([Which points a sub-areal keeps](#which-points-a-sub-areal-keeps-and-where-its-centre-falls)).
+**Nothing is dropped for being small, and nothing is joined**: there is no least area, no least width
+and no snapping of points.
+
+**What can fail.** The trees' errors (*"MTree<T>::Get()"*, *"MTree::FindNext Error"*, *"MTree::FindPrev
+Error"*) and *"MBrokenAreal::Divide()"*, a hole and a footprint that cross and file no crossing, are
+thrown. `OnAddStatic` and `OnRemoveStatic` each catch them (`0x10022cce`, `0x10023188`), log *"\*\*\*
+Error: M_ISystemArealMap::OnAddStatic( … ) raised an exception:"*, both under that name, and return
+there and then: the areals not yet built again stay as they were, and no link is made again. The
+tracer's *"GenerateSubAreal(): Logical Error"* (`0x100100ea`, `0x1001024e`) is only logged, and the walk
+goes on.
+
+*Measured*, by these rules over the 28 missions with a hero: the 564 footprints break 1394 areals, 1773
+times over, and nothing fails. Of the sub-areals weighed, 1521 were crossed, 128 held the footprint
+whole, 99 lay inside it and 147 stood apart. 406 pairs of edges are parallel, and **no crossing falls
+on an edge's end**. What is left is **1592 sub-areals** and **113 holes** on 60 areals: 1044 areals in one
+piece, 252 in two or more, and **98 with nothing left**, 98,432 m² in all, each inside a footprint.
+
+**The engine** cuts the footprints into the areals' triangles instead (a stand-in,
+[In the engine](#in-the-engine)). Its pieces are the same on 1388 of the 1394. On four the game has a
+sliver of its own or a corner clipped by less than 0.2 m; on one the engine leaves a strip 0.02 m wide
+along the areal's edge, under the footprint; and on areal 108 of `Tut_1` two parts joined by a neck
+0.02 m wide are one sub-areal in the game and two pieces here. Since 2026-12-31 it keeps for holes only
+the contours that lie wholly inside an areal, where it took every footprint on it for an obstacle of the
+local path.
 
 **Links.** A broken areal gets no links of its own. A sub-areal's edge links
 only where it lies on one of the areal's own edges. It links to the walkable
@@ -168,9 +266,14 @@ the control). **The engine** shuts such an edge as read, and otherwise links a p
 the pieces its triangles touch across the areal's edges (a stand-in,
 [The local path](#the-local-path)). The cost is the distance between the centres across the
 ground + 1 (`0x10017660`, which reads x and y alone), and a
-sub-areal's centre is its vertices' average. A point on a broken areal
-resolves to its sub-areal, else to a hole, else to an inflated contour
-(`0x10024110`).
+sub-areal's centre is its vertices' average. *Measured* by these rules over the same missions: every
+sub-areal edge on an areal's edge finds its counterpart, and every link has its like the other way.
+
+**What a point on a broken areal is** (`0x10024110` → `0x10011cf0`, `0x10011de0`): the first sub-areal
+whose outline holds it, unless one of the areal's holes holds it too, which makes it a hole (kind 9);
+in no sub-areal, the first inflated contour that holds it (kind 10); and in none of these, the broken
+areal itself (kind 8), which is what an areal swallowed whole answers, no piece having been traced on
+it and so no contour kept (93 of the 98).
 
 ***Ballen's Crossing*'s central stone** (*measured*). On C02 M02,
 `s_stone_07` stands at (1026, 1031). Its box, 68.6 × 56.3 m, reaches off to
@@ -317,23 +420,51 @@ behaviour takes its ring off, and only while it stands:
   their only callers.
 - **A building's contour is one state word.** Its behaviour answers variable `0x203`
   (`Behavior.dll:0x1000a611`) from its `+0x968`: 1 the `.bas` outer ring, 2 the octagon, anything
-  else none (`0x1000a764`). The word has ten writers: the constructor's 1 (`0x1000397f` →
-  `0x10003a1f`), and nine in the construction sphere's show (*"ShowUpgrade: Started"*,
-  `0x100312de`): 1 at `0x100310bb`, `0x10031177`, `0x10031646` and `0x10031a7e`, 2 at
-  `0x10031342` and `0x10031746`, and 0 at `0x10031377` and `0x1003177b`, each phase's followed by
-  the slot-50 call that files the building again. So **what takes a ring off is a phase of the
+  else none (`0x1000a764`). The word has nine writers: the constructor's 1 (`0x1000397f` →
+  `0x10003a1f`), and eight in the construction sphere's task, *"ShowUpgrade"*. Five of the eight file the
+  building again at once through slot 50: 2 at `0x10031342` and `0x10031746`, 0 at `0x10031377` and
+  `0x1003177b`, and the 1 that ends the show (`0x10031a7e`). Three write 1 and file nothing: the task's
+  set-up (`0x10031177`), a start with no phase (`0x10031646`) and **the task's own clearing**
+  (`0x100310bb`), which its destructor runs (`0x10035f3c`). So **what takes a ring off is a phase of the
   building's own construction sphere**, and the show's end puts it back.
 - **A death touches none of it.** The death path stops for a building before the death time and
   message `0x15` (`Control.dll:0x100110ab`,
   [26-damage](../../26-damage/evidence/life.md#hit-points)), so its shell stays in the queue
-  under its id. The behaviour's killed branch (`Behavior.dll:0x10004d65`–`0x10004df4`) sets flag
-  `0x1000`, which ends every later takt at once (`0x10004d54`), empties the walker, and empties
-  its order list through `0x10017c20`, which calls the behaviour's **own** slot 45
-  (`0x10005560`) — not the areal map's. `+0x968` stays 1, and no string in any module names a
-  ruin, a wreck or debris.
+  under its id. The behaviour's next takt sees the owner word `0xfffe`, sets flag `0x1000`
+  (`Behavior.dll:0x10004d79`) and, for an object with no machine of its own at `+0x70`, which is every
+  building, returns (`0x10004d76`–`0x10004d83`); every later takt returns at once (`0x10004d54`). It
+  never comes to the clear a unit's death gets (`0x10004dc2`), which destroys the tasks. `+0x968` stays
+  what it was, and no string in any module names a ruin, a wreck or debris.
 
-So a destroyed building's ring stays cut, and when a later static breaks one of the same areals
-the rebuild asks the shell, gets its ring, and cuts the same hole again. The search: every call
+**A building killed while its sphere runs keeps the hole of that moment, for good** (*read*). Its
+show's task is neither run again nor destroyed, so no later phase writes the word, nothing files it, and
+an areal built again asks the shell and gets the same answer. By the phase it died in
+([32-builder](../../32-builder/evidence.md#the-construction-sphere)):
+
+| | killed after | its hole |
+|---|---|---|
+| a new building | 0 to 30 s | none; it was taken off as the sphere started, and the ground under the shell is walked over |
+| | 30 to 41 s | the octagon round its sphere, radius ÷ cos(π/8) + 20 |
+| a building being upgraded | 0 to 25 s | its ring |
+| | 25 to 50 s, when the new one takes its place | the octagon |
+| the building an upgrade made | 0 to 4 s | the octagon |
+
+A new building can be killed so early, though no round meets it: a blast hurts it hidden
+([26-damage](../../26-damage/evidence/hits.md#what-a-hidden-node-is-left-out-of)).
+
+**A capture leaves the word and the map apart** (*read*). It destroys every task of a building
+(`0x10008f26`), so one captured while its sphere runs has its word back at 1 with nothing filed: the hole
+stays what the phase had cut until a static next breaks one of those areals, and is the ring after that.
+
+**A building taken out of the world tells nobody.** An upgrade deletes the old one at the swap
+(`0x10033703`), slot 3 passes over class 3, and nothing calls `OnRemoveStatic` for it. Its id stays
+filed and answers nothing from then on (`ArealMap.dll:0x1000f788`), so its octagon goes from each areal as
+that is next built again. The new building does that at once: it files its ring as it attaches and an
+octagon as its own sphere starts, and *measured* over the 20 upgrade steps of the twelve schemes the old
+octagon stands out of the new one by 0.42 m at most.
+
+So a building destroyed with no sphere up keeps its ring cut, and when a later static breaks one of the
+same areals the rebuild asks the shell, gets its ring, and cuts the same hole again. The search: every call
 through `+0xb0` and `+0xb4` (slots 44 and 45) in every module, a pointer loaded into a register
 first counted too, returns the four on the areal map — the tree's and the stone's
 (`ArealMap.dll:0x1001f960`, `0x1001f7b0`) and the building's two filings (`Behavior.dll:0x10006078`,
@@ -341,12 +472,14 @@ first counted too, returns the four on the areal map — the tree's and the ston
 `0x10017c4d` are on the behaviour's own table, and `Behavior.dll:0x10043515`, `iron3d.dll:0x100cd2e5`
 and `Terrain.dll:0x10053d63` on tables of functions. Its control is the building's filing
 itself, which it finds; and the same sweep at `+0xc8` in `Behavior.dll` returns the show's five
-calls of slot 50 and one call on another object (`0x10043117`). *Inferred*, not followed: a
-building killed while its sphere runs keeps the contour that phase left, since its takt, and the
-show with it, stops.
+calls of slot 50 and one call on another object (`0x10043117`).
 
 **The engine** cuts each live building's contour, cuts them all again when one changes, and keeps
-a destroyed building's as it was last filed, as the game does.
+a destroyed building's as it was last filed, one killed under its sphere among them, as the game does
+(`a_building_killed_under_its_construction_sphere_leaves_the_hole_its_phase_had`). Since 2026-12-31 an
+upgraded building has its own ring for a hole and nothing else
+(`c03_m01s_factory_leaves_no_hole_of_the_old_one_once_it_is_upgraded`): the engine had kept the old
+one's octagon for good, with the new building's exits under it.
 
 ## Ways into and through a building
 
@@ -391,12 +524,26 @@ The tail takes three shapes: all −1 on 1034, (−1, 0, −1, 0, −1, −1, �
 the eighteen, and a node index with 1 beside it, four times over, on 44. So the tail is not `0xFFFFFFFF`
 throughout.
 
-*Not established* beside it: the door list a link opens
-(`ArealMap.dll:0x1000b170`, [Walking into a building](buildings.md#walking-into-a-building))
-is four dwords at the live link's `+0x28`, which is past the forty bytes the
-load copies, so whether the 44 tails above are where it comes from is not read.
-The opener takes each of the four that is not −1, asks the building for that
-child's class and, on class 12, `CICLS_DOOR`, opens it.
+**So the doors a passage opens are in the building's file** (*read*). The tail is four pairs, a node and a
+mask of states, and the four dwords at the live link's `+0x28`, past the forty bytes the load copies, are
+the items that play those four nodes, looked up as the building's behaviour attaches: `MHallWay` slot 21
+(`0x1000bce0`) asks each door and elevator of the building which nodes its channels play and puts its item
+beside each pair that names one (`0x10009910`). The opener (`0x1000b170`) takes each of the four that is
+not −1, asks the building for that item's class and, on class 12, `CICLS_DOOR`, opens it. What a link then
+asks of its door is under [A leg inside a building](driving.md#a-leg-inside-a-building-and-its-doors).
+
+**The load asks nothing more of the file.** After the links it makes the hall way's list of **exits**
+(`0x10009ef0`, `0x1000a5c6`): one record of 56 bytes for each vertex with flag 1, 4, `0x20000` or
+`0x40000`, holding the vertex and no link yet, and its place in the list kept at the vertex's `+0x58`, −1
+on the others. That list is what slot 11 walks.
+
+**What a link's item answers, by its class** (`0x10009cb0`): class 12 the door's test (`0x10009b40`), class
+11 an elevator's (`0x100099c0`), and any other class, or no item, 0, which is shut. An elevator's answer is
+one bit of nine. Standing, it is `0x10` to `0x100`, by which of five levels its progress, property `0x71`
+with its sign turned, rounds to. Moving, it is `0x200` to `0x1000`, by the run between two levels it is in
+and which way its switch word sends it, and 0 off either end. It also hands back the time left, the part of
+the step not yet done × property `0x70`; a door that stands hands back 60. Nothing ships an elevator (0 of
+1066 components, against 56 doors), and every shipped mask is −1, 0 or 1, none of them an elevator's bit.
 
 ### Who relinks a hall way
 
@@ -504,6 +651,46 @@ first and the goal second (`Behavior.dll:0x10036865`–`0x1003695a`), it starts
 from the first (`0x10020915`–`0x10020986`), and each step takes the links of the
 node it is on (`0x10042c80`). So a walk **into** a building needs a link in,
 and a walk out a link out.
+
+### The zones, which nothing asks for
+
+Status: *read*, and *measured*.
+
+**The game numbers the parts of the map that hang together.** At the end of the map's load, and of every
+static added or taken off (`ArealMap.dll:0x1001e65f`, `0x10022cb6`, `0x10023170`), `0x1001e790` puts −1 in
+every areal's `+0x24` and every sub-areal's `+0x2c`. Then, areal by areal, from each walkable areal or
+sub-areal that still has none, it takes the next number, from 1, and spreads it (`GrowLinkedZone`,
+`0x1001ee30`). That goes out in rings along every link of the node it is on, whatever the link's flags, a
+building's exits and points among them, and numbers what has none. What already has another number is left as
+it is, with *"\*\*\* M_ISystemArealMap::GrowLinkedZone(): Logical error"* logged.
+
+**Inside a building the number is written once.** A vertex keeps its own at `+0x4c`, −1 from the building's
+file (`0x1000a553`) and reset by nothing. So after the first static that finds the building linked, a zone
+stops at its exits, and the two banks of a canyon stop being one zone over their bridge.
+
+**Nothing reads it.** The search takes no zone and compares none: a goal it cannot reach is found out by
+running out of links, or of its 2048 nodes ([The search](#the-search)). Inside the module the two fields
+are read by the numbering alone, to see whether a node still has none (`0x1001e872`, `0x1001e82a`). Of the
+three ways to the number from outside:
+
+- slot 51 of the areal map answers where it is kept, and its two calls are the spreading's own
+  (`0x1001ee41`, `0x1001eed1`);
+- `MHallWay` slots 24 and 25 answer a vertex's `+0x4c` and `+0x50`, and the one call of either is slot 51's
+  (`0x1001ed00`);
+- slot 6 hands out an areal, whose number would be `+0x20` of what it answers. Each read at `+0x20` in a
+  function that asks slot 6 goes through the areal's record first, and so reads its *walkable* word. That
+  word's readers, 19 of them in four modules, are the control: `Behavior.dll:0x1003bd67` is one.
+
+`MHallWay` has a `GrowLinkedZone` of its own (`0x1000b950`), over a building's points alone, for the number at
+`+0x50`. No call reaches it and no table holds it, where the same search finds the areal map's two callers.
+
+*Measured*: the 33 maps have 92 zones as they load, with nothing cut out of them. Ten have one, and 15 more
+than one over 2500 m². The largest holds over 0.99 of the walkable ground on 18, and least of it, 0.40, on
+*Mission.03.bis*. Cut about their statics, the maps of the 28 missions with a hero go from 80 zones to 102;
+their bridges, taken as links, make it 95. So on *The Iron Monster*'s KM_4 the larger bank is 0.59 of the
+walkable ground, and the two banks together 0.999.
+
+**The engine** keeps no zones, and needs none.
 
 ### Where a walker may be sent
 
@@ -642,7 +829,9 @@ Status: *read*.
 The generator (`0x10038e00`, from the takt at `0x1003d719`) takes the head of the
 global queue as its finish, and the place the last leg ended as its start. Its outline
 is the sub-areal's polygon or the whole areal's, and its obstacles every hole of a broken
-areal (`0x10039002`–`0x10039089`); an unbroken areal gives it none, and a leg across one
+areal (`0x10039002`–`0x10039089`), which are the contours that lie wholly inside one sub-areal
+([How a footprint is cut out of an areal](#how-a-footprint-is-cut-out-of-an-areal)): one that crosses
+an edge is part of the outline. An unbroken areal gives it none, and a leg across one
 that is not convex still has the outline to turn by. It logs a start or a finish inside
 an obstacle contour (`0x10039365`, `0x10039337`).
 
@@ -814,8 +1003,8 @@ and fetches that contour to walk out of ([Walking out](driving.md#walking-out)).
 ### In the engine
 
 **The engine** (2026-12-20) runs the generator as read before each place of a walker's walk on the
-ground (`parkan_sim::local`): inside the outline the game traces the piece by, round every footprint
-that meets the areal, or inside the whole areal's polygon with none
+ground (`parkan_sim::local`): inside the outline the game traces the piece by, round every contour
+that lies wholly inside the areal (2026-12-31), or inside the whole areal's polygon with none
 (`the_outline_is_rounded_at_the_corner_of_its_notch_pushed_in`,
 `an_obstacle_is_rounded_by_its_shorter_side_off_each_corner_the_start_sees_past`,
 `a_corner_pushed_into_another_obstacle_has_the_contour_walked_from_crossing_to_crossing`). It runs

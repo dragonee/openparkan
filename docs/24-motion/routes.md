@@ -45,15 +45,19 @@ Things that stand on the ground are cut out of it, and routes go round the hole.
 
 - **A tree or a stone** cuts out the whole box its model fits in, laid flat on the
   ground: a tree's canopy, and not only its trunk. Some are very large. One tree's
-  box is 92 × 113 m, and one stone's 64 × 139 m.
+  box is 92 × 113 m, and one stone's 64 × 139 m. Shoot one down and its hole goes with
+  it, five seconds later.
 - **A building** cuts out the outline of its ground plan. While a building's
   construction sphere is up, the hole can be an eight-sided one round the sphere, or
   none for a while.
-- **A destroyed building's hole stays for good.** Routes keep going round it.
+- **A destroyed building's hole stays for good.** Routes keep going round it. One
+  destroyed while it is still going up leaves the hole it had at that moment: none in its
+  first 30 s, and after that the eight-sided one, which is wider than the building.
 
 Where two holes overlap they become one. An areal that is cut through falls into
-separate pieces, and each piece is then a step of its own. A stone in the middle of
-an areal leaves its steps as they were.
+separate pieces, and each piece is then a step of its own, however small: a corner left
+over beside a building counts as much as a field. An areal that lies wholly under one
+thing is gone. A stone in the middle of an areal leaves its steps as they were.
 
 **A ground unit cannot be sent to a point inside a hole.** One that stands idle in a
 hole walks out of it ([driving.md](driving.md#walls-holes-and-bad-ground)).
@@ -101,6 +105,10 @@ A goal is refused when:
 - it lies inside a hole, for a ground unit;
 - no way is found. The search gives up after looking at 2,048 places.
 
+Nothing tells the search beforehand that there is no way. The game does number the parts
+of a map that hang together, and never looks at the numbers. On 23 of the 33 maps there is
+more than one such part.
+
 The old route is thrown away before the new one is looked for, so a unit whose goal is
 refused is left with neither.
 
@@ -139,7 +147,8 @@ crosses it:
 1. It draws a straight line to the next place. If nothing is in the way, it goes.
 2. If the line runs through a hole, or out of the areal and back, it deals with the
    nearest of these first. It goes round a hole by the shorter way, and round a bend
-   in the areal's own edge by the smaller turn.
+   in the areal's own edge by the smaller turn. A hole that reaches over the areal's
+   edge counts as part of that edge.
 3. It heads for the last corner it can see on that side, and stands off it: by about
    1.4 m at a right angle, by less at a blunter one. From there it starts again.
 4. If the spot beside the corner lies in another hole, or outside the areal, it goes

@@ -222,7 +222,8 @@ or 20 m/s for an animal, whatever its own speed.
 
 **Inside the outline of a tree, a stone or a building.** An idle unit that does not
 count itself inside the building walks out from the nearest corner of the outline,
-7 m at a square corner, at 7 m/s.
+7 m at a square corner, at 7 m/s. If the outline covers the whole piece of the map it
+stands on, it goes back towards the last piece it was on instead.
 
 An order given during either walk waits until it is over.
 

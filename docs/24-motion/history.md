@@ -2,6 +2,44 @@
 
 ## Closed on this page
 
+- **Q:** The shape of the hole a building leaves when it is killed while still being built.
+
+  **A:** **read** 2026-12-31: the one its construction sphere's phase had filed last, for good. A new
+  building leaves none in its first 30 s and the octagon round its sphere from then on; one being
+  upgraded its ring for 25 s and then the octagon
+  ([A building is a static too](evidence/routes.md#a-building-is-a-static-too)). The engine had that
+  right. It did not take off a felled tree's or stone's hole, nor the octagon of a building an upgrade
+  had replaced, which lay over the new one's exits for good; it does both now.
+
+- **Q:** How the game cuts an outline out of an areal, point by point.
+
+  **A:** **read** and *measured* 2026-12-31, the whole of it
+  ([How a footprint is cut out of an areal](evidence/routes.md#how-a-footprint-is-cut-out-of-an-areal)):
+  the merging with the holes, the crossings at an edge's end, the walk round a union, the order the
+  statics are cut in, and what is thrown and who catches it. The engine's pieces are the same on 1388 of
+  1394 areals. It took every footprint on an areal for an obstacle of the local path, where only a
+  contour wholly inside a sub-areal is one, and walked a unit out of the union of the footprints about it
+  where the game takes the one footprint, 1.5 m out; both are now as read.
+
+- **Q:** Whether the doors a passage opens are listed in the building's file.
+
+  **A:** **read** 2026-12-31: they are. A link's tail is four pairs of a node and a mask, and the
+  building's items that play those nodes are found as its behaviour attaches
+  ([The hall-way gates](evidence/routes.md#the-hall-way-gates-in-the-shipped-buildings)). The items were
+  read on 2026-12-20 for the walk in, and the line had stayed open here.
+
+- **Q:** What the areal map's linked zones are, and whether a search refuses a goal in another.
+
+  **A:** **read** and *measured* 2026-12-31: the numbered parts of the map that hang together, 92 on the
+  33 maps, and **nothing reads the number**
+  ([The zones](evidence/routes.md#the-zones-which-nothing-asks-for)). The engine keeps none.
+
+- **Q:** How the areal map is set up, and whether the engine starts the same way.
+
+  **A:** **read** 2026-12-31: empty lists, ids from 1 and the twelve build schemes, with no random number
+  drawn, no switch asked and no default ([How the map is set up](evidence/routes.md#how-the-map-is-set-up)).
+  The engine does.
+
 - **Q:** What frees a flyer beside a pod room's wall.
 
   **A:** **read** 2026-12-24: nothing of its own does, and
@@ -1752,6 +1790,21 @@
   [08-arealmap](../08-arealmap.md)).
 
 ## Readings since corrected
+
+- **Was:** a building's death empties its walker and its order list, as a unit's does, and its contour's
+  word stays 1.
+
+  **Now:** 2026-12-31: a building's takt returns before that clear, so its tasks stand where they were and
+  the word is what its sphere's phase had left
+  ([A building is a static too](evidence/routes.md#a-building-is-a-static-too)). Had the clear run, the
+  sphere's task would have put the word back to 1 as it was destroyed.
+
+- **Was:** every footprint cut out of an areal joins its holes, and so is an obstacle of the local path;
+  and the tracer of a sub-areal panics on meeting a crossing twice.
+
+  **Now:** 2026-12-31: a hole is a contour that lies wholly inside one sub-areal, and one that crosses an
+  edge is in the outline alone; and that message is logged, the walk going on
+  ([How a footprint is cut out of an areal](evidence/routes.md#how-a-footprint-is-cut-out-of-an-areal)).
 
 - **Was:** the medium walker in C02 M03's Small Warehouse (`22mwlk1`) is pressed into its floor by the
   low ceiling: 2.85 m, as the pair would push its agent sphere, and then 0.28 m, from a node sphere of

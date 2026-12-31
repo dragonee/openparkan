@@ -1282,6 +1282,14 @@ read = true
 
 [[entry]]
 module = "ArealMap.dll"
+at = "0x10007760"
+kind = "function"
+name = "makes an areal broken: its id tree, and one sub-areal with the areal's own corners and edges"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
 at = "0x10007920"
 kind = "function"
 name = "broken areal with no static left: the areal made whole"
@@ -1302,6 +1310,14 @@ at = "0x10009910"
 kind = "function"
 name = "fills a live link's +0x28 to +0x34 with the items whose channels play its door nodes"
 doc = "docs/24-motion/evidence/driving.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x100099c0"
+kind = "function"
+name = "an elevator's test: its state as one bit of nine, five levels and four runs between them, and the time left"
+doc = "docs/24-motion/evidence/routes.md"
 read = true
 
 [[entry]]
@@ -1334,6 +1350,14 @@ at = "0x10009cb0"
 kind = "function"
 name = "a link's gate: its item's class sends it to the door's test (12) or an elevator's (11)"
 doc = "docs/24-motion/evidence/driving.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10009ef0"
+kind = "function"
+name = "a hall way's list of exits made: a 56-byte record for each vertex with flag 1, 4, 0x20000 or 0x40000"
+doc = "docs/24-motion/evidence/routes.md"
 read = true
 
 [[entry]]
@@ -1394,9 +1418,25 @@ read = true
 
 [[entry]]
 module = "ArealMap.dll"
+at = "0x1000a553"
+kind = "site"
+name = "hall-way load: a vertex's zone number at +0x4c set to -1"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
 at = "0x1000a568"
 kind = "site"
 name = "hall-way load: a 56-byte link, the file's forty bytes to its front"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1000a5c6"
+kind = "site"
+name = "hall-way load: the list of exits made once the links are in"
 doc = "docs/24-motion/evidence/routes.md"
 read = true
 
@@ -1517,6 +1557,14 @@ module = "ArealMap.dll"
 at = "0x1000b745"
 kind = "site"
 name = "MHallWay slot 11: a pass for flags 0x20000 and 0x40000 that adds no link"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1000bce0"
+kind = "function"
+name = "MHallWay slot 21: every link's items found, the vertices' links made, their own zone numbers -1"
 doc = "docs/24-motion/evidence/routes.md"
 read = true
 
@@ -1682,9 +1730,33 @@ read = true
 
 [[entry]]
 module = "ArealMap.dll"
+at = "0x10010430"
+kind = "function"
+name = "the outer contour of two that cross: from the leftmost corner forward, turning onto the other at every crossing"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
 at = "0x10010b10"
 kind = "function"
 name = "MBrokenAreal::Divide: the footprint merged with the holes; each sub-areal hit gives S - P, one inside keeps P as a hole, one inside P is dropped"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10010c28"
+kind = "site"
+name = "Divide: the footprint weighed against each hole in turn, inside it, crossing it, round it or apart"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10010fc1"
+kind = "site"
+name = "Divide: each sub-areal weighed against the footprint; one held whole files it as a hole"
 doc = "docs/24-motion/evidence/routes.md"
 read = true
 
@@ -1701,6 +1773,14 @@ module = "ArealMap.dll"
 at = "0x10011413"
 kind = "site"
 name = "Divide: which contour a trace starts on, by the sign of the two edges' cross product"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10011543"
+kind = "site"
+name = "Divide: the static's own footprint copied and inflated by 1.5, once for each piece traced"
 doc = "docs/24-motion/evidence/routes.md"
 read = true
 
@@ -1746,6 +1826,54 @@ read = true
 
 [[entry]]
 module = "ArealMap.dll"
+at = "0x10011cf0"
+kind = "function"
+name = "a point on a broken areal: the first sub-areal that holds it, or the hole that holds it too"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10011de0"
+kind = "function"
+name = "a point on a broken areal: the first inflated contour that holds it"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10011e90"
+kind = "function"
+name = "a crossing put into its edge's tree, ordered along the edge"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10012040"
+kind = "function"
+name = "the first of an edge's crossings under a node of its tree"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x100120e0"
+kind = "function"
+name = "the next crossing along an edge"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x100126f0"
+kind = "function"
+name = "the next crossing along an edge, from a node's right side"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
 at = "0x10013190"
 kind = "function"
 name = "contour inflated: each corner moved out along its averaged edges' normal (1.5 for a static's)"
@@ -1765,6 +1893,14 @@ module = "ArealMap.dll"
 at = "0x100135c6"
 kind = "site"
 name = "sub-areal centre: 100 points drawn over a 30 m square about the mean, then 200 over 100 m, to lie inside"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10014440"
+kind = "function"
+name = "CreateSystemArealMap, exported: the 0x2ac-byte object made by its constructor and the map loaded into it"
 doc = "docs/24-motion/evidence/routes.md"
 read = true
 
@@ -1794,11 +1930,43 @@ read = true
 
 [[entry]]
 module = "ArealMap.dll"
+at = "0x10017f80"
+kind = "function"
+name = "two contours cross: a pair of edges crossing strictly within both"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
 at = "0x10018150"
 kind = "function"
 name = "two contours meet: a corner of either inside the other, or two edges crossing strictly"
 read = true
 doc = "docs/24-motion/evidence/routes.md"
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1001cfb0"
+kind = "function"
+name = "SystemArealMap's constructor: every list empty, the id table, the twelve build schemes read from BuildDat.lst; no random draw"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1001d358"
+kind = "site"
+name = "SystemArealMap's constructor: BuildDat.lst opened"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1001d3b5"
+kind = "site"
+name = "SystemArealMap's constructor: each registered scheme's line found by its name, its count and its quoted paths read"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
 
 [[entry]]
 module = "ArealMap.dll"
@@ -1834,9 +2002,65 @@ read = true
 
 [[entry]]
 module = "ArealMap.dll"
+at = "0x1001e65f"
+kind = "site"
+name = "the map's load: the zones numbered after the links"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1001e790"
+kind = "function"
+name = "numbers the parts of the map that hang together: every areal and sub-areal -1, then each still without one spread from"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1001e82a"
+kind = "site"
+name = "zones: a sub-areal that has no number yet"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1001e872"
+kind = "site"
+name = "zones: an areal that has no number yet"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
 at = "0x1001eab0"
 kind = "site"
 name = "a whole areal's centre: its record's, at height 0"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1001ed00"
+kind = "site"
+name = "areal map slot 51: a hall-way node's number, by MHallWay slot 24"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1001ee41"
+kind = "site"
+name = "GrowLinkedZone: slot 51 asked where the first node's number is kept"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1001eed1"
+kind = "site"
+name = "GrowLinkedZone: slot 51 asked where a linked node's number is kept"
 doc = "docs/24-motion/evidence/routes.md"
 read = true
 
@@ -1994,6 +2218,22 @@ read = true
 
 [[entry]]
 module = "ArealMap.dll"
+at = "0x10022cb6"
+kind = "site"
+name = "OnAddStatic: the zones numbered again"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10022cce"
+kind = "site"
+name = "OnAddStatic's handler: an exception of the cutting logged, nothing linked again"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
 at = "0x10022deb"
 kind = "site"
 name = "OnRemoveStatic: the id looked up in every broken areal, marked gone and the areal listed"
@@ -2013,6 +2253,22 @@ module = "ArealMap.dll"
 at = "0x10023168"
 kind = "site"
 name = "OnRemoveStatic: MHallWay slot 11 run on every building's hall way"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10023170"
+kind = "site"
+name = "OnRemoveStatic: the zones numbered again"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10023188"
+kind = "site"
+name = "OnRemoveStatic's handler: the same, under OnAddStatic's name"
 doc = "docs/24-motion/evidence/routes.md"
 read = true
 
@@ -2117,6 +2373,22 @@ module = "ArealMap.dll"
 at = "0x10025b10"
 kind = "function"
 name = "a sub-areal given the areal's own corners"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1002b0c0"
+kind = "function"
+name = "MLogicIDMap's constructor: 32 lists of buildings, 128 of units, both counters 0, the player number's 7 bits"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x1002b1a5"
+kind = "site"
+name = "MLogicIDMap's constructor: GetNetPlayerNum's low 7 bits put at bit 24 of every id"
 doc = "docs/24-motion/evidence/routes.md"
 read = true
 
@@ -3178,6 +3450,14 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x10035f3c"
+kind = "site"
+name = "the construction sphere's task destroyed: its clearing run, which sets the contour's word to 1 and files nothing"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x1003642b"
 kind = "site"
 name = "world graph constructor: +0x38 = 0.7, the share a link's cost is scaled up by at random"
@@ -4050,6 +4330,14 @@ doc = "docs/24-motion/evidence/routes.md"
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x1003bd67"
+kind = "site"
+name = "SetTarget reads the areal record's first flag word, through slot 6"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x1003bd8a"
 kind = "site"
 name = "MWalker::SetTarget: the goal's areal, +0xc4, asked of the areal map at the goal itself"
@@ -4434,6 +4722,30 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x1003dea1"
+kind = "site"
+name = "walk-out check: a place of kind 8, 'Code mast be inreachable', goes back into the last polygon held"
+doc = "docs/24-motion/evidence/driving.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1003dec3"
+kind = "site"
+name = "walk-out check, kind 8: a walker that has held no areal stays"
+doc = "docs/24-motion/evidence/driving.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1003decc"
+kind = "site"
+name = "walk-out check, kind 8: the last areal's or sub-areal's polygon fetched, its corner nearest the unit found"
+doc = "docs/24-motion/evidence/driving.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x1003e15e"
 kind = "site"
 name = "walk-out check: an idle flyer over an areal of word 0 is given order 20, the escape, at the head of its list"
@@ -4495,6 +4807,22 @@ kind = "site"
 name = "walker: 'Leave Obstacle' -- a place in a hole or an inflated contour fetches that contour to walk out of"
 read = false
 doc = "docs/24-motion/evidence/driving.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1003e864"
+kind = "site"
+name = "walk out of a hole, kind 9: the hole fetched by the areal map's slot 55"
+doc = "docs/24-motion/evidence/driving.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1003e8c2"
+kind = "site"
+name = "walk out of a hole, kind 10: the inflated contour fetched by the areal map's slot 57"
+doc = "docs/24-motion/evidence/driving.md"
+read = true
 
 [[entry]]
 module = "Behavior.dll"
@@ -10790,6 +11118,14 @@ at = "0x10008473"
 kind = "site"
 name = "the parent files a placed object at the place the mission file gives, before it is set down"
 doc = "docs/24-motion/evidence/ground.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x1000886c"
+kind = "site"
+name = "DeleteGameObject: the object's parent told to detach it, IGameObject slot 5"
+doc = "docs/24-motion/evidence/routes.md"
 read = true
 
 [[entry]]

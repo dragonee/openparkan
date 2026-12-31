@@ -1036,7 +1036,16 @@ move, whose live top speed is over 0.5 and over its floor (`0x100051b0`–`0x100
 - **Out of a hole** ("Leave Obstacle !!!!!!!!", `0x1003e81d`): a place of kind 9 or 10. From
   the contour's corner nearest the unit, **5 along the sum of the outward unit normals of its
   two edges** (`0x1003e9a2`–`0x1003ea92`), 7.1 m at a right angle, queued the same way
-  (`0x1003f0c0`) at **7 m/s** (`0x1003f37a`).
+  (`0x1003f0c0`) at **7 m/s** (`0x1003f37a`). The contour of kind 9 is the hole, the union of the
+  footprints that make it (`0x1003e864`); of kind 10, a footprint that crosses the areal's edge, its
+  corners moved 1.5 m out (`0x1003e8c2`,
+  [routes.md](routes.md#how-a-footprint-is-cut-out-of-an-areal)).
+- **Out of an areal swallowed whole**, kind 8 (`0x1003dea1`), which logs *"Warning!!! Code mast be
+  inreachable"* and is reached all the same: 93 of the 1394 broken areals answer it. It goes back into
+  the last areal or sub-areal the walker held a place in (`+0x78`, `+0x7c`): from the corner of that
+  polygon nearest it, 5 along the sum of the *inward* normals (`0x1003decc`–`0x1003e119`), at the same
+  7 m/s. A walker that has held none stays (`0x1003dec3`). **The engine** walks such a unit out of the
+  footprint instead (a stand-in).
 
 Either sets `+0x164`, and **what is asked meanwhile waits**: `SetTarget` keeps the goal and
 sets `+0x54` (`0x1003bb99`), and the dropper's tail hands it back once the queues have run dry

@@ -67,11 +67,16 @@ attaches (`Behavior.dll:0x10006078`), so a building cuts its `.bas` outer ring o
 the areals and links its own exits in. An areal something is cut out of is *broken*,
 and what is left of it is a set of *sub-areals*.
 
-**A building destroyed keeps its ring cut for good** (*read* 2026-12-15). A filing
+How a contour is cut out of an areal, point by point, is in
+[24-motion](24-motion/evidence/routes.md#how-a-footprint-is-cut-out-of-an-areal).
+
+**A building destroyed keeps its hole for good** (*read*). A filing
 takes a static off before it asks its contour, so only a building filed with none
 loses its hole. The contour, the behaviour's `+0x968`, is written by its constructor
-and its construction sphere's phases alone. The shell stays in the game queue, and an
-areal cut again asks it afresh and gets the same ring. See
+and its construction sphere's task alone, and a building's death neither runs that task
+again nor destroys it. The shell stays in the game queue, and an areal cut again asks it
+afresh and gets the same contour: its ring, or what the sphere's phase had made it. A tree
+or a stone is taken off as it leaves the world. See
 [24-motion](24-motion/evidence/routes.md#a-building-is-a-static-too) and
 [24-motion](24-motion/evidence/routes.md#who-relinks-a-hall-way).
 
@@ -114,9 +119,9 @@ Status: *read*, `ArealMap.dll:0x10024110`.
 | 0 | no areal |
 | 1 | an unbroken areal |
 | 2 | a sub-areal of a broken one |
-| 9 | a hole in a broken one |
-| 10 | an inflated contour in a broken one |
-| 8 | the broken areal itself, and none of those |
+| 9 | a hole in a broken one: a contour that lies wholly inside one of its sub-areals |
+| 10 | a contour that crosses a sub-areal's edge, moved 1.5 m out |
+| 8 | the broken areal itself, and none of those: an areal swallowed whole |
 
 Only 1 and 2 are nodes of the walker's search, beside a hall way's exits (3) and
 vertices (6). A goal or a unit on 8, 9 or 10 has no way anywhere

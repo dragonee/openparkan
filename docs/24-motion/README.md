@@ -61,15 +61,13 @@ Not read in the code, or not settled:
 
 - whether a flat battery slows a machine: a search found nothing that does it, which
   is not a proof;
-- what would ever set the two marks on the ground that make a machine's search skip
-  it, as no shipped map has them;
+- what would ever set the two marks on a piece of ground that make a machine looking for
+  the ground under it pass over that piece, as no shipped map has them;
 - whether placing a building cuts the water around it;
 - what a pod room's ceiling and the rim of the pad do to a medium walker too tall for
   the room, and whether a tall unit can pass beside the hanging canopy in the Small
   Tower;
 - where a "go" order into a building sends a unit exactly;
-- whether the doors a passage opens are listed in the building's file;
-- the shape of the hole a building leaves when it is killed while still being built;
 - how a network client's trees and stones are placed;
 - what the see-through `NE_S…` faces in buildings are, and why openparkan draws the
   Large Factory's inside red where a recording shows lavender and white;
