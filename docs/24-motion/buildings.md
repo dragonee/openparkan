@@ -194,7 +194,7 @@ sets out for the player's bunker after a minute.
 | steepest slope | 17° | 24° |
 | the pod | 12.5 m down | 12.0 m down |
 | the recording's hero | 8.5 s, from the apron to the capture | about 12 s, from the ramp's top to command mode |
-| openparkan's hero, not shooting | 8.2 s | 14.6 s, 3.25 of them at the door |
+| openparkan's hero, not shooting | 8.0 s | 14.2 s, 2.7 of them at the door |
 
 **The Small Generator** is two mirrored halves. The recording's hero comes from the
 south: down a 19 m ramp to the sliding doors, through the green corridors, and

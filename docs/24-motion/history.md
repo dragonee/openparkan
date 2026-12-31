@@ -2,6 +2,15 @@
 
 ## Closed on this page
 
+- **Q:** Whether a generator's sliding door throws a runner, as openparkan's did.
+
+  **A:** **read** and *measured* 2026-12-31: it does not. The player who knows the original said so, and the push-out
+  read again from its start shows why: it gathers its faces by the segment's filter, so the quads in a doorway are
+  not among them and hide no leaf ([A runner between two sliding leaves](evidence/buildings.md#a-runner-between-two-sliding-leaves)).
+  The engine gathered them. That took the fronts off all 56 of the game's doors, and the hero sank in between the two
+  leaves' edges: 45 walks of 48 were thrown, and none is now. Where the filter goes had stood in the evidence as *not
+  traced*, and the function as unread in the ledger, while the engine was taken to do as read.
+
 - **Q:** The shape of the hole a building leaves when it is killed while still being built.
 
   **A:** **read** 2026-12-31: the one its construction sphere's phase had filed last, for good. A new
@@ -2292,3 +2301,10 @@
   flyers only; a machine with contact points stands on those, and the hero's centre is 1.39 up and the
   warrior's, of 2.46, 1.09. Both spheres reach under the deck, by 0.20 and 1.38, into the cap
   ([The cap where two halves meet](evidence/ground.md#the-cap-where-two-halves-meet)).
+
+- **Was:** a flyer is thrown by a building's faces as a runner is by a sliding door's leaves: on 1 walk seed of 26
+  C04 M02's monster went from (742, 1445, 156) to (778, 1408, 87) in an eighth of a second over the Large Factory.
+
+  **Now:** 2026-12-31: no push moved it. Its escape off the building had lasted 20 s, and the game puts such a unit on
+  the building's hall way (`Behavior.dll:0x1002c41f`, *"LEAVE IS TOO !!!"*), in one tick, from any height it still
+  counts as the building's.

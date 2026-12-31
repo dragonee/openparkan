@@ -49,7 +49,9 @@ most detailed mesh, in three steps:
    it have not already given. A face hidden behind another does not push, and
    the whole push is never longer than four times the sphere's radius.
 
-Tree leaves are marked so that they neither stop nor push.
+Tree leaves are marked so that they neither stop nor push. Nor does the invisible face that spans
+a doorway hide the door behind it, so a shut door holds a machine off with its whole front. A door
+can pin a machine against a wall or a ceiling. It does not throw it.
 
 **A robot's sphere counts as at most 7.5 m in radius here**, however big the
 robot is. That limit is what lets large robots out of the factories that build

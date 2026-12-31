@@ -261,7 +261,13 @@ its end, with its end moved by B's accumulated push this pass less A's
    Unlike the ground contact's hold this one has no 20 from which the radius is
    kept. The push it returns is added to P (`0x1001e007`):
    - **Gather.** The pose walk runs. Every node whose level-0 slot sphere
-     overlaps B's sphere is visited (`0x1000dfe0`). Each triangle that
+     overlaps B's sphere is visited (`0x1000dfe0`), and in it the triangles **the
+     segment's filter of step 1 lets through**: the push-out hands its third
+     argument to the walk over the triangles (`0x1000d56b`–`0x1000d581`,
+     `0x10007e90`), which tests each batch and each triangle against it before the
+     visitor sees them (`0x10007fdd`–`0x10007ff9`, `0x1000802d`–`0x10008043`). So a
+     batch flagged 8, every doorway's quad, and a triangle flagged 4 are never
+     gathered: they neither push nor hide. Each triangle that
      `0x1000e900` accepts, given the triangle, its plane and the sphere, gives a
      direction to B's centre and a distance, turned into the world
      (`0x1000e0c0`). The faces are kept sorted by distance. `0x1000e900`
@@ -313,8 +319,8 @@ its end, with its end moved by B's accumulated push this pass less A's
      flagged 4, and **flagged 2 unless B's collision flags carry 8**
      (`Control.dll:0x1001db2b`, `0x1001dbce`). The pair passes that filter as the
      push-out's fourth argument (`0x1001dfdb`), and the push-out tests every face
-     against it (`AniMesh.dll:0x1000db93`). The step-1 filter goes in as the
-     third argument, and where the push-out uses it is not traced.
+     against it (`AniMesh.dll:0x1000db93`). What this one adds to the gather's is
+     the floors, which have hidden what is behind them by then.
    - **Accumulate**, nearest first (`0x1000dd7d`–`0x1000def8`). Take a face
      with unit direction d and depth p = r − distance, and let s = P·d. If
      s < p, take d′ = d − (d·P)P ÷ |P|², the part of d square to the push so

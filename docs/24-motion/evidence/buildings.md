@@ -456,37 +456,35 @@ of every door that has one, and a round passes it as a mover does
 
 ### A runner between two sliding leaves
 
-Status: *measured* on openparkan's engine, *derived*. **Not seen in the game.**
+Status: *read*, and *measured* on openparkan's engine. The player who knows the original says the same of it: a door can
+pin a machine against a wall or a ceiling, and never throws one.
 
 A generator's two doorways each have two leaves that slide apart, nodes 13 and 14 to the south and 10 and
-11 to the north. Their faces carry triangle flags 0, so they push until they are open. A hero who runs at them as they
-open is **thrown**: 1 to 6.4 m in a single tick, and now and then up onto the roof, where the floor under
-his new place is.
+11 to the north. A hero who runs at them as they open is **held in front of them until the gap lets him in**, and
+goes through.
 
-| W held, 24 walks a doorway | thrown over 1 m in a tick | on the roof |
+**What holds him is the leaves' fronts** (*read*, `AniMesh.dll:0x1000d56b`–`0x1000d581`). Quads flagged 8 stand
+in the doorway before them ([The doorways are portal quads](#the-doorways-are-portal-quads)), and the push-out never
+gathers those ([the push-out](collision.md#how-the-push-is-worked-out)), so they hide nothing. *Measured*, from 1.5 in
+front of each face of a shut door: such a quad stands between on **all 56** doors of the 20 controllers that have one, on 8 of
+a leaf's 20 faces for most. An engine that gathers the quads takes the front off every shut door in the game, and only
+the centre's segment stops a machine there.
+
+**Without the fronts the leaves' edges throw him.** He sinks in between, where the two edges push almost straight against
+each other: (0.08, −0.77, −0.63) by one and (−0.14, 0.76, 0.63) by the other in one such tick. The sum takes the second
+direction's part square to the push so far and lengthens it until the second depth is met, (p − s) ÷ sin θ for two directions θ
+off opposite. So at 4° two depths of 0.8 and 0.5 come to 21 m, along the doorway or up, and the clamp of 4*r* leaves 6.4.
+
+| W held at C05 M01's generator, 48 starts | thrown over 1.5 m in a tick | on the roof |
 |---|---:|---:|
-| C00 M03, the south way (exit 51) | 20 of 24 | 1 |
-| C00 M03, the north way (exit 46) | 7 of 24 | 1 |
-| C05 M01, the south way | 24 of 24 | 1 |
-| C05 M01, the north way | 23 of 24 | 0 |
-| the same 96, standing while a leaf by him is on its way open | **0 of 96** | 0 |
+| the quads gathered, as openparkan had it until 2026-12-31 | 45 | 2 |
+| the quads left out, as read | **0** | **0** |
 
-**Why** (*derived* from [the push-out](collision.md#how-the-push-is-worked-out), and *measured*). In the gap he touches both
-leaves' edges, and they push him almost straight against each other: (0.08, −0.77, −0.63) by one and
-(−0.14, 0.76, 0.63) by the other in one such tick. The sum takes the second direction's part square to the push so far and
-lengthens it until the second depth is met, (p − s) ÷ sin θ for two directions θ off opposite. So at 4° two depths of 0.8
-and 0.5 come to 21 m, along the doorway or up, and the clamp of 4*r* leaves 6.4.
+At *The Field Base*'s the longest tick of six such runs is 0.28 m, which is the run itself.
 
-**A flyer is thrown the same way**, farther for its size. On C04 M02 the monster that `c4m2e1` sends climbs over a
-Large Factory on its way out, and on 1 walk seed of 26 it went from (742, 1445, 156) to (778, 1408, 87)
-in an eighth of a second. It came down on the building's footprint, where no search starts, so its two *go* orders ended there
-and it made straight for the bunker.
-
-The engine does as read, step by step, and did before 2026-12-31 too. **What a recording shows** is not known: the hero of *The
-Field Base* shot his doors open before he came to them
-([Both ways walked](#both-ways-walked-and-the-recording)). If the game does not throw him, something in the read is short: what
-the second direction is held to, or which of a leaf's faces are gathered
-([open question](../../../OPEN-QUESTIONS.md#does-a-generators-sliding-door-throw-a-runner)).
+**An open leaf** (*read*). Only a face flagged `0x10` asks the building whether its door is open, and a generator's
+leaves carry triangle flags 0, so by the code they push still from where they have slid to. openparkan lets every open leaf by.
+*Measured*: the 48 walks end alike either way.
 
 ## The ground inside a building
 
@@ -514,6 +512,8 @@ draws sand through the floor, and can hold a walker up on ground that is not the
 - For the push-out, it excludes triangles flagged 4, and flagged **2** unless
   the mover's flags carry 8 (`0x1001db2b`, `0x1001dbce`–`0x1001dbd1`, into a
   third filter's `+0x1c`, passed at `0x1001dfdb`).
+- The push-out is handed the segment's filter as well, and gathers by it: what that leaves
+  out hides nothing either ([the push-out](collision.md#how-the-push-is-worked-out)).
 
 `AniMesh.dll`'s push-out tests each gathered face against the filter: its
 batch word at `+0x40` against required and excluded masks `+0x10`/`+0x14`, and
@@ -1328,13 +1328,13 @@ building.
 
 *Measured on openparkan's engine*, the hero walking each table's vertices with W
 held from the exit, each vertex counted within 1.2:
-- **The Small Generator.** On the building's floor 1.15 s in, on the pod at
-  8.32 s, and captured at 9.37 s: 8.2 s from the floor to the capture. Its step
+- **The Small Generator.** On the building's floor 1.22 s in, on the pod at
+  8.15 s, and captured at 9.17 s: 8.0 s from the floor to the capture. Its step
   from the landscape onto the floor lifts it 2.8, from 89.50 to 92.28. The door
   `i32` opens as it comes, and objective 1 completes at the next Mission handler.
-- **The Small Bunker.** On the building's floor 1.60 s in, the ramp's top at about
-  2.5 s, at the closed door from 4.75 to 8.0 s, on the pod at 13.72 s, and in
-  command mode at 17.07 s: 14.6 s from the ramp's top. Its step onto the floor
+- **The Small Bunker.** On the building's floor 1.68 s in, the ramp's top at about
+  2.4 s, at the closed door from 4.8 to 7.5 s, on the pod at 13.27 s, and in
+  command mode at 16.63 s: 14.2 s from the ramp's top. Its step onto the floor
   lifts it 1.6, from 81.98 to 83.55.
 
 *Seen*, the recording at 2 fps:

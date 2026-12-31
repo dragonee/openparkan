@@ -272,6 +272,40 @@ fn mission_03s_hero_walks_down_the_small_bunkers_ramp_to_its_pod_and_command_mod
     assert_eq!(p.progress.objectives[1].state, 1, "Find and capture the Bunker");
 }
 
+/// A generator's doorway is two leaves that slide apart, and a hero who runs at them as they open
+/// is held at them and goes through; the player who knows the original says a door can pin a bot
+/// and never throws one. The doorway's own quads, in batches flagged 8, stand before the leaves: the
+/// push-out's walk leaves them out with the segment's filter (`AniMesh.dll:0x1000d56b`), so they hide
+/// no leaf. With them gathered the leaves' fronts were hidden, the hero sank in between their edges, and
+/// two opposite pushes threw him up to 6.4 m (docs/24, "A runner between two sliding leaves").
+#[test]
+#[ignore = "needs the game install"]
+fn a_hero_running_at_the_small_generators_sliding_leaves_is_held_and_never_thrown() {
+    use std::cell::Cell;
+
+    let mut worst = Vec::new();
+    for k in 0..6 {
+        let (mut play, _) = mission_03_play();
+        let (dx, dy) = ((k % 3) as f32 * 0.4 - 0.4, (k / 3) as f32 * 1.1);
+        assert!(play.stand_at(647.73 + dx, 987.06 + dy, 0.0));
+        let (last, most) = (Cell::new(play.hero.walker.body.position), Cell::new((0.0, glam::Vec3::ZERO)));
+        let (_, arrived, next, _) = walk_route(&mut play, &GENERATOR_ROUTE, 20, |p| {
+            let at = p.hero.walker.body.position;
+            let step = at.distance(last.replace(at));
+            if step > most.get().0 {
+                most.set((step, at));
+            }
+            false
+        });
+        let at = play.hero.walker.body.position;
+        assert!(arrived.is_some(), "start {k}: stopped before vertex {next} of the way, at {at}");
+        worst.push(most.get());
+    }
+    eprintln!("the longest tick of each walk: {worst:.2?}");
+    // At a run a tick is 0.24 m; a push off a leaf adds to it, never metres.
+    assert!(worst.iter().all(|w| w.0 < 1.0), "thrown: {worst:.2?}");
+}
+
 /// Docs/24, "Walking into a building", "A door that sinks pushes down": the Small Bunker's door
 /// `i03` lowers into the floor for 3.6 s while the hero, held on W, is pressed against it, and its
 /// upper triangles push the hero down as well as back. The ground contact runs in every frame

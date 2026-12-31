@@ -609,9 +609,10 @@ pub fn blocked(start: Vec3, end: Vec3, obstacle: &Solid) -> bool {
 ///    against that face's normal (`0x1001dd42`-`0x1001dd78`). The segment's filter keeps the
 ///    floors for every mover (`0x1001dbad`).
 /// 2. **The shape pushes it out** (`AniMesh.dll:0x1000d410`): every face within the
-///    sphere at its end, nearest first, less those whose centroid another face hides
-///    from the centre, adds to the push what its depth still needs, square to the push
-///    so far; the push is held to 4r.
+///    sphere at its end that the segment's filter lets through, nearest first, less those
+///    whose centroid another such face hides from the centre, adds to the push what its depth
+///    still needs, square to the push so far; the push is held to 4r. A doorway's quads are
+///    in batches flagged 8, so they neither push nor hide the door behind them.
 ///
 /// A face touches the sphere as [`touch`] reads `0x1000e900`, and hides another as the test
 /// at `0x1000d7a5` reads it ([`crossing`], [`hides`]).
@@ -669,14 +670,17 @@ pub fn push(
         }
     }
 
-    // Gather every face the sphere at its end touches, floors and faces flagged 4 among them,
-    // nearest first (`0x1000dfe0`, `0x1000e900`).
+    // Gather every face the sphere at its end touches, nearest first (`0x1000dfe0`, `0x1000e900`),
+    // out of those the segment's filter lets through: the push-out hands its third argument to the
+    // walk over the triangles (`0x1000d56b`, `0x10007e90`). So the floors are gathered for every
+    // mover, and hide what is behind them, and a doorway's quads, batches flagged 8, are not, and
+    // do not hide the door's leaves.
     let mut near: Vec<(f32, Vec3, usize)> = Vec::new();
     for node in obstacle.nodes.iter().filter(|n| !n.open) {
         if node.centre.distance(end) > node.radius + radius {
             continue;
         }
-        for f in node.faces.clone() {
+        for f in node.faces.clone().filter(|&f| !passes(&obstacle.faces[f], true)) {
             if let Some((distance, direction)) = touch(&obstacle.faces[f], end, radius) {
                 near.push((distance, direction, f));
             }
@@ -1113,6 +1117,43 @@ mod tests {
             push(Vec3::new(-2.0, 0.0, 1.44), Vec3::new(-2.0, 0.0, 1.44), r, &canopy, false, None),
             Vec3::ZERO
         );
+    }
+
+    #[test]
+    fn a_doorways_quad_hides_no_leaf_behind_it_from_the_push_and_a_wall_does() {
+        // A leaf facing -x at x = 0 and, 0.5 before it, a quad: the centre is 1.5 off the leaf.
+        let wall = |x: f32, half: f32| {
+            face(Vec3::new(x, -half, -half), Vec3::new(x, -half, half), Vec3::new(x, half, half), 0)
+        };
+        let doorway = |quad: SolidFace| Solid {
+            centre: Vec3::ZERO,
+            radius: 10.0,
+            ground: true,
+            present: true,
+            mass: 0.0,
+            faces: vec![wall(0.0, 5.0), quad],
+            nodes: vec![SolidNode {
+                centre: Vec3::ZERO,
+                radius: 10.0,
+                faces: 0..2,
+                part: 0,
+                node: 0,
+                open: false,
+                pose: None,
+                scale: 1.0,
+            }],
+        };
+        let at = Vec3::new(-1.5, -1.0, 1.0);
+        let pushed = |quad| push(at, at, 2.0, &doorway(quad), false, None);
+        // In a batch flagged 8 the walk leaves it out (`AniMesh.dll:0x1000d56b`): the leaf pushes by its
+        // own depth, as with nothing before it. A triangle flagged 4 is left out by the same filter.
+        let quad = SolidFace { batch_flags: COLLISION_SKIPS_BATCH, ..wall(-0.5, 6.0) };
+        assert!((pushed(quad) - Vec3::new(-0.5, 0.0, 0.0)).length() < 1e-5, "{}", pushed(quad));
+        let leaf = SolidFace { triangle_flags: COLLISION_SKIPS_FACE, ..wall(-0.5, 6.0) };
+        assert!((pushed(leaf) - Vec3::new(-0.5, 0.0, 0.0)).length() < 1e-5, "{}", pushed(leaf));
+        // A floor is gathered, hides the leaf, and is then left out itself for a walker.
+        let floor = SolidFace { triangle_flags: FLOOR_FACE, ..wall(-0.5, 6.0) };
+        assert_eq!(pushed(floor), Vec3::ZERO);
     }
 
     #[test]

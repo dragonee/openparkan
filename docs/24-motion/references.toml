@@ -582,7 +582,15 @@ at = "0x1000d410"
 kind = "function"
 name = "interface 0x25 slot 3: sphere push-out; faces gathered by closest point, hidden ones dropped, P accumulated over depths nearest first, |P| held to 4r"
 doc = "docs/24-motion/evidence/collision.md"
-read = false
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000d56b"
+kind = "site"
+name = "push-out: hands its third argument, the segment's filter, to the walk over the triangles, which gathers by it"
+doc = "docs/24-motion/evidence/buildings.md"
+read = true
 
 [[entry]]
 module = "AniMesh.dll"
