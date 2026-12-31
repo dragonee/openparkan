@@ -225,6 +225,13 @@ impl Trail {
         self.places.is_empty() && self.records.is_empty()
     }
 
+    /// On its last leg: no place left, and fewer than two points left to pass (`0x1003ddc0`,
+    /// `0x1003ddb0`). A walk that ends at rest has its last point three times over
+    /// (`0x1003b1a2`-`0x1003b1f9`), so its walker is here only as it comes to rest.
+    pub fn running_out(&self) -> bool {
+        self.places.is_empty() && self.records.len() < 2
+    }
+
     /// The places still to be cut into points.
     pub fn places(&self) -> impl Iterator<Item = &Place> {
         self.places.iter()

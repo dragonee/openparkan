@@ -79,6 +79,23 @@ pub const ATTACK_ANIMAL_STRAIGHT: f32 = 0.3;
 pub const ATTACK_BUILDING_INSIDE: (f32, f32) = (20.0, 5.0);
 /// The attack's tries at a point.
 pub const ATTACK_TRIES: usize = 77;
+/// An attacker of a building picks its next point this near the last across the ground, if it has
+/// not stopped before (`0x1002748b`-`0x100274df`).
+pub const ATTACK_BUILDING_REACHED: f32 = 5.0;
+/// An attacker goes right up to a unit it has fought for this long (`0x10027322`-`0x10027410`),
+/// unless its last shot fell in that time: to the first of so many points its walker takes, up to so
+/// far from its target on each axis, at its own speed.
+pub const CLOSE_IN_AFTER_MS: f64 = 10_000.0;
+pub const CLOSE_IN_TRIES: usize = 25;
+pub const CLOSE_IN_REACH: f32 = 27.5;
+/// Where an attacker goes that has been firing on the building its target stood in, once the target
+/// is out of it (`0x10028036`-`0x10028116`): the first of so many points about the target its walker
+/// takes, twice its own sphere's radius off and up to so far more.
+pub const FLUSHED_TRIES: usize = 50;
+pub const FLUSHED_REACH: f32 = 100.0;
+/// `BUILDING_RUINE`: a unit standing in one takes up no attack on a unit outside it
+/// (`0x1002718f`-`0x100271fa`).
+pub const RUIN: u32 = 0x8000_2000;
 /// The escape's rings of tries (`0x1002ba50`): so many points within so far of the unit along
 /// each axis, each inside the map by the roaming inset and on a usable areal.
 pub const LEAVE_RINGS: [(usize, f32); 4] = [(400, 150.0), (300, 300.0), (200, 400.0), (200, 1000.0)];
@@ -112,6 +129,9 @@ pub fn fire_bar(flyer: bool, forward_top_speed: f32, type_word: u32) -> f32 {
         FIRE_BAR_LOW
     }
 }
+/// The parameter of the escape a guard gives itself from the building it has captured
+/// (`0x1002da85`), which the escape does not read (`0x1002ba10`).
+pub const GUARD_LEAVE_PARAMETER: i32 = 100;
 /// The base priority's limit, which a stopped unit hands the attack it takes up: this far
 /// from where it stood (`0x1000193e`).
 pub const STOP_LIMIT: f32 = 1000.0;
@@ -330,6 +350,18 @@ pub struct Seen {
     pub sensed: bool,
     /// What an engagement weighs it by; a building, which none takes up, is left at nothing.
     pub worth: Worth,
+    /// The building a unit stands on or in, where that has a hall way.
+    pub footing: Option<Footing>,
+}
+
+/// Where a unit stands on a building, as an attacker asks (`Behavior.dll:0x10028330`, which fills
+/// the record `0x10014bd0` fills for the unit's own machine): the building its placement hangs on, by
+/// logic id, and where the vertex of that building's hall way stands that is nearest it on the node
+/// it is on (`MHallWay` slot 27), none where that node has no vertex.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Footing {
+    pub building: i32,
+    pub vertex: Option<Vec3>,
 }
 
 /// The three figures of the clan areal map's record of an object that an engagement weighs a
@@ -553,8 +585,10 @@ pub struct Senses<'a> {
     pub on_building: Option<i32>,
     /// What its own systems report: what a refit waits for, and what sends it to a dock.
     pub condition: Condition,
-    /// The unit's size class (`+0x30`, variable `0x201`) and whether its chassis has `CanFly`.
+    /// The unit's size class (`+0x30`, variable `0x201`), its own sphere's radius, and whether its
+    /// chassis has `CanFly`.
     pub size_class: u8,
+    pub radius: f32,
     pub flyer: bool,
     /// The map's extent in x and y.
     pub bounds: ([f32; 2], [f32; 2]),
@@ -576,6 +610,9 @@ pub struct Senses<'a> {
     pub mobile: bool,
     /// Whether the walker has nothing left to follow.
     pub walker_idle: bool,
+    /// Whether it is on the last leg of its walk: no place left to cut into points, and fewer than
+    /// two points left to pass (`0x1003ddc0`, `0x1003ddb0`).
+    pub running_out: bool,
     /// The last walk asked for was one its walker takes nowhere (`MWalker::SetTarget` answering
     /// 0 with the walker not walking out, its `+0x164`).
     pub walk_refused: bool,
@@ -595,8 +632,32 @@ pub struct Senses<'a> {
     pub spheres: Spheres<'a>,
     pub clearing: Clearing<'a>,
     /// The contours, by logic id, of the buildings its patrols draw a loop about
-    /// ([`Behaviour::guards_about`]).
+    /// ([`Behaviour::guards_about`]) and of the one its attack is kept out of
+    /// ([`Behaviour::kept_out_of`]).
     pub rings: &'a [(i32, Vec<Vec3>)],
+    /// What stands between the unit and its attack's target.
+    pub between: Between<'a>,
+}
+
+/// What a line from the unit's own place meets on its way to the place of the object of a logic id,
+/// those two left out (`IWorld` slot 12, `Behavior.dll:0x10027bc8`): the landscape, a building, a
+/// tree or a stone. `None` where it meets nothing, and otherwise whether what it met lets it by, as a
+/// tree's leaves do a line under 20 m (`0x10027bf5`-`0x10027c36`).
+#[derive(Clone, Copy)]
+pub struct Between<'a>(pub &'a dyn Fn(i32) -> Option<bool>);
+
+fn open(_: i32) -> Option<bool> {
+    None
+}
+
+impl Between<'_> {
+    pub const NOTHING: Between<'static> = Between(&open);
+}
+
+impl std::fmt::Debug for Between<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Between")
+    }
 }
 
 /// A building's construction sphere in the world, by logic id, as `IBuilding` slot 15 answers
@@ -742,6 +803,13 @@ impl Senses<'_> {
             .filter(|s| s.hostile && !s.building && s.type_word & !HUNTED_TYPES == 0)
             .filter(|s| off(s) < SEEK_RANGE)
             .min_by(|a, b| off(a).total_cmp(&off(b)))
+    }
+
+    /// Whether the unit starts an attack on `target` from where it stands (`0x1002718f`-`0x100271fa`):
+    /// one standing in a ruin starts one on a unit only where that stands in the same ruin.
+    fn starts_on(&self, target: &Seen) -> bool {
+        let ruin = self.on_building.filter(|&b| self.find(b).is_some_and(|b| b.type_word == RUIN));
+        target.building || ruin.is_none_or(|b| target.footing.is_some_and(|f| f.building == b))
     }
 
     /// How far off `s` is across the ground, as every score measures it (`0x10020f70`).
@@ -990,7 +1058,14 @@ impl Task {
             (orders::ATTACK, Target::LogicId(id)) => {
                 Task::Attack { target: Some(id), fighting: false, next_ms: 0.0, limit: None, ordered: true }
             }
-            (orders::GO, Target::Place(at)) => Task::Go { goal: Vec3::from_array(at), walking: false },
+            // With no target it takes the nearest as it starts, and one on a place is a go
+            // (`0x10026f5c`, `0x10033dab`).
+            (orders::ATTACK, Target::NotDefined | Target::Any) => {
+                Task::Attack { target: None, fighting: false, next_ms: 0.0, limit: None, ordered: true }
+            }
+            (orders::GO | orders::ATTACK, Target::Place(at)) => {
+                Task::Go { goal: Vec3::from_array(at), walking: false }
+            }
             (orders::GO, _) => return None,
             // A `0x202` place becomes an unturned placement at it (`SetTarget`, `0x100285f0`).
             (orders::BUILD, Target::Placement(site)) => {
@@ -1058,6 +1133,37 @@ pub struct Takt {
     pub fire_freely: bool,
 }
 
+/// What the running attack keeps besides its task, all of it set back as any task starts.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+struct Assault {
+    /// When it began to fight a unit it had been nearing (`+0x78`), or last went right up to it; 0
+    /// while it nears one, or attacks a building.
+    since_ms: f64,
+    /// The building its target stood in at its last pick, by logic id (`+0x5c`).
+    inside: Option<i32>,
+    /// Its guns are on that building and not on its target (`+0x60`).
+    besieging: bool,
+    /// What it has asked its walker, which answers by the next takt.
+    asked: Asked,
+    /// Its walker's goal about a building it attacks (`+0xb8`).
+    goal: Option<Vec3>,
+    /// The speed its last pick asked for.
+    speed: f32,
+}
+
+/// What an attack on a unit in a building has asked its walker for.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+enum Asked {
+    #[default]
+    Nothing,
+    /// The way in to its target.
+    In,
+    /// Nothing: an animal goes into no building (`0x10027a35`).
+    Barred,
+    /// A corner of the building's contour.
+    Corner,
+}
+
 /// A unit's tasks, the last the one running, and its random source.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Behaviour {
@@ -1104,6 +1210,9 @@ pub struct Behaviour {
     fight_reset: bool,
     /// A capture's last plan walked in, so a walk refused since is that one.
     walked_in: bool,
+    /// What the running attack keeps.
+    #[serde(default)]
+    assault: Assault,
     /// The lode its search found since the unit was last asked ([`Behaviour::take_found`]), which
     /// it is as each takt ends, so no save holds one.
     #[serde(skip)]
@@ -1136,6 +1245,7 @@ impl Behaviour {
             picks: ModuleRand(seed.rotate_left(16) | 1),
             fight_reset: false,
             walked_in: false,
+            assault: Assault::default(),
             found: None,
             loaded: None,
             seed: seed | 1,
@@ -1244,7 +1354,27 @@ impl Behaviour {
     fn task_started(&mut self) {
         self.send_camouflage(false);
         self.send_repair(false);
+        self.assault = Assault::default();
         self.fight_reset |= self.task() == Task::Shutdown;
+    }
+
+    /// An attack an interrupt makes on `target`, put on top and started. A start that fails takes it
+    /// off again and leaves the task beneath as it was (`0x100349bc`), its camouflage and its repair
+    /// system switched off all the same.
+    fn take_up(&mut self, target: i32, limit: Option<Limit>, senses: &Senses) {
+        if senses.find(target).is_some_and(|t| senses.starts_on(t)) {
+            self.tasks.push(Task::Attack {
+                target: Some(target),
+                fighting: false,
+                next_ms: 0.0,
+                limit,
+                ordered: false,
+            });
+            self.task_started();
+        } else {
+            self.send_camouflage(false);
+            self.send_repair(false);
+        }
     }
 
     /// Whether a shutdown has started since this was last asked: its start resets the fight module
@@ -1264,6 +1394,8 @@ impl Behaviour {
             Some(Task::Patrol { next_loop_ms, .. }) => *next_loop_ms = None,
             Some(Task::Migrate { started, .. }) => *started = false,
             Some(Task::Follow { measure_ms, pick_ms, .. }) => (*measure_ms, *pick_ms) = (0.0, 0.0),
+            // Its start picks a point at once (`0x10027241`).
+            Some(Task::Attack { next_ms, .. }) => *next_ms = 0.0,
             Some(Task::Build { state, .. }) => *state = BuildState::Start,
             _ => {}
         }
@@ -1424,14 +1556,7 @@ impl Behaviour {
             && self.interrupt_made(senses)
         {
             let limit = Self::attack_limit(task, limit, senses.now_ms);
-            self.tasks.push(Task::Attack {
-                target: Some(enemy),
-                fighting: false,
-                next_ms: 0.0,
-                limit,
-                ordered: false,
-            });
-            self.task_started();
+            self.take_up(enemy, limit, senses);
             return true;
         }
         false
@@ -1580,14 +1705,7 @@ impl Behaviour {
             return;
         }
         let limit = Self::attack_limit(task, limit, senses.now_ms);
-        self.tasks.push(Task::Attack {
-            target: Some(target.id),
-            fighting: false,
-            next_ms: 0.0,
-            limit,
-            ordered: false,
-        });
-        self.task_started();
+        self.take_up(target.id, limit, senses);
     }
 
     /// The attack a call for help asks for (reason 5, `0x10018030` through the gate
@@ -1606,16 +1724,10 @@ impl Behaviour {
             return;
         }
         let target = senses.hostile_near(place).or_else(|| senses.hostile_near(senses.position));
-        if let Some(target) = target.filter(|_| senses.has_weapon) {
-            self.tasks.push(Task::Attack {
-                target: Some(target.id),
-                fighting: false,
-                next_ms: 0.0,
-                limit,
-                ordered: false,
-            });
+        match target.filter(|_| senses.has_weapon) {
+            Some(target) => self.take_up(target.id, limit, senses),
+            None => self.task_started(),
         }
-        self.task_started();
     }
 
     /// The limit the running task hands a call for help's attack (its slot 12 for reason 5),
@@ -1815,16 +1927,15 @@ impl Behaviour {
         (self.random() * 65_536.0) as u32
     }
 
-    /// The buildings, by logic id, whose contours a takt now may draw a patrol's loop from: those
-    /// of every patrol it holds, for one task may end and the next start in the same takt.
-    pub fn guards_about(&self, now_ms: f64) -> Vec<i32> {
-        let due = |t: &Task| match *t {
-            Task::Patrol { guarded: Guarded::Building(id), next_loop_ms, .. } => {
-                next_loop_ms.is_none_or(|n| now_ms >= n).then_some(id)
-            }
+    /// The buildings, by logic id, whose contours a takt may draw a patrol's loop from: those of
+    /// every patrol it holds, whether or not its timer is due, for a refit or an attack over it may
+    /// end within the takt, and the patrol beneath then starts again and draws at once.
+    pub fn guards_about(&self) -> Vec<i32> {
+        let guarded = |t: &Task| match *t {
+            Task::Patrol { guarded: Guarded::Building(id), .. } => Some(id),
             _ => None,
         };
-        self.tasks.iter().filter_map(due).collect()
+        self.tasks.iter().filter_map(guarded).collect()
     }
 
     /// A patrol's loop about `centre` (`0x1002dd90`): a place's or a unit's 15 or 3 points
@@ -1910,6 +2021,28 @@ impl Behaviour {
                     Guarded::Building(id) => senses.find(id)?.position,
                     Guarded::Unit(id) => senses.find(id).filter(|s| s.own)?.position,
                 };
+                // The takts after its start ask first whether a small unit guards another clan's
+                // building, and end the patrol: one that is the unit's only order gives it to the end
+                // of its list a search on the building, an escape from it and this patrol again
+                // (`0x1002d92a`-`0x1002db7f`).
+                if let Guarded::Building(id) = guarded
+                    && next_loop_ms.is_some()
+                    && senses.size_class <= CAPTURE_SIZE_MAX
+                    && senses.find(id).is_some_and(|b| !b.own)
+                {
+                    if self.orders_held() == 1 {
+                        let after = [
+                            (orders::SEARCH, 0),
+                            (orders::LEAVE, GUARD_LEAVE_PARAMETER),
+                            (orders::PATROL, radius as i32),
+                        ];
+                        for (code, parameter) in after {
+                            let order = Order { code, parameter, target: Target::LogicId(id) };
+                            self.insert_order(&order, orders::INSERT_TO_END);
+                        }
+                    }
+                    return None;
+                }
                 self.fire = FireMode::Nearest;
                 let (mut index, mut next) = (index, next_loop_ms);
                 let mut walk = Walk::Keep;
@@ -1924,7 +2057,10 @@ impl Behaviour {
                     next = Some(self.timer(now, (delay.0 * 1000.0, delay.1 * 1000.0)));
                     index = 0;
                     walk = Walk::To(*self.patrol_loop.first()?, speed);
-                } else if senses.walker_idle && !self.patrol_loop.is_empty() {
+                } else if (senses.walker_idle
+                    || (senses.running_out && matches!(guarded, Guarded::Building(_))))
+                    && !self.patrol_loop.is_empty()
+                {
                     index = (index + 1) % self.patrol_loop.len();
                     walk = Walk::To(self.patrol_loop[index], speed);
                 }
@@ -2216,67 +2352,200 @@ impl Behaviour {
                     None => senses.nearest(|s| s.hostile, f32::MAX)?.id,
                 };
                 let victim = *senses.find(id)?;
-                self.fire = if fighting { FireMode::Fixed(id) } else { FireMode::Nearest };
-                let mut walk = Walk::Keep;
-                let mut fighting = fighting;
-                let mut next = next_ms;
-                if senses.walker_idle || now >= next_ms {
-                    let point = if victim.building {
-                        // The first its walker takes (`0x10027580`); with none of them the move
-                        // fails, which the last stands for here.
-                        let r = victim.radius;
-                        let mut point = victim.position;
-                        for _ in 0..ATTACK_TRIES {
-                            let d = r - ATTACK_BUILDING_INSIDE.0
-                                + self.random() * (ATTACK_BUILDING_INSIDE.0 - ATTACK_BUILDING_INSIDE.1);
-                            let a = self.random() * std::f32::consts::TAU;
-                            point = victim.position + Vec3::new(a.cos(), a.sin(), 0.0) * d.max(0.0);
-                            if senses.usable.at(point) {
-                                break;
-                            }
-                        }
-                        point
-                    } else if senses.animal && self.random() < ATTACK_ANIMAL_STRAIGHT {
-                        // An animal goes straight at its target on 30% of its picks: its walk,
-                        // the one thing that turns its body, heads for the target itself.
-                        victim.position
-                    } else {
-                        let toward = (victim.position - at).with_z(0.0).normalize_or(Vec3::Y);
-                        let aside = Vec3::new(-toward.y, toward.x, 0.0);
-                        let short = ATTACK_SHORT.0 + self.random() * ATTACK_SHORT.1;
-                        victim.position - toward * short
-                            + aside * ((self.random() * 2.0 - 1.0) * ATTACK_ASIDE)
-                    };
-                    // A building is walked to at the unit's speed and never neared: the pick
-                    // clears the nearing flag (`+0x64`, `0x1002777d`), so the fire control holds
-                    // the building from the first pick on, at any distance. A unit is fought
-                    // within `Attack_MaxFireDistance` of the unit itself across the ground, not of
-                    // the point (`0x10027841`-`0x10027897`), and neared beyond it.
-                    let reach = at.truncate().distance(victim.position.truncate());
-                    fighting = victim.building || reach < ATTACK_MAX_FIRE_DISTANCE;
-                    let speed = if fighting && !victim.building {
-                        ATTACK_SPEED.0 + self.random() * ATTACK_SPEED.1
-                    } else {
-                        1.0
-                    };
-                    walk = Walk::To(point, speed);
-                    next = self.timer(
-                        now,
-                        match (senses.animal, fighting) {
-                            (false, _) => ATTACK_TIMER_MS,
-                            (true, true) => ATTACK_ANIMAL_FIGHTING_MS,
-                            (true, false) => ATTACK_ANIMAL_NEARING_MS,
-                        },
-                    );
-                    // The pick asks for the target itself (`0x10027ebc`), an animal's too; from the
-                    // next takt on it is what the pick settled that asks (`0x100272c9`).
-                    self.fire = FireMode::Fixed(id);
+                if next_ms == 0.0 && !senses.starts_on(&victim) {
+                    return None;
                 }
+                // Between picks a unit that nears its target has its guns on whatever is nearest, and
+                // one that fights has them on what the last pick settled (`0x100272c9`).
+                self.fire = if fighting { FireMode::Fixed(self.aim(id)) } else { FireMode::Nearest };
+                let (mut fighting, mut next) = (fighting, next_ms);
+                let walk = match self.kept_out(id, senses)? {
+                    Some(walk) => walk,
+                    None => self.assail(&victim, &mut fighting, &mut next, senses)?,
+                };
                 *self.tasks.last_mut()? =
                     Task::Attack { target: Some(id), fighting, next_ms: next, limit, ordered };
                 Some(Takt { walk, target: self.fire_target(senses), fire_freely: true })
             }
         }
+    }
+
+    /// What the running attack on `id` has its guns on: that, or the building it is kept out of.
+    fn aim(&self, id: i32) -> i32 {
+        self.assault.inside.filter(|_| self.assault.besieging).unwrap_or(id)
+    }
+
+    /// The building whose contour the running attack may want at its next takt: the one it has asked
+    /// its walker the way into.
+    pub fn kept_out_of(&self) -> Option<i32> {
+        self.assault.inside.filter(|_| matches!(self.assault.asked, Asked::In | Asked::Barred))
+    }
+
+    /// An attack on a unit that stands in a building, once its walker has answered (`0x10027a24`):
+    /// taken, it goes in. Kept out, as a medium or a large unit is by the hall way's gates and an animal
+    /// always, it goes to a corner of the building's contour drawn at random, its guns on its target;
+    /// but with a building of another clan's and something between the two, on the building itself
+    /// (`0x10027c3c`). Where all that stands between lets a shot by it stays where it is. `Some(None)`
+    /// where there is nothing to answer, and `None` where the corner is refused too, which ends the
+    /// attack ("contour unreacheble").
+    fn kept_out(&mut self, id: i32, senses: &Senses) -> Option<Option<Walk>> {
+        let asked = std::mem::take(&mut self.assault.asked);
+        let out = match asked {
+            Asked::Nothing => false,
+            Asked::Barred => true,
+            Asked::Corner if senses.walk_refused => return None,
+            Asked::In | Asked::Corner => senses.walk_refused,
+        };
+        let Some(building) = self.assault.inside.filter(|_| out) else {
+            if asked == Asked::In {
+                self.assault.besieging = false;
+                self.fire = FireMode::Fixed(id);
+            }
+            return Some(None);
+        };
+        let own = senses.find(building).is_some_and(|b| b.own);
+        match if own { None } else { (senses.between.0)(id) } {
+            Some(true) => return Some(Some(Walk::Clear)),
+            met => self.assault.besieging = met.is_some(),
+        }
+        self.fire = FireMode::Fixed(self.aim(id));
+        let ring = senses.rings.iter().find(|r| r.0 == building).map_or(&[][..], |r| &r.1);
+        // The draw is over one less than the corners, so the last comes only of a draw of 1.
+        let k = (self.random() * ring.len().saturating_sub(1) as f32) as usize;
+        let Some(&corner) = ring.get(k) else { return Some(Some(Walk::Clear)) };
+        self.assault.asked = Asked::Corner;
+        Some(Some(Walk::To(corner, self.assault.speed)))
+    }
+
+    /// Where the running attack on `victim` sends its unit (`0x10027250`, `0x10027580`), its phase and
+    /// its next pick with it; `None` ends it, its target become its own clan's.
+    fn assail(
+        &mut self,
+        victim: &Seen,
+        fighting: &mut bool,
+        next: &mut f64,
+        senses: &Senses,
+    ) -> Option<Walk> {
+        let (now, at) = (senses.now_ms, senses.position);
+        let wait = |fighting: bool| match (senses.animal, fighting) {
+            (false, _) => ATTACK_TIMER_MS,
+            (true, true) => ATTACK_ANIMAL_FIGHTING_MS,
+            (true, false) => ATTACK_ANIMAL_NEARING_MS,
+        };
+        // Right up to its target. The two times are taken from each other unsigned, so a shot
+        // before the fight began is as good as one late in it (`0x10027355`-`0x1002735f`).
+        let Assault { since_ms, inside: was_inside, besieging, .. } = self.assault;
+        let early = (0.0..=CLOSE_IN_AFTER_MS).contains(&(self.fired_ms - since_ms));
+        let close = *fighting
+            && since_ms != 0.0
+            && was_inside.is_none()
+            && now - since_ms > CLOSE_IN_AFTER_MS
+            && !early;
+        if close {
+            self.assault.since_ms = now;
+            *next = self.timer(now, wait(true));
+            for _ in 0..CLOSE_IN_TRIES {
+                let (dx, dy) = (self.random() * 2.0 - 1.0, self.random() * 2.0 - 1.0);
+                let point = victim.position + Vec3::new(dx, dy, 0.0) * CLOSE_IN_REACH;
+                if senses.usable.at(point) {
+                    return Some(Walk::To(point, GO_SPEED));
+                }
+            }
+        }
+        let across = |p: Vec3| p.truncate().distance(at.truncate());
+        let done = if victim.building {
+            self.assault.goal.is_some_and(|goal| across(goal) < ATTACK_BUILDING_REACHED)
+        } else {
+            senses.running_out
+        };
+        if !(close || done || senses.walker_idle || now >= *next) {
+            return Some(Walk::Keep);
+        }
+        if victim.own {
+            return None;
+        }
+        if victim.building {
+            // The first its walker takes (`0x10027580`); with none of them the move fails, which the
+            // last stands for here. It is walked to at the unit's speed and never neared: the pick
+            // clears the nearing flag (`+0x64`, `0x1002777d`), so the fire control holds the
+            // building from the first pick on, at any distance.
+            let r = victim.radius;
+            let mut point = victim.position;
+            for _ in 0..ATTACK_TRIES {
+                let d = r - ATTACK_BUILDING_INSIDE.0
+                    + self.random() * (ATTACK_BUILDING_INSIDE.0 - ATTACK_BUILDING_INSIDE.1);
+                let a = self.random() * std::f32::consts::TAU;
+                point = victim.position + Vec3::new(a.cos(), a.sin(), 0.0) * d.max(0.0);
+                if senses.usable.at(point) {
+                    break;
+                }
+            }
+            *fighting = true;
+            *next = self.timer(now, wait(true));
+            self.assault = Assault { goal: Some(point), ..Assault::default() };
+            self.fire = FireMode::Fixed(victim.id);
+            return Some(Walk::To(point, 1.0));
+        }
+        let point = self.goal_point(victim, was_inside, besieging, senses);
+        // A unit is fought within `Attack_MaxFireDistance` of the unit itself across the ground, not
+        // of the point (`0x10027841`-`0x10027897`), and neared beyond it.
+        let was_fighting = *fighting;
+        *fighting = across(victim.position) < ATTACK_MAX_FIRE_DISTANCE;
+        if !*fighting {
+            self.assault.since_ms = 0.0;
+        } else if !was_fighting {
+            self.assault.since_ms = now;
+        }
+        let speed = if *fighting { ATTACK_SPEED.0 + self.random() * ATTACK_SPEED.1 } else { 1.0 };
+        *next = self.timer(now, wait(*fighting));
+        self.assault.speed = speed;
+        // A target that stands in a building is gone in after, by the hall way, to the vertex nearest
+        // it on its node (`0x1002794f`-`0x10027a1f`).
+        if let Some(Footing { building, vertex: Some(vertex) }) = victim.footing {
+            self.assault.inside = Some(building);
+            self.assault.asked = if senses.animal { Asked::Barred } else { Asked::In };
+            self.fire = FireMode::Fixed(self.aim(victim.id));
+            return Some(if senses.animal { Walk::Clear } else { Walk::Inside(building, vertex, speed) });
+        }
+        (self.assault.inside, self.assault.besieging) = (None, false);
+        // The pick asks for the target itself (`0x10027ebc`), an animal's too; from the next takt on
+        // it is what the pick settled that asks (`0x100272c9`).
+        self.fire = FireMode::Fixed(victim.id);
+        Some(Walk::To(point, speed))
+    }
+
+    /// The point an attack's pick draws about a unit (`0x10027f80`): 50 to 100 m short of it and up to
+    /// 80 to one side, or, on 30% of an animal's picks, the target's own place, its walk being the one
+    /// thing that turns its body. If at the last pick the target stood in a building, `was_inside`, it
+    /// is the target's own place, or, with the unit's guns on that building and itself not in it, a
+    /// point about the target.
+    fn goal_point(
+        &mut self,
+        victim: &Seen,
+        was_inside: Option<i32>,
+        besieging: bool,
+        senses: &Senses,
+    ) -> Vec3 {
+        if let Some(building) = was_inside {
+            if !besieging || senses.on_building == Some(building) {
+                return victim.position;
+            }
+            for _ in 0..FLUSHED_TRIES {
+                let bearing = self.random() * 2.0 * std::f32::consts::TAU;
+                let off = 2.0 * senses.radius + self.random() * FLUSHED_REACH;
+                let point = victim.position + Vec2::from_angle(bearing).extend(0.0) * off;
+                if senses.usable.at(point) {
+                    return point;
+                }
+            }
+        }
+        if senses.animal && self.random() < ATTACK_ANIMAL_STRAIGHT {
+            return victim.position;
+        }
+        let toward = (victim.position - senses.position).with_z(0.0).normalize_or(Vec3::Y);
+        let aside = Vec3::new(-toward.y, toward.x, 0.0);
+        let short = ATTACK_SHORT.0 + self.random() * ATTACK_SHORT.1;
+        victim.position - toward * short + aside * ((self.random() * 2.0 - 1.0) * ATTACK_ASIDE)
     }
 
     /// A point of `pasture` to graze at (`0x1002cba0`): its centre plus a random share of the
@@ -2771,6 +3040,7 @@ mod tests {
             hostile: false,
             sensed: true,
             worth: Worth::default(),
+            footing: None,
         }
     }
 
@@ -2786,6 +3056,7 @@ mod tests {
             on_building: None,
             condition: Condition::default(),
             size_class: 2,
+            radius: 3.0,
             flyer: false,
             bounds: ([0.0; 2], [2000.0; 2]),
             usable: Usable::ANYWHERE,
@@ -2794,6 +3065,7 @@ mod tests {
             has_beam: true,
             mobile: true,
             walker_idle: idle,
+            running_out: idle,
             walk_refused: false,
             on_way: false,
             neutral: false,
@@ -2803,6 +3075,7 @@ mod tests {
             spheres: Spheres::NONE,
             clearing: Clearing::NONE,
             rings: &[],
+            between: Between::NOTHING,
         }
     }
 
@@ -2810,6 +3083,206 @@ mod tests {
 
     fn place_patrol(x: f32, y: f32) -> Order {
         Order { code: orders::PATROL, parameter: 0, target: Target::Place([x, y, 0.0]) }
+    }
+
+    /// A tiny or small unit told to guard another clan's building captures it first, leaves it and
+    /// guards it again, where that is its only order (`0x1002d92a`-`0x1002db7f`); with another
+    /// waiting its patrol just ends, and a medium unit goes round the building as any guard does.
+    #[test]
+    fn a_small_guard_of_another_clans_building_takes_it_leaves_it_and_guards_it_again() {
+        let id = -2_147_483_642;
+        let ring =
+            vec![Vec3::new(80.0, 80.0, 0.0), Vec3::new(120.0, 80.0, 0.0), Vec3::new(100.0, 120.0, 0.0)];
+        let centre = Seen { building: true, type_word: 0x8000_0400, radius: 30.0, ..unit(id, 100.0, 100.0) };
+        let pod = Vec3::new(100.0, 100.0, 5.0);
+        let places = [Places { id, complete: true, pod: Some(pod), contour: ring.clone() }];
+        let rings = [(id, ring)];
+        let guard = Order { code: orders::PATROL, parameter: 45, target: Target::LogicId(id) };
+        let takt = |b: &mut Behaviour, size_class: u8, own: bool, now: f64| {
+            let seen = [Seen { own, ..centre }];
+            let sphere = |_: i32| Some((centre.position, 40.0));
+            let s = senses(&seen, now, Vec3::ZERO, true);
+            b.takt(&Senses { size_class, places: &places, rings: &rings, spheres: Spheres(&sphere), ..s })
+        };
+
+        let mut small = Behaviour::new(5);
+        small.order(&guard);
+        assert!(matches!(takt(&mut small, 2, false, 0.0).walk, Walk::To(..)), "its start walks its loop");
+        let t = takt(&mut small, 2, false, 500.0);
+        assert_eq!(t.walk, Walk::Inside(id, pod, GO_SPEED), "and its first takt sends it to the pod");
+        let is = |t: &Task| match *t {
+            Task::Search { search: Search::Building(b), .. } => (orders::SEARCH, b, 0.0),
+            Task::Leave { from: Some(b), .. } => (orders::LEAVE, b, 0.0),
+            Task::Patrol { guarded: Guarded::Building(b), radius, .. } => (orders::PATROL, b, radius),
+            ref other => panic!("{other:?}"),
+        };
+        let queue = |b: &Behaviour| b.tasks.iter().rev().map(is).collect::<Vec<_>>();
+        assert_eq!(
+            queue(&small),
+            [(orders::SEARCH, id, 0.0), (orders::LEAVE, id, 0.0), (orders::PATROL, id, 45.0)]
+        );
+        // The building taken, it walks out of it and goes round it.
+        takt(&mut small, 2, true, 1000.0);
+        assert_eq!(queue(&small), [(orders::LEAVE, id, 0.0), (orders::PATROL, id, 45.0)]);
+        takt(&mut small, 2, true, 1500.0);
+        takt(&mut small, 2, true, 2000.0);
+        assert_eq!(queue(&small), [(orders::PATROL, id, 45.0)]);
+
+        let mut busy = Behaviour::new(5);
+        busy.order(&guard);
+        busy.insert_order(&place_patrol(500.0, 500.0), orders::INSERT_TO_END);
+        takt(&mut busy, 2, false, 0.0);
+        takt(&mut busy, 2, false, 500.0);
+        assert!(
+            matches!(busy.tasks[..], [Task::Patrol { guarded: Guarded::Place(_), .. }]),
+            "{:?}",
+            busy.tasks
+        );
+
+        let mut medium = Behaviour::new(5);
+        medium.order(&guard);
+        for k in 0..4 {
+            takt(&mut medium, 3, false, f64::from(k) * 500.0);
+        }
+        assert_eq!(queue(&medium), [(orders::PATROL, id, 45.0)]);
+    }
+
+    fn attack(id: i32) -> Order {
+        Order { code: orders::ATTACK, parameter: 0, target: Target::LogicId(id) }
+    }
+
+    /// A unit that has fought its target for 10 s goes right up to it, within 27.5 m on each axis,
+    /// unless its last shot fell in those 10 s (`0x10027322`-`0x10027410`): having fired later, or not
+    /// at all since the fight began, and never while it nears it.
+    #[test]
+    fn an_attacker_goes_right_up_to_a_unit_it_has_fought_for_10_s() {
+        let close = |shots: &[f64], x: f32| {
+            let enemy = [Seen { hostile: true, ..unit(7, x, 0.0) }];
+            let mut b = Behaviour::new(3);
+            b.order(&attack(7));
+            let mut at = Vec::new();
+            for k in 1..=300 {
+                let now = f64::from(k) * 100.0;
+                if shots.contains(&now) {
+                    b.fired_ms = now;
+                }
+                let walk = b.takt(&senses(&enemy, now, Vec3::ZERO, false)).walk;
+                if let Walk::To(p, speed) = walk
+                    && (p - enemy[0].position).abs().max_element() <= CLOSE_IN_REACH
+                {
+                    assert_eq!(speed, GO_SPEED);
+                    at.push(now);
+                }
+            }
+            at
+        };
+        assert_eq!(close(&[], 150.0), [10_200.0, 20_300.0], "never fired since it came within range");
+        assert_eq!(close(&[5000.0], 150.0), [], "its last shot early in the fight");
+        assert_eq!(close(&[5000.0, 15_000.0], 150.0), [15_000.0], "its last shot late in it");
+        assert_eq!(close(&[], 400.0), [], "nearing");
+    }
+
+    /// The way into a building an attacker takes after a unit that stands in it, its walker's answer
+    /// and what the attacker does when it is kept out (`0x1002794f`-`0x10027ee9`).
+    #[test]
+    fn an_attacker_follows_a_unit_into_a_building_or_fires_on_the_building_that_keeps_it_out() {
+        let (hall, vertex) = (-9, Vec3::new(100.0, 2.0, 3.0));
+        let footing = Some(Footing { building: hall, vertex: Some(vertex) });
+        let enemy = Seen { hostile: true, footing, ..unit(7, 100.0, 0.0) };
+        let building = |own: bool| Seen { building: true, own, radius: 40.0, ..unit(hall, 100.0, 0.0) };
+        let ring = [Vec3::new(60.0, -40.0, 0.0), Vec3::new(140.0, -40.0, 0.0), Vec3::new(100.0, 40.0, 0.0)];
+        let rings = [(hall, ring.to_vec())];
+        let run = |own: bool, met: Option<bool>, refused: bool| {
+            let seen = [enemy, building(own)];
+            let mut b = Behaviour::new(3);
+            b.order(&attack(7));
+            let t = b.takt(&senses(&seen, 100.0, Vec3::ZERO, true));
+            assert!(matches!(t.walk, Walk::Inside(b, p, s) if (b, p) == (hall, vertex) && s >= 0.7), "{t:?}");
+            assert_eq!(b.kept_out_of(), Some(hall));
+            let between = |_: i32| met;
+            let after = |walk_refused: bool, now: f64| Senses {
+                walk_refused,
+                rings: &rings,
+                between: Between(&between),
+                ..senses(&seen, now, Vec3::ZERO, false)
+            };
+            let t = b.takt(&after(refused, 200.0));
+            (t.walk, b.fire, b.takt(&after(false, 300.0)).walk, b)
+        };
+        let corner = |w: Walk| matches!(w, Walk::To(p, _) if ring[..2].contains(&p));
+        let (walk, fire, then, _) = run(false, Some(false), false);
+        assert_eq!((walk, fire, then), (Walk::Keep, FireMode::Fixed(7), Walk::Keep), "taken, it goes in");
+        let (walk, fire, then, _) = run(false, Some(false), true);
+        assert!(corner(walk) && fire == FireMode::Fixed(hall) && then == Walk::Keep, "{walk:?} {fire:?}");
+        let (walk, fire, ..) = run(false, None, true);
+        assert!(corner(walk) && fire == FireMode::Fixed(7), "nothing between: {walk:?} {fire:?}");
+        let (walk, fire, ..) = run(true, Some(false), true);
+        assert!(corner(walk) && fire == FireMode::Fixed(7), "its own clan's: {walk:?} {fire:?}");
+        let (walk, fire, ..) = run(false, Some(true), true);
+        assert_eq!((walk, fire), (Walk::Clear, FireMode::Fixed(7)), "leaves alone between");
+        // A corner refused too ends the attack.
+        let (.., mut b) = run(false, Some(false), true);
+        b.assault.asked = Asked::Corner;
+        b.takt(&Senses { walk_refused: true, ..senses(&[enemy, building(false)], 400.0, Vec3::ZERO, false) });
+        assert_eq!(b.task(), Task::Stop);
+
+        // Out of the building again, it is gone for where it stands, or, by a unit that was firing on
+        // the building, about it: twice its own sphere off and up to 100 m more.
+        let out = [Seen { footing: None, ..enemy }];
+        for besieged in [false, true] {
+            let (.., mut b) = run(false, Some(false), besieged);
+            let t = b.takt(&senses(&out, 30_000.0, Vec3::ZERO, true));
+            let Walk::To(p, _) = t.walk else { panic!("{t:?}") };
+            let off = p.distance(enemy.position);
+            assert!(if besieged { (6.0..=106.0).contains(&off) } else { off == 0.0 }, "{off}");
+            assert_eq!(b.fire, FireMode::Fixed(7));
+        }
+
+        // An animal goes in to nobody.
+        let seen = [enemy, building(false)];
+        let mut medusa = Behaviour::new(3);
+        medusa.order(&attack(7));
+        let animal = Senses { animal: true, rings: &rings, ..senses(&seen, 100.0, Vec3::ZERO, true) };
+        assert_eq!(medusa.takt(&animal).walk, Walk::Clear);
+        assert!(corner(medusa.takt(&Senses { now_ms: 200.0, walker_idle: false, ..animal }).walk));
+    }
+
+    /// A unit in a ruin starts an attack only on a unit in the same ruin, whoever gave it, and on any
+    /// building (`0x1002718f`-`0x100271fa`).
+    #[test]
+    fn a_unit_in_a_ruin_attacks_no_unit_outside_it() {
+        let ruin = Seen { building: true, type_word: RUIN, ..unit(-3, 0.0, 0.0) };
+        let within = |building: i32| Some(Footing { building, vertex: None });
+        let attacks = |on_building: Option<i32>, footing: Option<Footing>, ordered: bool| {
+            let seen = [ruin, Seen { hostile: true, footing, ..unit(7, 60.0, 0.0) }];
+            let mut b = Behaviour::new(3);
+            if ordered {
+                b.order(&attack(7));
+            }
+            (1..40).any(|k| {
+                b.takt(&Senses { on_building, ..senses(&seen, f64::from(k) * 100.0, Vec3::ZERO, true) });
+                matches!(b.task(), Task::Attack { .. })
+            })
+        };
+        for ordered in [false, true] {
+            assert!(attacks(None, None, ordered));
+            assert!(attacks(Some(-3), within(-3), ordered));
+            assert!(!attacks(Some(-3), None, ordered));
+            assert!(!attacks(Some(-3), within(-4), ordered));
+        }
+    }
+
+    /// An attack ends at the pick that finds its target its own clan's (`0x100275fb`-`0x10027601`).
+    #[test]
+    fn an_attack_on_a_building_ends_once_its_clan_has_taken_it() {
+        let mut bunker = Seen { building: true, hostile: true, radius: 50.0, ..unit(-9, 600.0, 0.0) };
+        let mut b = Behaviour::new(3);
+        b.order(&attack(-9));
+        b.takt(&senses(&[bunker], 0.0, Vec3::ZERO, true));
+        assert!(matches!(b.task(), Task::Attack { .. }));
+        (bunker.own, bunker.hostile) = (true, false);
+        b.takt(&senses(&[bunker], 500.0, Vec3::ZERO, true));
+        assert_eq!(b.task(), Task::Stop);
     }
 
     /// The camouflage a run of takts leaves sent, `seen` standing still, from `from` s to `to`.
@@ -2965,14 +3438,26 @@ mod tests {
         let order = Order { code: orders::PATROL, parameter: 0, target: Target::LogicId(-5) };
         let mut b = Behaviour::new(3);
         b.order(&order);
-        assert_eq!(b.guards_about(0.0), [-5]);
+        assert_eq!(b.guards_about(), [-5]);
         b.takt(&Senses { rings: &rings, ..senses(&seen, 0.0, Vec3::ZERO, true) });
         assert_eq!(b.patrol_loop.len(), 4);
         for (p, v) in b.patrol_loop.iter().zip(&ring) {
             assert!((p.distance(*v) - 30.0).abs() < 1e-3, "{p} from {v}");
             assert!((p.distance(plant.position) - v.distance(plant.position) - 30.0).abs() < 1e-3, "outward");
         }
-        assert!(b.guards_about(1.0).is_empty(), "drawn once, until its timer runs out");
+        // An attack over it that ends in mid-loop starts it again within the takt, and it draws a
+        // fresh loop from the contour, though its timer is not due.
+        b.tasks.push(Task::Attack {
+            target: Some(7),
+            fighting: false,
+            next_ms: 0.0,
+            limit: None,
+            ordered: false,
+        });
+        assert_eq!(b.guards_about(), [-5], "with the attack over it");
+        let rings: Vec<_> = b.guards_about().into_iter().map(|id| (id, ring.clone())).collect();
+        b.takt(&Senses { rings: &rings, ..senses(&seen, 1.0, Vec3::ZERO, true) });
+        assert!(matches!(b.task(), Task::Patrol { .. }), "its target gone, it guards on: {:?}", b.task());
         let mut none = Behaviour::new(3);
         none.order(&order);
         none.takt(&senses(&seen, 0.0, Vec3::ZERO, true));

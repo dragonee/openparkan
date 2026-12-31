@@ -25,8 +25,9 @@ use parkan_formats::mission::{
 use parkan_formats::pose::{IDENTITY, Pose};
 use parkan_formats::{arealmap, gamedir};
 use parkan_sim::behaviour::{
-    ANIMAL_AIM, Ask, BuildOre, Condition, HELP_RANGE, HELP_TYPES, Refit, SCORE_RAMP, SERVICE_GUNS, Search,
-    Seen, Senses, Takt, Task, Usable, Worth, crossing, distance_score, fire_bar, fire_line, fire_wait_ms,
+    ANIMAL_AIM, Ask, Between, BuildOre, CAPTURE_SIZE_MAX, Condition, Footing, HELP_RANGE, HELP_TYPES, Refit,
+    SCORE_RAMP, SERVICE_GUNS, Search, Seen, Senses, Takt, Task, Usable, Worth, crossing, distance_score,
+    fire_bar, fire_line, fire_wait_ms,
 };
 use parkan_sim::clock::Uptime;
 use parkan_sim::combat::{Event, Part, Round, Target};
@@ -694,6 +695,13 @@ pub fn pass_nudge(eye: Vec3, corner: Vec3, w: f32, steps: f32) -> Vec3 {
     eye + (corner - eye) * s
 }
 
+/// Whether object `id` is of a class the line between a unit and its target is asked over: a
+/// building, a tree or a stone (`Behavior.dll:0x10024470`, the same record at `0x10027a7c`).
+fn stops_a_line(battle: &Battle, id: usize) -> bool {
+    let kind = battle.placed.get(id).map(|p| p.kind);
+    matches!(kind, Some(KIND_BUILDING | KIND_VEGETATION | KIND_ROCK))
+}
+
 /// The fire control's target, which is target `t`'s `robot`'s takt handed, reaches every gun:
 /// an AI turret traces a point, so its unguided guns take it too (docs/29). Each gun fires
 /// once its AI timer runs out and its score passes the bar its unit's Type `type_word` and
@@ -805,14 +813,7 @@ fn aim_and_fire(
     let (line_from, line_to) = fire_line(from, (point, part_radius));
     let owner = seen.iter().find(|(i, _, _)| *i == Some(t)).map(|(_, _, clan)| *clan);
     let clear = |battle: &Battle| {
-        let solid = |id: usize| {
-            id != t
-                && Some(id) != target
-                && matches!(
-                    battle.placed.get(id).map(|p| p.kind),
-                    Some(KIND_BUILDING | KIND_VEGETATION | KIND_ROCK)
-                )
-        };
+        let solid = |id: usize| id != t && Some(id) != target && stops_a_line(battle, id);
         let allies = seen
             .iter()
             .filter(|(_, s, clan)| !s.building && owner == Some(*clan))
@@ -4035,11 +4036,14 @@ impl Play {
             self.robots[r].1.behaviour.ask(ask);
             return;
         }
-        let others = self.seen_by(t, &self.seen(), &[]);
+        let seen = self.seen();
+        let others = self.seen_by(t, &seen, &[]);
         let condition = self.condition(t);
         let bounds = self.ground.bounds();
         let mobile = self.mobile(t);
         let has_beam = self.beam_whole(t);
+        let radius = self.battle.combat.targets[t].agent_sphere.1;
+        let on_building = self.standing_on(r).map(|(b, _, _)| self.units[b].logical_id);
         let graph = &self.graph;
         let usable = |x: f32, y: f32| graph.as_ref().is_none_or(|g| g.usable(x, y));
         let animal = self.units[t].type_word & CLASS_ANIMAL != 0;
@@ -4053,9 +4057,10 @@ impl Play {
             lodes: &[],
             ore: BuildOre::default(),
             docks: &[],
-            on_building: None,
+            on_building,
             condition,
             size_class: robot.size_class,
+            radius,
             flyer: robot.flyer,
             bounds,
             usable: Usable(&usable),
@@ -4064,6 +4069,7 @@ impl Play {
             has_beam,
             mobile,
             walker_idle: robot.walk_done,
+            running_out: robot.walk_running_out,
             walk_refused: robot.walk_refused,
             on_way: robot.trail.on.is_some(),
             neutral: false,
@@ -4073,6 +4079,7 @@ impl Play {
             spheres: parkan_sim::behaviour::Spheres::NONE,
             clearing: parkan_sim::behaviour::Clearing::NONE,
             rings: &[],
+            between: Between::NOTHING,
         };
         robot.behaviour.ask_now(ask, &senses);
     }
@@ -4208,7 +4215,15 @@ impl Play {
     /// What every robot's behaviour sees: each live unit and building, and the hero, with
     /// its target in the battle and its clan. `own` and `hostile` are the player's clan's;
     /// [`Play::seen_by`] turns them to another's.
-    fn seen(&self) -> Vec<Sighting> {
+    fn seen(&mut self) -> Vec<Sighting> {
+        // Where each unit that hangs on a building stands on it.
+        let hung = |walker| self.joint_under(walker).map(|on| (on, walker.body.position));
+        let on: Vec<(usize, _)> =
+            self.robots.iter().filter_map(|(t, r)| Some((*t, hung(&r.walker)?))).collect();
+        let hero_on = hung(&self.hero.walker);
+        let footings: HashMap<usize, Option<Footing>> =
+            on.into_iter().map(|(t, (on, at))| (t, self.footing(on, at))).collect();
+        let hero_footing = hero_on.and_then(|(on, at)| self.footing(on, at));
         let mut seen: Vec<Sighting> = self
             .battle
             .combat
@@ -4235,6 +4250,7 @@ impl Play {
                     hostile: self.hostile(u.clan),
                     sensed: false,
                     worth,
+                    footing: footings.get(&i).copied().flatten(),
                 };
                 (Some(i), s, u.clan)
             })
@@ -4255,6 +4271,7 @@ impl Play {
                     self.battle.combat.hero.as_ref().and_then(|h| h.shield.as_ref()),
                     Some(&self.hero.robot),
                 ),
+                footing: hero_footing,
             };
             seen.push((Some(index), hero, Some(self.player_clan)));
         }
@@ -4529,6 +4546,7 @@ impl Play {
                     on_building: None,
                     condition: Condition::default(),
                     size_class: robot.size_class,
+                    radius: 0.0,
                     flyer: robot.flyer,
                     bounds: ground.bounds(),
                     usable: Usable(&usable),
@@ -4537,6 +4555,7 @@ impl Play {
                     has_beam: false,
                     mobile: false,
                     walker_idle: true,
+                    running_out: true,
                     walk_refused: false,
                     on_way: false,
                     neutral: false,
@@ -4546,6 +4565,7 @@ impl Play {
                     spheres: parkan_sim::behaviour::Spheres::NONE,
                     clearing: parkan_sim::behaviour::Clearing::NONE,
                     rings: &[],
+                    between: Between::NOTHING,
                 };
                 let takt = robot.behaviour.takt(&senses);
                 aim_and_fire(robot, t, type_word, &takt, seen, battle, ground, false, *building_fire_floor);
@@ -4724,8 +4744,13 @@ impl Play {
         // Asked of every task it holds, not the running one alone: a task that ends gives way to the
         // one beneath it within its takt, which then looks for what it is to go to at once.
         let holds = |is: fn(&Task) -> bool| self.robots[r].1.behaviour.tasks.iter().any(is);
+        // A small unit's guard of another clan's building gives way to a search on it in the same way
+        // (`Behavior.dll:0x1002d92a`).
+        let guards = self.robots[r].1.behaviour.guards_about();
+        let takes_it = |id: &i32| others.iter().any(|s| s.id == *id && !s.own);
         let capturing =
-            holds(|t| matches!(t, Task::Search { search: Search::Capture(_) | Search::Building(_), .. }));
+            holds(|t| matches!(t, Task::Search { search: Search::Capture(_) | Search::Building(_), .. }))
+                || self.robots[r].1.size_class <= CAPTURE_SIZE_MAX && guards.iter().any(takes_it);
         let refitting = holds(|t| matches!(t, Task::Reload { .. }));
         let places = if capturing { self.capture_places() } else { Vec::new() };
         // The docks are only wanted by a refit, and by a unit that wants one and so may
@@ -4744,10 +4769,13 @@ impl Play {
         let mobile = self.mobile(t);
         let ore = self.build_ore(t);
         let has_beam = self.beam_whole(t);
-        // The contours a patrol about a building lays its points from.
-        let guards = self.robots[r].1.behaviour.guards_about(self.robots[r].1.time_ms);
+        let radius = self.battle.combat.targets[t].agent_sphere.1;
+        // The contours a patrol about a building lays its points from, and that of the building an
+        // attack may be kept out of.
+        let behaviour = &self.robots[r].1.behaviour;
         let rings: Vec<(i32, Vec<Vec3>)> = guards
             .into_iter()
+            .chain(behaviour.kept_out_of())
             .filter_map(|id| {
                 let b = self.units.iter().position(|u| u.logical_id == id && u.kind == KIND_BUILDING)?;
                 Some((id, self.contour(b)))
@@ -4798,6 +4826,13 @@ impl Play {
                 .iter()
                 .any(|s| units.get(s.target).is_some_and(|u| u.logical_id == id) && (flyer || s.clears()))
         };
+        // The line between the unit's own place and its target's, those two left out.
+        let (battle, ground) = (&self.battle, &self.ground);
+        let between = |id: i32| {
+            let (i, there, _) = seen.iter().find(|(_, s, _)| s.id == id)?;
+            let solid = |k: usize| k != t && Some(k) != *i && stops_a_line(battle, k);
+            battle.combat.line_meets(ground, from, there.position, solid)
+        };
         let (_, robot) = &mut self.robots[r];
         let now = robot.time_ms;
         let ask = || clan.and_then(|c| grazing.borrow_mut().ask(c, &zones, now));
@@ -4813,6 +4848,7 @@ impl Play {
             on_building,
             condition,
             size_class: robot.size_class,
+            radius,
             flyer: robot.flyer,
             bounds,
             usable: Usable(&usable),
@@ -4821,6 +4857,7 @@ impl Play {
             has_beam,
             mobile,
             walker_idle: robot.walk_done,
+            running_out: robot.walk_running_out,
             walk_refused: robot.walk_refused,
             on_way: robot.trail.on.is_some(),
             neutral: false,
@@ -4830,6 +4867,7 @@ impl Play {
             spheres: parkan_sim::behaviour::Spheres(&sphere),
             clearing: parkan_sim::behaviour::Clearing(&clearing),
             rings: &rings,
+            between: Between(&between),
         };
         let takt = robot.behaviour.takt(&senses);
         if let Some(lode) = robot.behaviour.take_found() {

@@ -139,6 +139,7 @@ impl Play {
         if due == Takt::Full {
             let robot = &mut self.robots[r].1;
             robot.walk_done = robot.trail.idle();
+            robot.walk_running_out = robot.trail.running_out();
             robot.task_takt_ms = Some(now);
         }
         Some(due)
@@ -293,7 +294,7 @@ impl Play {
         };
         let robot = &mut self.robots[r].1;
         robot.trail.straight = given_straight;
-        (robot.walk_done, robot.walk_refused) = (false, false);
+        (robot.walk_done, robot.walk_running_out, robot.walk_refused) = (false, false, false);
         match found {
             Ok(places) => {
                 robot.trail.set(places, walk_speed(share * top, top, low, SPEED_MAXIMUM_FACTOR));

@@ -9,7 +9,7 @@ use std::rc::Rc;
 use glam::{Vec2, Vec3};
 use parkan_formats::hallway::{self, HallWay, LINK_FLYER_ONLY, LINK_SHUT, Link, PLACE_POD};
 use parkan_formats::mission::KIND_BUILDING;
-use parkan_sim::behaviour::{Places, Task};
+use parkan_sim::behaviour::{Footing, Places, Task};
 use parkan_sim::orders::{self, Order};
 use parkan_sim::path::{ESCAPE_SPEED, ESCAPE_SPEED_ANIMAL, LEAVE_SPEED, Refusal, Way};
 use parkan_sim::walker::{OnWay, Place};
@@ -365,6 +365,16 @@ impl Play {
         walker.hung.filter(|h| self.units.get(h.0).is_some_and(|u| u.kind == KIND_BUILDING))
     }
 
+    /// Where the unit at `at` stands on the building its placement hangs on, `hung`, as an attacker
+    /// asks (`Behavior.dll:0x10028330`): the building and the vertex of its hall way nearest it on
+    /// its node. None on a building with no hall way.
+    pub(crate) fn footing(&mut self, hung: (usize, usize, usize), at: Vec3) -> Option<Footing> {
+        let (b, part, joint) = hung;
+        let (h, points) = self.hall_way_points(b).filter(|(h, _)| !h.vertices.is_empty())?;
+        let vertex = (part == 0).then(|| nearest_on_joint(&h, &points, joint, at)).flatten();
+        Some(Footing { building: self.units[b].logical_id, vertex: vertex.and_then(|v| points[v]) })
+    }
+
     /// Robot `r` put on the vertex of building `b`'s hall way nearest it on node `joint` of its
     /// root part (`Behavior.dll:0x1002c41f`, `0x10006c8d`), as the "Teleport to" in its log says:
     /// its translation written, its walk cleared, and the vertex in its walker's place
@@ -378,7 +388,7 @@ impl Play {
         let w = &mut robot.walker;
         w.put(point);
         robot.trail.put(vertex.map(|v| (b, v)));
-        robot.walk_done = true;
+        (robot.walk_done, robot.walk_running_out) = (true, true);
         true
     }
 

@@ -450,6 +450,8 @@ pub struct Robot {
     /// Whether its walker had nothing left to do at its last full takt, which is when its tasks
     /// look (`Behavior.dll:0x1003dd80`).
     pub walk_done: bool,
+    /// Whether it was on its last leg then ([`Trail::running_out`]).
+    pub walk_running_out: bool,
     /// When its last full takt ran: the unit's timer (`+0x938`, `Behavior.dll:0x10005148`), on
     /// which alone its task stack's takt runs (`0x10005228`, `0x1000526d`, `0x10034a30`).
     pub task_takt_ms: Option<f64>,
@@ -990,6 +992,7 @@ impl Robot {
             driven: false,
             trail: Trail::default(),
             walk_done: true,
+            walk_running_out: true,
             task_takt_ms: None,
             walk_refused: false,
             walk: None,

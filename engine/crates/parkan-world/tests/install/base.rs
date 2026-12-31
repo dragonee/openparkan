@@ -4061,3 +4061,58 @@ fn mission_03s_transport_stands_at_each_first_exit_and_walks_the_hall_way_in_the
         }
     }
 }
+
+/// An attack on a unit that stands in a building goes in after it (docs/31, "A target in a
+/// building"): on C04 M02 the hero starts in his Small Bunker, and a small flyer of the enemy's sent
+/// at him flies in by the bunker's hall way to where he stands. The clan's monster is of size class 4,
+/// which the hall way's gates keep out: it turns its guns on the bunker and makes for a corner of its
+/// contour. Nobody has a gun, so that all of them last.
+#[test]
+#[ignore = "needs the game install"]
+fn an_attacker_follows_the_hero_into_his_bunker_and_one_too_big_for_it_fires_on_the_bunker() {
+    use parkan_sim::behaviour::{FireMode, Task, Walk};
+    use parkan_sim::orders::{self, Order, Target};
+
+    let bunker = 0x8000_0001_u32 as i32;
+    let sent = |id: i32, off: glam::Vec3| {
+        let mut play = campaign_play(gamedir::C04_MISSION_02);
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+        let r = play.robots.iter().position(|(t, _)| play.units[*t].logical_id == id).expect("its unit");
+        let hero = (play.hero_id, play.hero.walker.body.position);
+        for (_, robot) in play.robots.iter_mut() {
+            robot.behaviour.tasks = vec![Task::Shutdown];
+        }
+        for (_, tower) in play.emplacements.iter_mut() {
+            tower.guns.clear();
+        }
+        let robot = &mut play.robots[r].1;
+        robot.guns.clear();
+        robot.walker.put(hero.1 + off);
+        robot.trail.clear();
+        robot.take_order(Order { code: orders::ATTACK, parameter: 0, target: Target::LogicId(hero.0) });
+        (play, r, hero.1)
+    };
+
+    let (mut play, flyer, hero) = sent(2, glam::Vec3::new(90.0, 60.0, 25.0));
+    assert_eq!(play.robots[flyer].1.size_class, 2);
+    let there = (0..60 * 60).position(|_| {
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+        play.robots[flyer].1.walker.body.position.distance(hero) < 3.0
+    });
+    let (at, on) = (play.robots[flyer].1.walker.body.position, play.robots[flyer].1.trail.on);
+    eprintln!("the flyer is with him after {:?} s, at {at}, on {on:?}", there.map(|n| n / 60));
+    assert!(there.is_some(), "still at {at}");
+    assert_eq!(on.map(|(b, _)| play.units[b].logical_id), Some(bunker), "by the bunker's own ways");
+
+    let (mut play, monster, _) = sent(15, glam::Vec3::new(-120.0, 40.0, 40.0));
+    assert_eq!(play.robots[monster].1.size_class, 4);
+    let b = play.units.iter().position(|u| u.logical_id == bunker).unwrap();
+    let contour = play.contour(b);
+    let kept_out = (0..60 * 20).any(|_| {
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+        let robot = &play.robots[monster].1;
+        robot.behaviour.fire == FireMode::Fixed(bunker)
+            && matches!(robot.walk, Some(Walk::To(p, _)) if contour.contains(&p))
+    });
+    assert!(kept_out, "{:?} {:?}", play.robots[monster].1.behaviour.fire, play.robots[monster].1.walk);
+}

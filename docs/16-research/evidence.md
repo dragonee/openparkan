@@ -818,8 +818,11 @@ the second's 19.5, ahead of `AI_LS_21`. An order for a design does not build it:
 factory is told at the clan's next want, a free mind permitting.
 
 **In play** (*measured* on openparkan's engine, C04 M02 on hard, the hero idle; 2026-12-18,
-and again 2026-12-23). `Enm2`'s research runs on by itself: the Large Howitzer is in at
-275.2 s, and function 41 runs again at 276.8 s, marks `32_l2` with two others, 43 to 46,
+and again 2026-12-23). This is with `Enm1`'s two flyers stood down. The script tells them to guard
+`Enm2`'s one centre, and a small guard takes another clan's building first
+([31-packages](../31-packages/evidence/orders.md#guard)): on the engine since 2026-12-31 it is `Enm1`'s
+27 s in, and `Enm2`'s research stops with it. While it keeps its centre it researches by
+itself: the Large Howitzer is in at 275.2 s, and function 41 runs again at 276.8 s, marks `32_l2` with two others, 43 to 46,
 and orders `AI_LW_31`; that is in at 316.7 s and marked at 322.9 s, 47, and the Large HQ
 Turret at 426.5 s, 48. The next build draws from a ranking `AI_LW_31` heads, over the hard
 level's two at its head. Builds go on until no mind is free, the handlers opening on

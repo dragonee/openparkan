@@ -1068,15 +1068,8 @@ impl Combat {
         solid: impl Fn(usize) -> bool,
         allies: impl IntoIterator<Item = usize>,
     ) -> bool {
-        if let Some((strike, struck, part)) =
-            self.nearest_among(ground, p0, p1, 0.0, SIGHT_SKIPS_FACE, true, solid)
-        {
-            let flags = struck
-                .and_then(|id| self.target(id))
-                .and_then(|t| t.parts.get(part))
-                .zip(strike.triangle)
-                .and_then(|(p, t)| p.mesh.face_flags.get(t).copied());
-            return flags.is_some_and(|f| f & LINE_PASSES_FACE != 0) && p0.distance(p1) < LINE_NEAR;
+        if let Some(lets_by) = self.line_meets(ground, p0, p1, solid) {
+            return lets_by;
         }
         // `0x10025d79`: a line with no length to speak of sweeps nothing.
         let sweeps = (p1 - p0).length_squared() >= 0.001;
@@ -1085,6 +1078,27 @@ impl Combat {
             let inside = p0.distance_squared(centre) < (LINE_RADIUS + radius).powi(2);
             inside || (sweeps && swept_spheres((p0, p1), LINE_RADIUS, (centre, centre), radius).is_some())
         })
+    }
+
+    /// What a line from `p0` to `p1` meets, by the query above (`IWorld` slot 12) over the
+    /// landscape and the targets `solid` takes: `None` for nothing, and otherwise whether what it met
+    /// lets it by, a face flagged [`LINE_PASSES_FACE`] on a line under [`LINE_NEAR`]. An attack asks
+    /// it between itself and a target in a building too (`Behavior.dll:0x10027bc8`-`0x10027c36`).
+    pub fn line_meets(
+        &self,
+        ground: &Ground,
+        p0: Vec3,
+        p1: Vec3,
+        solid: impl Fn(usize) -> bool,
+    ) -> Option<bool> {
+        let (strike, struck, part) =
+            self.nearest_among(ground, p0, p1, 0.0, SIGHT_SKIPS_FACE, true, solid)?;
+        let flags = struck
+            .and_then(|id| self.target(id))
+            .and_then(|t| t.parts.get(part))
+            .zip(strike.triangle)
+            .and_then(|(p, t)| p.mesh.face_flags.get(t).copied());
+        Some(flags.is_some_and(|f| f & LINE_PASSES_FACE != 0) && p0.distance(p1) < LINE_NEAR)
     }
 
     /// The sight's aim point (`0x1002a610`): the first thing the ray from `origin` along

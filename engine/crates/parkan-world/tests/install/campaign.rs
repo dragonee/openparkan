@@ -3505,7 +3505,8 @@ fn single_01s_enemy_researches_what_it_could_not_build_and_its_best_design_chang
 }
 
 /// C04 M02's `Enm2` on the hard level, in play with the hero idle: a design it researched is
-/// built from (docs/16, "What function 41 does for a clan"). Function 41 runs again as each
+/// built from (docs/16, "What function 41 does for a clan"), so long as it keeps its centre.
+/// Function 41 runs again as each
 /// research ends and marks what it finished: the Large Howitzer at about 275 s and `32_l2` with
 /// it, then the Large Missile Lr and `AI_LW_31`, 14,878 at `SELECT_BEST_COMBAT`, at the head of
 /// the ranking. Builds go on to the clan's eighth mind, some two minutes later, and stop there; a
@@ -3519,6 +3520,15 @@ fn c04_m02s_enemy_builds_from_the_ranking_its_research_moved_once_a_mind_is_free
     const WARRIOR: u32 = 0x0100_8000;
     let mut play = campaign_play_at(gamedir::C04_MISSION_02, Some(2));
     let clan = play.clans.iter().position(|c| c.name == "Enm2").unwrap() as i64;
+    // `Enm1`'s two flyers told to guard its research centre would take it, and its research with it
+    // (`c04_m02s_two_guards_take_their_allys_research_centre_as_the_mission_opens`): they stand down
+    // once `Init` has given them the order.
+    play.tick(1000.0 / 30.0, [0.0; 2]);
+    for (t, robot) in play.robots.iter_mut() {
+        if [2, 4].contains(&play.units[*t].logical_id) {
+            robot.behaviour.tasks = vec![parkan_sim::behaviour::Task::Shutdown];
+        }
+    }
     let marked = |play: &parkan_world::play::Play, file: &str| {
         play.progression.as_ref().and_then(|p| p.desk(clan)).is_some_and(|d| d.book.may_build(file))
     };
@@ -5036,4 +5046,56 @@ fn c01_m03s_units_at_the_gate_answer_a_hit_400_m_off_and_go_for_the_wingman_and_
     assert_eq!(target(&play, flyer), nearest, "and the flyer, 383 m off");
     assert_eq!(target(&play, tower), None, "the tower, 331 m off, cannot move and takes no attack");
     assert_eq!(target(&play, bunkers), None, "the bunker's spider, 613 m off, hears nothing");
+}
+
+/// *The Dead City*'s script tells two small flyers of `Enm1`, units 2 and 4, to guard the Small
+/// Research Center of its ally `Enm2` (`c4m2e1`'s `Init`), and a small unit told to guard another
+/// clan's building takes it first (docs/31, "Guard"): each has the capture, the way out and the
+/// guard again to do, makes for the centre's nearest corner and not for a point of the open map, and
+/// one of them takes it. The hero, idle, sees none of it from his bunker.
+#[test]
+#[ignore = "needs the game install"]
+fn c04_m02s_two_guards_take_their_allys_research_centre_as_the_mission_opens() {
+    use parkan_sim::behaviour::{Guarded, Search, Task, Walk};
+
+    let mut play = campaign_play_at(gamedir::C04_MISSION_02, Some(2));
+    let id = i32::MIN | 6;
+    let centre = play.units.iter().position(|u| u.logical_id == id).expect("the research centre");
+    let clan = |play: &parkan_world::play::Play, name: &str| {
+        play.clans.iter().position(|c| c.name == name).map(|c| c as i64)
+    };
+    assert_eq!(play.units[centre].clan, clan(&play, "Enm2"));
+    let contour = play.contour(centre);
+    let robot = |play: &parkan_world::play::Play, unit: i32| {
+        play.robots.iter().position(|(t, _)| play.units[*t].logical_id == unit).expect("a guard")
+    };
+    for _ in 0..4 {
+        play.tick(1000.0 / 30.0, [0.0; 2]);
+    }
+    for unit in [2, 4] {
+        let robot = &play.robots[robot(&play, unit)].1;
+        let tasks: Vec<_> = robot.behaviour.tasks.iter().rev().collect();
+        assert!(
+            matches!(
+                tasks[..],
+                [
+                    Task::Search { search: Search::Building(a), .. },
+                    Task::Leave { from: Some(b), .. },
+                    Task::Patrol { guarded: Guarded::Building(c), .. },
+                ] if [*a, *b, *c] == [id; 3]
+            ),
+            "{unit}: {tasks:?}"
+        );
+        assert!(
+            matches!(robot.walk, Some(Walk::To(p, _)) if contour.contains(&p)),
+            "{unit} makes for a corner of it: {:?}",
+            robot.walk
+        );
+    }
+    let taken = (0..120 * 30).position(|_| {
+        play.tick(1000.0 / 30.0, [0.0; 2]);
+        play.units[centre].clan == clan(&play, "Enm1")
+    });
+    eprintln!("taken after {:?} s", taken.map(|n| n / 30));
+    assert!(taken.is_some(), "in two minutes");
 }
