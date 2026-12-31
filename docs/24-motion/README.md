@@ -48,6 +48,9 @@ Not seen in a recording, though the code says what should happen:
 
 - whether the hero can walk through a buoy, as nothing found stops him;
 - whether a door ignores a unit that is near it but still on open ground;
+- whether a generator's two sliding leaves throw a hero who runs in between them as they open,
+  as openparkan's do
+  ([open question](../../OPEN-QUESTIONS.md#does-a-generators-sliding-door-throw-a-runner));
 - a unit too tall for the canopy standing on a pod;
 - a warbot lit red by an indoor dock;
 - the black pyramids that two kinds of tree should have at their feet;

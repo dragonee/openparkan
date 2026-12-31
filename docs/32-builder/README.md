@@ -255,6 +255,9 @@ room. If either is captured while it waits for room, it goes on waiting.
 - What a transport does when the mine it is waiting for is replaced by its upgrade.
 - Whether anything besides an upgrade can take a standing building away during play. Four
   places in the code that remove objects have not been followed.
+- What becomes of the sphere round a building that is killed or captured while it runs. The
+  building's own part of it stops, by the code. What its lights and its last blast then do was not
+  followed, and openparkan runs it to its end.
 - What one mark on the last stage of a construction is for. Nothing was found that reads it.
 - Whether the game itself finds as few sites for a Small Research Center on Mission 04. The
   mission gives the player no builder to try it with.

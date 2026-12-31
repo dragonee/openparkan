@@ -454,6 +454,40 @@ round has to reach the door first: the black doorway quad stands a step in front
 of every door that has one, and a round passes it as a mover does
 ([The doorways are portal quads](#the-doorways-are-portal-quads)).
 
+### A runner between two sliding leaves
+
+Status: *measured* on openparkan's engine, *derived*. **Not seen in the game.**
+
+A generator's two doorways each have two leaves that slide apart, nodes 13 and 14 to the south and 10 and
+11 to the north. Their faces carry triangle flags 0, so they push until they are open. A hero who runs at them as they
+open is **thrown**: 1 to 6.4 m in a single tick, and now and then up onto the roof, where the floor under
+his new place is.
+
+| W held, 24 walks a doorway | thrown over 1 m in a tick | on the roof |
+|---|---:|---:|
+| C00 M03, the south way (exit 51) | 20 of 24 | 1 |
+| C00 M03, the north way (exit 46) | 7 of 24 | 1 |
+| C05 M01, the south way | 24 of 24 | 1 |
+| C05 M01, the north way | 23 of 24 | 0 |
+| the same 96, standing while a leaf by him is on its way open | **0 of 96** | 0 |
+
+**Why** (*derived* from [the push-out](collision.md#how-the-push-is-worked-out), and *measured*). In the gap he touches both
+leaves' edges, and they push him almost straight against each other: (0.08, −0.77, −0.63) by one and
+(−0.14, 0.76, 0.63) by the other in one such tick. The sum takes the second direction's part square to the push so far and
+lengthens it until the second depth is met, (p − s) ÷ sin θ for two directions θ off opposite. So at 4° two depths of 0.8
+and 0.5 come to 21 m, along the doorway or up, and the clamp of 4*r* leaves 6.4.
+
+**A flyer is thrown the same way**, farther for its size. On C04 M02 the monster that `c4m2e1` sends climbs over a
+Large Factory on its way out, and on 1 walk seed of 26 it went from (742, 1445, 156) to (778, 1408, 87)
+in an eighth of a second. It came down on the building's footprint, where no search starts, so its two *go* orders ended there
+and it made straight for the bunker.
+
+The engine does as read, step by step, and did before 2026-12-31 too. **What a recording shows** is not known: the hero of *The
+Field Base* shot his doors open before he came to them
+([Both ways walked](#both-ways-walked-and-the-recording)). If the game does not throw him, something in the read is short: what
+the second direction is held to, or which of a leaf's faces are gathered
+([open question](../../../OPEN-QUESTIONS.md#does-a-generators-sliding-door-throw-a-runner)).
+
 ## The ground inside a building
 
 Status: *read* in part, and *measured*.
