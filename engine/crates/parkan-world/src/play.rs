@@ -25,9 +25,8 @@ use parkan_formats::mission::{
 use parkan_formats::pose::{IDENTITY, Pose};
 use parkan_formats::{arealmap, gamedir};
 use parkan_sim::behaviour::{
-    ANIMAL_AIM, Ask, BuildOre, Condition, HELP_RANGE, HELP_TYPES, Refit, SCORE_RAMP, SERVICE_GUNS,
-    SERVICE_MAGAZINE, Search, Seen, Senses, Takt, Task, Usable, Worth, crossing, distance_score, fire_bar,
-    fire_line, fire_wait_ms,
+    ANIMAL_AIM, Ask, BuildOre, Condition, HELP_RANGE, HELP_TYPES, Refit, SCORE_RAMP, SERVICE_GUNS, Search,
+    Seen, Senses, Takt, Task, Usable, Worth, crossing, distance_score, fire_bar, fire_line, fire_wait_ms,
 };
 use parkan_sim::clock::Uptime;
 use parkan_sim::combat::{Event, Part, Round, Target};
@@ -3941,11 +3940,11 @@ impl Play {
     }
 
     /// What unit `t`'s own systems report to its behaviour (docs/27, "What sends a bot to a
-    /// dock"): its life fraction over its whole control system (property `0x31`), its
-    /// batteries' fill, the rounds its guns have left over their magazines, and whether more
-    /// than [`SERVICE_GUNS`] of them are under [`SERVICE_MAGAZINE`] of theirs. A unit with no
-    /// battery reports a full one, and a gun of unlimited rounds counts as full. A building
-    /// reports its own batteries, and its guns if it carries any.
+    /// dock"): its life fraction over its whole control system (property `0x31`), whether
+    /// something on it is worn, its batteries' fill, the share of its guns that are not dry
+    /// ([`parkan_sim::guns::dry_share`]), and whether more than [`SERVICE_GUNS`] of them are. A
+    /// unit with no battery reports a full one. A building reports its own batteries, and its guns
+    /// if it carries any.
     pub(crate) fn condition(&self, t: usize) -> Condition {
         let (life, full) = self.battle.combat.targets.get(t).map_or((0.0, 0.0), |x| {
             x.parts
@@ -3954,21 +3953,11 @@ impl Play {
                 .fold((0.0, 0.0), |(l, f), life| (l + life.total(), f + life.full()))
         });
         let life = if full > 0.0 { life / full } else { 1.0 };
+        let worn = self.battle.combat.targets.get(t).is_some_and(Target::worn);
         // A building's charge is its batteries' (docs/23), whether or not it carries guns.
         let charge = self.battery(Some(t)).unwrap_or(1.0);
-        let Some(robot) = self.machine(t) else {
-            return Condition { life, charge, ..Condition::default() };
-        };
-        let counted: Vec<&parkan_sim::guns::Gun> = robot.guns.iter().filter(|g| g.magazine > 0).collect();
-        let dry = counted.iter().filter(|g| (g.rounds as f32) < SERVICE_MAGAZINE * g.magazine as f32).count();
-        let (rounds, magazines) =
-            counted.iter().fold((0.0, 0.0), |(r, m), g| (r + g.rounds as f32, m + g.magazine as f32));
-        Condition {
-            life,
-            charge,
-            ammo: if magazines > 0.0 { rounds / magazines } else { 1.0 },
-            guns_dry: !counted.is_empty() && dry as f32 > SERVICE_GUNS * counted.len() as f32,
-        }
+        let dry = self.machine(t).map_or(0.0, |robot| parkan_sim::guns::dry_share(&robot.guns));
+        Condition { life, worn, charge, ammo: 1.0 - dry, guns_dry: dry > SERVICE_GUNS }
     }
 
     /// The batteries' fill of unit `unit`, or of the hero for `None`: a unit's power, else a
@@ -4739,12 +4728,11 @@ impl Play {
             holds(|t| matches!(t, Task::Search { search: Search::Capture(_) | Search::Building(_), .. }));
         let refitting = holds(|t| matches!(t, Task::Reload { .. }));
         let places = if capturing { self.capture_places() } else { Vec::new() };
-        // The docks are only wanted by a refit, and by a unit that needs service and so may
+        // The docks are only wanted by a refit, and by a unit that wants one and so may
         // send itself to one (docs/27, "What sends a bot to a dock"); and each is weighed by
         // what the walker's search costs to reach it only where this takt may pick one.
         let condition = self.condition(t);
-        let mut docks =
-            if refitting || condition.needs_service(false) { self.docks_for(t) } else { Vec::new() };
+        let mut docks = if refitting || condition.wants_dock() { self.docks_for(t) } else { Vec::new() };
         let picking = {
             let robot = &self.robots[r].1;
             robot.behaviour.may_pick_dock(robot.time_ms, condition, animal)

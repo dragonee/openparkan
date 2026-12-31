@@ -836,7 +836,7 @@ read = true
 module = "Behavior.dll"
 at = "0x1001c700"
 kind = "function"
-name = "needs service: life < 0.5 (a building < 0.9), property 0x32 < 0.6, or a device's 0x400 < 0.2"
+name = "needs service: life < 0.5 (a building < 0.9), running gear's mean < 0.6, a turret or a gun < 0.2, or a turret, engine, radar or builder's beam < 0.3"
 doc = "docs/26-damage/evidence/life.md"
 read = true
 

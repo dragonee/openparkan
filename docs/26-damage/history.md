@@ -633,7 +633,7 @@
   "about 5%"** left the dish out and counted the hull alone: `mtow02` loses 23,506 of 325,509 and keeps
   92.8%, neither side of 90% moving. Once on, a repair brings the valley tower's turret back in 44 s,
   its flamers at 144 and 244 s and its dish at 344 s, the engine's 43.8 and 144.0 s; and
-  `c02_m04s_valley_tower_keeps_over_90_percent_without_its_turret_and_does_not_repair` pins it.
+  a test pins it.
   *Coordinator re-check*: the sums
   ([26-damage](evidence/life.md#repair-a-units-own-repair-unit-switched-on-and-off)).
 
@@ -709,7 +709,7 @@
   (`Control.dll:0x10021d20`), 1,300 hit points in 22.7 s: one row of the arc at most, and 0.0023 of the
   hull between two hits, where the tower's roof, which no hit touches, drifts by up to 0.009. So the
   recording can show neither the repair nor its absence, and no other building was found to set beside it
-  (`c02_m04s_valley_tower_repairs_its_hull_under_90_percent_by_less_than_the_panel_shows`)
+  (`c02_m04s_valley_tower_repairs_its_hull_by_less_than_the_panel_shows`)
   ([26-damage](evidence/life.md#repair-a-units-own-repair-unit-switched-on-and-off)).
   *Coordinator re-read*: the takt's timer and decision, the refusal and the rate.
 
@@ -978,3 +978,13 @@
   **Now:** 2026-12-30: 680 is the most of a machine's rockets. Two designs carry a laser of 750, and the flamers of
   the Light Tower and of the Small Bunker do 790. A full shield sector there holds 1,665, so nothing that rested on it
   changes ([What killed the hero](evidence/hits.md#what-killed-the-hero)).
+
+- **Was:** the AI switches repair on by the life alone, under half or under 90% for a building. So C02 M04's Light
+  Towers, which keep 91.7% and 92.8% without their turrets, do not repair a turret shot off and nothing else.
+  openparkan did so, and switched repair on for a battery under half and for empty guns besides.
+
+  **Now:** 2026-12-31: *needs service* (`Behavior.dll:0x1001c700`) asks for worn parts too, and a turret under
+  three tenths or a gun under a fifth is enough. Both towers repair at their next takt, as the player who reported them
+  remembered. The battery's half and the guns send a unit to a dock and are not asked here
+  ([What the AI does with the switch](evidence/life.md#what-the-ai-does-with-the-switch),
+  [C02 M04's two Light Towers](evidence/life.md#c02-m04s-two-light-towers)).

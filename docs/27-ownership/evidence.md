@@ -241,8 +241,8 @@ Status: *read*.
 The orders `ORDER_ROBOT_RELOAD` (8) and `ORDER_ROBOT_REPARE` (9) of
 `varset.var` make the same task, `M_Task_Reload` (vtable `0x10059be0`, built by
 `MTaskStack::CreateTaskFromOrder`). It walks to a place with any bit of
-`0x620` (`0x1002ea87`), waits there until life, charge and ammunition are all
-over 98% (`0x1002ed3b`), and walks off. **With no dock to go to, it fails at its
+`0x620` (`0x1002ea87`), waits there until life, charge and
+[ammunition](#the-three-tests) are all over 98% (`0x1002ed3b`), and walks off. **With no dock to go to, it fails at its
 start** (`0x1002e800`: "No Where to reX...", or "(for flyeing)" for a flyer
 after a second try). The unit is not left waiting
 ([31-packages](../31-packages/)). Which dock, and when it is there, is
@@ -254,15 +254,57 @@ every building's docks itself (`0x10023ccd`), and `MakeInsideDest`
 So a bot sent to reload goes to a generator's outdoor dock, an Outpost's, or a
 factory's — never to a bunker's or a tower's, which serve whoever walks in.
 
-**A bot orders itself there** (`0x10017d50`) when any of these holds:
+**A bot orders itself there** (`0x10017d50`) when any of [three tests](#the-three-tests) answers yes:
 
-- its life is under half (under 90% for a building) (`0x1001c700`);
+- it needs service (`0x1001c700`);
 - its battery is under half (`0x1001cbe0`);
 - more than 80% of its guns are under 20% of their magazine (`0x1001ca40`).
 
 — provided `Behavior.ini`'s `DeterminMode` is 0, as shipped (`0x10003384`), and its clan is neither
 neutral nor nature (clan type 3 or 0, [The clan word is a type](#the-clan-word-is-a-type)). The
 self-order becomes the same `M_Task_Reload` (`0x10034510`, reason 3).
+
+### The three tests
+
+Status: *read*, and *measured*.
+
+**It needs service** (`0x1001c700`) when any of these holds:
+
+| what is asked | under | at |
+|---|---:|---|
+| its life fraction, `ILifeSystem` property `0x31` | 0.5 | `0x1001c76a` |
+| the same, of an object whose Type carries `0x80000000`, a building | 0.9 | `0x1001c788` |
+| the mean life of its running gear, property `0x32`: the nodes whose `.ndp` flags carry `0x70` (`Control.dll:0x1000df8a`) | 0.6 | `0x1001c7ef` |
+| the life of a turret's node, component query `0x400` | 0.2 | `0x1001c87e` |
+| the life of a turret's gun's | 0.2 | `0x1001c8db` |
+| the life of any component's of class 1, 5, 8 or 30: a turret, an engine, a radar, a builder's beam | 0.3 | `0x1001c970` |
+
+An object with no running gear is not asked for it: the property answers 0 (`Control.dll:0x1000e003`). The last row
+covers the turret's own of the fourth.
+
+**This test is also the whole of *needs service* in the repair decision** (`0x10017c94`), which asks neither the
+battery's half nor the guns ([26-damage](../26-damage/evidence/life.md#what-the-ai-does-with-the-switch)). A refit
+asks it for the life fraction alone.
+
+**Its guns are dry** (`0x1001ca40`) when more than 80% of them are under 20% of their magazine. The test counts every gun
+that stands on a turret (`0x1001ca89`), and a gun is dry where its magazine is over 0.1 and its rounds left ÷ its
+magazine under 0.2 (`0x1001cb3b`–`0x1001cb5e`). Both are read as unsigned numbers, so the −1 and −1 of a gun without
+limit are a magazine as full as it goes. A builder's beams are in a list of their own and are not counted
+([32-builder](../32-builder/evidence.md)).
+
+- **One gun without limit keeps a machine from ever going for ammunition** (*measured*). Of the 382 units with a
+  root controller, 257 carry a gun that can run out, and 81 of those one that cannot as well. In none of the 81 are the
+  guns that can run out more than 80% of all: the most is 4 of 5, which is not over it.
+- **The figure it hands back is 1 − the share of guns that are dry** (`0x1001cba3`–`0x1001cbb1`), and that is the
+  ammunition a refit asks to be over 0.98 (`0x1002ed65`, `0x1002ee84`). So the wait at a dock is for no gun to be under a
+  fifth of its magazine, not for full ones. At a tenth a second an empty gun is there in two seconds
+  (*derived*).
+
+*Checked* by running `0x1001c700` and `0x1001ca40` in an emulator on 6,000 made-up machines: each answers as above
+on all 6,000, and so do the figures they hand back.
+
+**The engine** does as read (`a_worn_gun_turret_engine_radar_or_running_gear_wants_service_and_no_other_device_does`,
+`an_unlimited_gun_counts_as_a_full_one_among_the_dry`).
 
 ### Which dock a refit picks
 
@@ -331,7 +373,7 @@ in seconds at `+0x5c`, the jump table at `0x1002f1a4`):
 
 | state | each takt |
 |---|---|
-| 1, walking (`0x1002ebad`) | the building is looked up: gone, **of any clan but the unit's own** (`0x1002ebe5`), going up, or with no hall way, and the task ends. A walker's goal on a vertex of it (`MBehaviour` `+0x18c`, `+0x190`) on a damaged node ends it too (`0x1002ec88`). It is there **once the walker has nothing left to do** (`0x1003dd80`, its three queues empty), wherever the unit stopped; or once life, charge and ammunition are all over 0.98 and the unit stands on that building, the object its placement hangs on, which the takt's record carries at `+0x30` (`0x10014cf9`–`0x10014d03`). Then state 2. |
+| 1, walking (`0x1002ebad`) | the building is looked up: gone, **of any clan but the unit's own** (`0x1002ebe5`), going up, or with no hall way, and the task ends. A walker's goal on a vertex of it (`MBehaviour` `+0x18c`, `+0x190`) on a damaged node ends it too (`0x1002ec88`). It is there **once the walker has nothing left to do** (`0x1003dd80`, its three queues empty), wherever the unit stopped; or once life, charge and [ammunition](#the-three-tests) are all over 0.98 and the unit stands on that building, the object its placement hangs on, which the takt's record carries at `+0x30` (`0x10014cf9`–`0x10014d03`). Then state 2. |
 | 2, at the dock (`0x1002edab`) | ten seconds on, it starts again: a new pick and a new walk (`0x1002edc2`). Full, it walks off: the first of 100 points in the square of half-width 100 about it that the go accepts, then of 100 in one of half-width 300 (`0x1002ee9b`–`0x1002efcb`), and state 3. With none, *"\*\*\* Error!!! Cannot leave ReXer"*, and it waits on. |
 | 3, walking off (`0x1002f010`) | done once the walker has nothing left to do. Twenty seconds on and still standing on a building, it draws another point. |
 | 4, a flyer to the corner (`0x1002eae8`) | the building looked up as in state 1; at the corner, the walk in, and state 1. |
@@ -905,11 +947,11 @@ null-`this` guard, called where the record is known.
 - So **all 9 shipped towers can be entered** while they stand, and the refusal
   is a condition of the battle, not of the files.
 - **It does not last** (*derived*). A tower's own repair system switches on
-  below 90% of its life, and a building's repair restores destroyed nodes in
-  index order. Its turret, the first to lack, has life again within the first
+  with its turret gone ([the three tests](#the-three-tests)), and a building's repair restores destroyed nodes in
+  index order. With the hull whole its turret, the first to lack, has life again within the first
   second ([26-damage](../26-damage/evidence/life.md#repair-a-units-own-repair-unit-switched-on-and-off)).
-  So the refusal holds only while the tower cannot repair: its batteries under
-  30%, or its repair system's own node destroyed. The bunkers' turrets
+  So the refusal holds only while the hull before it is mended, or while the tower cannot repair: its batteries
+  under 30%, or its repair system's own node destroyed. The bunkers' turrets
   (`e_bnt_lt_01` 3,500, `e_bnt_mt_01` 6,000, `e_bnt_bt_01` 9,000) carry life
   too, which is what lights the commander panel's *Manual* button
   ([41-commander](../41-commander/)).

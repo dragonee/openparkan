@@ -490,6 +490,14 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x10017c94"
+kind = "site"
+name = "repair decision: asks whether the object needs service, and nothing of its charge or guns in that"
+doc = "docs/27-ownership/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x10017d50"
 kind = "function"
 name = "unit self-order to reload: DeterminMode 0, clan type not 0/3, and a need"
@@ -802,9 +810,89 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x1001c76a"
+kind = "site"
+name = "needs service: the life fraction compared with 0.5"
+doc = "docs/27-ownership/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001c7ef"
+kind = "site"
+name = "needs service: the running gear's mean life compared with 0.6"
+doc = "docs/27-ownership/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001c87e"
+kind = "site"
+name = "needs service: a turret's node compared with 0.2 of its life"
+doc = "docs/27-ownership/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001c8db"
+kind = "site"
+name = "needs service: a turret's gun compared with 0.2 of its life"
+doc = "docs/27-ownership/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001c970"
+kind = "site"
+name = "needs service: a component of class 1, 5, 8 or 30 compared with 0.3 of its life"
+doc = "docs/27-ownership/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x1001ca40"
 kind = "function"
 name = "ammunition need: over 80% of guns below 20%"
+doc = "docs/27-ownership/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001ca89"
+kind = "site"
+name = "ammunition need: a turret's whole gun count added to the guns the share is taken of"
+doc = "docs/27-ownership/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001cb3b"
+kind = "site"
+name = "ammunition need: a gun with a magazine of 0.1 or less is not dry"
+doc = "docs/27-ownership/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001cb5e"
+kind = "site"
+name = "ammunition need: counts a gun with under a fifth of its magazine as dry"
+doc = "docs/27-ownership/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001cba3"
+kind = "site"
+name = "ammunition need: the figure handed back, 1 less the share of dry guns"
+doc = "docs/27-ownership/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001cbb1"
+kind = "site"
+name = "ammunition need: stores the figure"
 doc = "docs/27-ownership/evidence.md"
 read = true
 
@@ -1026,6 +1114,14 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x1002ed65"
+kind = "site"
+name = "refit takt, walking: the ammunition figure, 1 less the share of dry guns, asked to be over 0.98"
+doc = "docs/27-ownership/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x1002edab"
 kind = "site"
 name = "refit takt, state 2, at the dock: ten seconds asked of the timer at +0x5c"
@@ -1037,6 +1133,14 @@ module = "Behavior.dll"
 at = "0x1002edc2"
 kind = "site"
 name = "refit takt, state 2: ten seconds on, the task starts again with a new pick and walk"
+doc = "docs/27-ownership/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002ee84"
+kind = "site"
+name = "refit takt, at the dock: the ammunition figure asked to be over 0.98"
 doc = "docs/27-ownership/evidence.md"
 read = true
 
@@ -1261,6 +1365,22 @@ module = "Control.dll"
 at = "0x1000deee"
 kind = "site"
 name = "control system property 0x27: the world velocity +0x200"
+doc = "docs/27-ownership/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000df8a"
+kind = "site"
+name = "control system property 0x32: the mean life of the nodes whose .ndp flags carry 0x70, unanswered with none"
+doc = "docs/27-ownership/evidence.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000e003"
+kind = "site"
+name = "control system property get: answers 0, as property 0x32 does for a machine with no running gear"
 doc = "docs/27-ownership/evidence.md"
 read = true
 

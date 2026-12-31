@@ -146,20 +146,22 @@ shield, its battery and its ammunition.
 The AI uses the same switch, for robots and buildings alike.
 
 - **A robot** starts to repair below 50% of its hit points, **a building** below 90%.
+- Either starts at once, whatever it has left as a whole, when a gun of it is down to a fifth, its turret, engine or
+  radar to three tenths, or its legs, wheels or tracks to three fifths.
 - Either starts only while its battery is over 30% full.
 - Once on, repair stays on until the battery falls under 10%.
 
 **Every new task switches a robot's repair off.** An order, an attack of its own or a trip to a dock
-all do. The AI turns it on again soon after if the robot is still below half. A robot that has got
-past half by then stays as it is.
+all do. The AI turns it on again soon after if the robot is still that badly off. A robot that has got
+past it by then stays as it is.
 
 **A bot the player drives is left alone.** The AI touches its switch only when the player has handed
 it part of the work, by [telepresence](../40-command-mode/). The hero's switch is always the
 player's. The units of a neutral clan never repair themselves.
 
 **The two Light Towers of C02 M04** show the rule at work. A tower whose turret is shot off, and
-nothing else, has lost only 7 or 8% of its hit points, so it does not repair. Once the rest is
-damaged too and it falls below 90%, the turret grows back, and then what stood on it:
+nothing else, has lost only 7 or 8% of its hit points. It begins to repair at once all the same, because the
+turret is gone. The turret grows back, and then what stood on it:
 
 | | mends a second | turret whole | first gun | second gun | radar |
 |---|---:|---:|---:|---:|---:|

@@ -405,3 +405,18 @@
   **Now:** 2026-12-30: the second of the two is `MBehaviour`'s destructor
   ([What the pick leaves](evidence.md#what-the-pick-leaves)), and the unit answers with a voice and no text
   ([A neutral unit is taken by the hero](evidence.md#a-neutral-unit-is-taken-by-the-hero)).
+
+- **Was:** a bot sends itself to a dock for three things: its life under half, its battery under half, or more than 80%
+  of its guns under a fifth. Its refit is over with life, charge and ammunition all over 98%, which was taken as
+  full magazines.
+
+  **Now:** 2026-12-31: the first is a test of six parts, *needs service*: worn running gear, a worn turret, gun,
+  engine or radar send it as well. A gun without limit counts among the 80% as a full one. The ammunition a refit
+  waits for is the share of guns with a fifth or more, so it leaves with no gun under a fifth and not with
+  full ones. openparkan had all three as they stood here, and does as read now
+  ([The three tests](evidence.md#the-three-tests)).
+
+- **Was:** a tower without its turret begins to mend itself below 90% of its hit points.
+
+  **Now:** 2026-12-31: at once, for the turret that is gone
+  ([What `0x10033e40` refuses on a tower](evidence.md#what-0x10033e40-refuses-on-a-tower)).

@@ -173,16 +173,16 @@ fn c02_m04s_hero_on_the_valley_towers_pod_is_killed_as_the_hull_passes_half_its_
     assert!(play.hero_dead(), "and the hero hung on it is killed in that tick");
 }
 
-/// The valley tower repairs from the tick its life falls under 90%, and too slowly for the
-/// recording to show it (docs/26, "On C02 M04's two Light Towers"). Its turret and its deflector
+/// The valley tower repairs from the takt after its turret goes, and too slowly for the
+/// recording to show it (docs/26, "C02 M04's two Light Towers"). Its turret and its deflector
 /// gone and its hull brought down step by step as the target panel's colour has it from 1291.25
-/// to 1313 s, it switches its repair on at its next takt (`Behavior.dll:0x100054e4`) and gives
+/// to 1313 s, its repair, on for the turret (`Behavior.dll:0x100054e4`, `0x1001c7d4`), gives
 /// node 0 its 80 a second times the hull's own share (`Control.dll:0x10021d20`): some 1,300 hit
 /// points in the 22 s, 0.4% of the tower, one row of the life arc's 94 at most, and no more than
 /// 0.0023 of the hull between two hits, half a level of the panel's 255.
 #[test]
 #[ignore = "needs the game install"]
-fn c02_m04s_valley_tower_repairs_its_hull_under_90_percent_by_less_than_the_panel_shows() {
+fn c02_m04s_valley_tower_repairs_its_hull_by_less_than_the_panel_shows() {
     use parkan_formats::mission;
 
     /// The hull's life as the panel's colour gives it, from each time on.
@@ -222,7 +222,7 @@ fn c02_m04s_valley_tower_repairs_its_hull_under_90_percent_by_less_than_the_pane
     };
     play.battle.combat.targets[tower].parts[turret].life.as_mut().unwrap().lose(socket, 1.0e9);
     play_for(&mut play, 1.0, |_| {});
-    assert!(!play.economy.site(tower).unwrap().repairing, "{:.3} of its life left", total(&play));
+    assert!(play.economy.site(tower).unwrap().repairing, "{:.3} of its life left", total(&play));
     let deflector = play.battle.combat.targets[tower]
         .parts
         .iter()
@@ -240,12 +240,8 @@ fn c02_m04s_valley_tower_repairs_its_hull_under_90_percent_by_less_than_the_pane
         play.battle.combat.targets[tower].parts[0].life.as_mut().unwrap().lose(0, loss);
         taken += loss;
         let until = SEEN.get(k + 1).map_or(1313.48, |next| next.0);
-        if k == 0 {
-            play_for(&mut play, 0.25, |_| {});
-            assert!(play.economy.site(tower).unwrap().repairing, "on at {:.3} of its life", total(&play));
-        }
         let before = hull(&play);
-        play_for(&mut play, until - from - if k == 0 { 0.25 } else { 0.0 }, |_| {});
+        play_for(&mut play, until - from, |_| {});
         widest = widest.max((hull(&play) - before) / HULL);
         let mended = hull(&play) - (HULL - taken);
         let full: f32 = mended / 329_509.0;

@@ -74,8 +74,13 @@ It also sends itself, unless its clan is neutral or an animals' one, when any of
 true:
 
 - it has less than half its hit points;
+- something it goes or fights by is worn: its legs, wheels or tracks are down to less than three fifths on
+  average, a gun to less than a fifth, or its turret, engine or radar to less than three tenths;
 - its battery is less than half full;
-- more than four fifths of its guns are down to less than a fifth of their magazine.
+- more than four fifths of its guns are under a fifth of their magazine.
+
+A gun that takes no clip counts as a full one. So a robot with a laser beside its cannons never goes for
+ammunition: that holds for all 81 in the game's files that carry both.
 
 **It goes only to a dock at ground level**: an Outpost's, a factory's or a generator's. It
 never picks one in a bunker or a tower. Those serve whoever walks in. Each building has just
@@ -86,9 +91,10 @@ The way is judged as for any [route](../24-motion/routes.md): there is some chan
 the number of its links counts for more than its length. So it is not always the nearest dock.
 Nothing asks whether another unit is using it already.
 
-**Then it waits until it is full**: hit points, charge and ammunition all over 98%. If that
-has not happened after ten seconds, it picks a dock again and sets off again. When it is
-full it walks off to a random spot within 100 m, or within 300 m if it finds none nearer.
+**Then it waits until it is ready**: hit points and charge over 98%, and no gun under a fifth of its
+magazine. So one that came for ammunition may leave with little more than that. If it is not
+ready after ten seconds, it picks a dock again and sets off again. When it is, it walks off to a
+random spot within 100 m, or within 300 m if it finds none nearer.
 
 What can go wrong:
 
@@ -184,9 +190,9 @@ generator, a mine, a warehouse or an Outpost, that robot is selected and not the
 screen, a tower's guns or another bunker's view is open. Esc gives it back. If the bunker is
 the one the player is driving from, its pod simply ends the drive.
 
-**A tower refuses while its turret is shot off.** That seldom lasts. A tower mends itself
-below 90% of its hit points, and the turret is the first thing to come back, within a second.
-So it holds only while the tower's batteries are under 30% or its repair unit is destroyed.
+**A tower refuses while its turret is shot off.** That seldom lasts. The tower begins to mend itself at once,
+and the turret has some life again within a second, unless the hull has to be mended first. So it holds only that
+long, or while the tower's batteries are under 30% or its repair unit is destroyed.
 The turret has 3,500 hit points on the Light Tower and 6,000 on the Heavy Tower.
 
 **The hero goes on standing on the pod** while a screen is open or he looks out through the

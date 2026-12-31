@@ -422,8 +422,9 @@ Status: *read*, and *measured*.
   ([The difficulty block](#the-difficulty-block-every-behaviour-holds)).
 - **The decision** (`0x10017c70`) reads the object's life fraction and battery
   charge, then:
-  - **switches repair on** when the unit *needs service* — life under 0.5, or
-    under 0.9 for a building (`0x1001c700`) — *or* its life is under
+  - **switches repair on** when the unit *needs service* (`0x1001c700`) — life under 0.5, or
+    under 0.9 for a building, or its running gear, a turret, a gun, an engine or a radar worn
+    ([27-ownership](../../27-ownership/evidence.md#the-three-tests)) — *or* its life is under
     `Decision_RepairOn`, **provided its charge is over 30%**;
   - **switches it off** when it does not need service and its life is over
     `Decision_RepairOff`, **or whenever its charge falls under 10%**.
@@ -468,7 +469,7 @@ Status: *read*, and *measured*.
 
 The last two columns are *derived* from the decision's rule: no life is over 1, so a
 unit's repair system, once on, stays on until its charge falls under 10% or a
-task starts. A building needs service below 90%, so it repairs below 90% while
+task starts. A building needs service below 90% or with a turret or a gun gone, so it repairs then while
 its charge allows.
 
 ### C02 M04's two Light Towers
@@ -488,9 +489,10 @@ two nodes. The rest is the hull's 18 nodes, 290,002 on both, and the deflector `
 | the plateau's `mtow02` | 110 a second | two `e_gun_fc_01` cannons, 6,000 each | 23,506 | 325,509 | 92.8% |
 | the valley's `mtow01` | 80 a second | two `e_gun_fc_08` flamers, 8,000 each | 27,506 | 329,509 | 91.7% |
 
-A building's repair decision wants it under 90% ([above](#what-the-ai-does-with-the-switch)),
-so on both **a turret shot off and nothing else stays off** until the rest has been shot down
-by about as much again. Once it is on it stays on. With the turret shot off and the system on:
+Both are over the 90% under which a building's life alone switches its repair on, but **a turret under
+0.3 of its life, or a gun under 0.2, switches it on by itself** ([above](#what-the-ai-does-with-the-switch)). So
+a tower whose turret is shot off and nothing else begins to repair at its next takt, 64 to 127 ms on, and once on it
+stays on (`c02_m04s_light_towers_repair_at_once_with_their_turrets_gone_and_over_90_percent_left`). From there:
 - the plateau's turret is whole again in 32 s, its first cannon at 86 s, its second at 141 s
   and its radar at 214 s;
 - the valley's turret in 44 s, its first flamer at 144 s, its second at 244 s and its radar at
@@ -501,7 +503,7 @@ by about as much again. Once it is on it stays on. With the turret shot off and 
   test asks only that it has some
   ([27-ownership](../../27-ownership/evidence.md#what-0x10033e40-refuses-on-a-tower)).
   So its pod opens the guns again almost at once.
-- The decision asks the life over the whole control system, the radar dish included, and not the
+- The decision's life is that of the whole control system, the radar dish included, and not the
   hull's 290,002 alone.
 - **Against the recording** (*seen* 2026-12-18 and 2026-12-23, "Let's Play - Parkan: Iron Strategy,
   Part 4", the valley tower the hero then enters). The target panel, read every 2 s from
@@ -519,15 +521,15 @@ by about as much again. Once it is on it stays on. With the turret shot off and 
     18.2 × the hull's share, its 60,000 of 329,509, is 68.9 within 0.3 at each of the seven steps
     after the turret.
   - **The turret did not go alone.** `mtow01`'s turret shot off and nothing else leaves it 91.7%
-    (*measured* 2026-12-18, the install test
-    `c02_m04s_valley_tower_keeps_over_90_percent_without_its_turret_and_does_not_repair`). So
+    (*measured* 2026-12-18, on openparkan's engine). So
     42,500 of what is not hull was gone with
     it, the turret's 27,506, the deflector's 12,001 (*inferred* from the sum) and some 3,000.
 - **So the tower repaired from 1290.8 s on, and the recording cannot show it** (*read*, *derived*
   and *measured* 2026-12-23). A building's takt runs the decision each time its timer runs
   out, whatever its order is (`Behavior.dll:0x100054d4`–`0x100054e4`), and nothing that stops it
-  holds here: the tower's clan is the *Enemy*, not a neutral one (`0x10005070`); its life is under
-  0.9 (`0x1001c788`) and its battery's arc full, over the 30%; it is far over the fifth under
+  holds here: the tower's clan is the *Enemy*, not a neutral one (`0x10005070`); its turret is
+  gone and its life under 0.9 (`0x1001c788`), either of which is enough, and its battery's arc
+  full, over the 30%; it is far over the fifth under
   which it would burn; its repair unit sits on node 0, the hull, which lives; and a task's
   start, which switches it off (`0x10034976`), would do so only until the next decision, 64 to
   127 ms on, a building being refused every task a unit gives itself besides
@@ -545,7 +547,7 @@ by about as much again. Once it is on it stays on. With the turret shot off and 
   panel from 9:07 to 11:15, keeps its life arc full by eye, and its figure's turn from yellow to green is
   the daylight's, all its parts turning alike while their green stands still at 191.
   openparkan's tower does as read
-  (`c02_m04s_valley_tower_repairs_its_hull_under_90_percent_by_less_than_the_panel_shows`).
+  (`c02_m04s_valley_tower_repairs_its_hull_by_less_than_the_panel_shows`).
   The panel's inner ring, which reddens over the same stretch, follows the distance (green at
   330 m, red segment by segment from 184 m to 51 m), not the life.
 

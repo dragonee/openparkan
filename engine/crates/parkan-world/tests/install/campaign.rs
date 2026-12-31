@@ -2150,7 +2150,7 @@ fn c02_m04s_light_tower_taken_at_its_pod_hands_the_player_its_guns() {
 }
 
 /// A building repairs itself (docs/26, "Repair"): its own repair system, switched on by its
-/// takt's repair decision under 90% of its life, restores its rate a second to its nodes in
+/// takt's repair decision as it loses a turret or a gun, restores its rate a second to its nodes in
 /// index order, each whole before the next takes a point, and a building's takes destroyed
 /// nodes with the rest. So a tower whose turret is shot off rebuilds the turret first, then
 /// one gun, then the other, as the player remembers C02 M04's plateau Light Tower doing: its
@@ -2189,15 +2189,14 @@ fn c02_m04s_light_tower_rebuilds_its_turret_and_then_its_guns_one_by_one() {
     assert!(part(&play, turret).nodes[socket].hidden() && guns.iter().all(|&g| gone(&play, g)));
     assert!(broken(&play) >= 2, "its cannons silent");
 
-    // All that is about 5% of the tower, which holds 290,002 in its own nodes: above the 90% a
-    // building's repair decision wants, the system stays off (docs/26, "On C02 M04's plateau
-    // Light Tower"). The rest of it shot down would turn it on, and it stays on.
+    // All that is about 7% of the tower, over the 90% of its life a building's repair decision
+    // asks for; but a turret or a gun under a fifth of its own turns it on by itself
+    // (`Behavior.dll:0x1001c7d4`; docs/26, "C02 M04's two Light Towers").
     for _ in 0..30 {
         tick(&mut play);
     }
-    assert!(!play.economy.site(tower).unwrap().repairing, "95% of its life: not yet");
+    assert!(play.economy.site(tower).unwrap().repairing, "93% of its life and no turret");
     assert!(gone(&play, guns[0]));
-    play.economy.site_mut(tower).unwrap().repairing = true;
 
     // Each part whole in turn, the next untouched until then.
     let mut done: Vec<(usize, f64)> = Vec::new();
@@ -2230,13 +2229,14 @@ fn c02_m04s_light_tower_rebuilds_its_turret_and_then_its_guns_one_by_one() {
 /// C02 M04's valley Light Tower, `mtow01`, weighed as the plateau's is (docs/26, "On C02 M04's
 /// valley Light Tower"): its turret's 3,506, two `e_gun_fc_08` flamers of 8,000 and the radar dish
 /// `e_gun_fs_14` of 8,000 hang on the turret's socket, 27,506 of the 329,509 the tower holds with
-/// its deflector, so with all of it shot off the tower keeps 91.7%, over the 90% under which a
-/// building's repair decision switches its repair on, and the tower does not repair; the
-/// plateau's `mtow02` keeps 92.8%. Its own repair, 80 a second against the plateau's 110, once on
-/// brings the turret back first and then the first flamer.
+/// its deflector, so with all of it shot off the tower keeps 91.7%, and the plateau's `mtow02`
+/// 92.8%. Both are over the 90% under which a building's life alone switches its repair on, and
+/// both repair at once, for the turret that is gone (`Behavior.dll:0x1001c7d4`-`0x1001c985`). The
+/// valley's 80 a second, against the plateau's 110, bring the turret back first and then the
+/// first flamer.
 #[test]
 #[ignore = "needs the game install"]
-fn c02_m04s_valley_tower_keeps_over_90_percent_without_its_turret_and_does_not_repair() {
+fn c02_m04s_light_towers_repair_at_once_with_their_turrets_gone_and_over_90_percent_left() {
     use parkan_formats::mission;
     use parkan_world::play::Play;
 
@@ -2274,14 +2274,14 @@ fn c02_m04s_valley_tower_keeps_over_90_percent_without_its_turret_and_does_not_r
             tick(&mut play);
         }
         kept.push((full, fraction(&play, tower)));
-        assert!(!play.economy.site(tower).unwrap().repairing, "{name}: over 90%, its repair stays off");
+        assert!(play.economy.site(tower).unwrap().repairing, "{name}: its turret gone, its repair is on");
     }
     eprintln!("whole and kept: {kept:?}");
     assert!((kept[0].0 - 329_509.0).abs() < 2.0 && (kept[0].1 - 0.9165).abs() < 0.001, "{kept:?}");
     assert!((kept[1].0 - 325_509.0).abs() < 2.0 && (kept[1].1 - 0.9278).abs() < 0.001, "{kept:?}");
 
-    // Switched on, the valley tower's 80 a second bring the turret back in 44 s and the first
-    // flamer 100 s after.
+    // The valley tower's 80 a second bring the turret back in 44 s and the first flamer 100 s
+    // after.
     let tower = object_target(&play, &m, "mtow01.dat");
     let (turret, _) = play.machine(tower).and_then(|r| r.turret_life()).unwrap();
     let whole = |play: &Play, p: usize| {
@@ -2293,7 +2293,6 @@ fn c02_m04s_valley_tower_keeps_over_90_percent_without_its_turret_and_does_not_r
             .iter()
             .all(|n| n.life >= n.max)
     };
-    play.economy.site_mut(tower).unwrap().repairing = true;
     let (mut turret_s, mut gun_s) = (None, None);
     for frame in 0..(150 * 60) {
         tick(&mut play);

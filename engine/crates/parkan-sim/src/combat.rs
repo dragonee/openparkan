@@ -13,6 +13,7 @@ use parkan_formats::mesh::Mesh;
 use parkan_formats::pose::Pose;
 use serde::{Deserialize, Serialize};
 
+use crate::behaviour::{SERVICE_DEVICE_LIFE, SERVICE_GEAR, SERVICE_GUN_LIFE};
 use crate::clock::Uptime;
 use crate::damage::{Blow, Change, Life, blast, round_hit, share_loss};
 use crate::ground::Ground;
@@ -474,6 +475,31 @@ impl Target {
             return 1.0;
         };
         if n.destroyed { 0.0 } else { n.fraction().clamp(0.0, 1.0) }
+    }
+
+    /// Whether something it goes or fights by is worn enough to need service, whatever life the
+    /// whole of it has left (`Behavior.dll:0x1001c7d4`-`0x1001c985`, docs/27, "What sends a bot
+    /// to a dock"): its running gear's mean life under [`SERVICE_GEAR`], where it has any; a
+    /// turret or a gun under [`SERVICE_GUN_LIFE`] of its node's; or a turret, an engine, a radar
+    /// or a builder's beam under [`SERVICE_DEVICE_LIFE`].
+    pub fn worn(&self) -> bool {
+        let (gear, n) = self.gear_share();
+        n > 0 && gear / (n as f32) < SERVICE_GEAR
+            || self.devices.iter().any(|d| {
+                let bar = match d.class {
+                    2 => SERVICE_GUN_LIFE,
+                    1 | 5 | 8 | 30 => SERVICE_DEVICE_LIFE,
+                    _ => return false,
+                };
+                self.condition(d.node) < bar
+            })
+    }
+
+    /// Whether it has no turret to work with (`Behavior.dll:0x1001c9a0`), which a transport's
+    /// round asks at every takt: none fitted, or one under [`SERVICE_GUN_LIFE`] of its life.
+    pub fn without_turret(&self) -> bool {
+        let mut turrets = self.devices.iter().filter(|d| d.class == 1).peekable();
+        turrets.peek().is_none() || turrets.any(|d| self.condition(d.node) < SERVICE_GUN_LIFE)
     }
 
     /// One node's own sphere in the world: what interface `0x20` slot 3 answers a request whose
@@ -2899,6 +2925,45 @@ mod tests {
             [21, 1, 2, 5, 8, 19, 9, 15, 3].map(device_weight),
             [30., 20., 15., 14., 14., 10., 7., 3., 1.]
         );
+    }
+
+    /// `0x1001c700`, past the life of the whole: a gun wants service under a fifth of its own, a
+    /// turret, an engine, a radar or a builder's beam under three tenths, the running gear with a
+    /// mean under 0.6, and nothing else a unit carries does. `0x1001c9a0`: a transport has no
+    /// turret to work with under a fifth of its life, or with none fitted.
+    #[test]
+    fn a_worn_gun_turret_engine_radar_or_running_gear_wants_service_and_no_other_device_does() {
+        let left = |class: i32, share: f32| {
+            let mut unit = turret_unit();
+            unit.devices = vec![Device { class, node: (1, 1) }];
+            unit.gear.clear();
+            let full = unit.life(1).unwrap().nodes[1].max;
+            unit.parts[1].life.as_mut().unwrap().lose(1, full * (1.0 - share));
+            unit
+        };
+        let bar = |class: i32| [0.15, 0.25, 0.35].map(|share| left(class, share).worn());
+        assert_eq!(bar(2), [true, false, false], "a gun: a fifth");
+        for class in [1, 5, 8, 30] {
+            assert_eq!(bar(class), [true, true, false], "class {class}: three tenths");
+        }
+        for class in [3, 9, 13, 15, 19, 21] {
+            assert_eq!(bar(class), [false; 3], "class {class} is not asked");
+        }
+        assert!(!left(1, 0.25).without_turret(), "a quarter left still loads ore");
+        assert!(left(1, 0.15).without_turret());
+        assert!(left(2, 1.0).without_turret(), "none fitted");
+
+        // Two nodes of gear: one gone leaves the mean at a half, one at a quarter leaves 0.625.
+        let mut unit = turret_unit();
+        unit.devices.clear();
+        unit.gear = vec![(1, 1), (0, 0)];
+        let full = unit.life(1).unwrap().nodes[1].max;
+        unit.parts[1].life.as_mut().unwrap().lose(1, full * 0.75);
+        assert!(!unit.worn(), "a mean of 0.625");
+        unit.parts[1].life.as_mut().unwrap().lose(1, full);
+        assert!(unit.worn(), "a mean of a half");
+        unit.gear.clear();
+        assert!(!unit.worn(), "a machine with no running gear is not asked for it");
     }
 
     /// A node's own sphere is its level-0 slot's through its matrix, and a seeker handed a part

@@ -11,6 +11,7 @@ use glam::Vec3;
 use parkan_formats::control::{CHANNEL_FOLLOWS, Channel, Component};
 use serde::{Deserialize, Serialize};
 
+use crate::behaviour::SERVICE_MAGAZINE;
 use crate::clock::Uptime;
 
 pub const MAGAZINE: usize = 0;
@@ -127,6 +128,16 @@ impl Barrel {
         self.end_ms = uptime.after(t_ms, ms);
         self.end_ms
     }
+}
+
+/// The share of an object's guns that are dry, under [`SERVICE_MAGAZINE`] of their magazine
+/// (`Behavior.dll:0x1001ca40`): what sends a bot to a dock and what its refit waits on (docs/27,
+/// "What sends a bot to a dock"). **Every gun counts**, one of unlimited rounds as a full one, so no
+/// shipped machine with a laser beside its cannons ever goes for ammunition; a builder's beam is
+/// filed apart from the guns and does not. 0 with no gun.
+pub fn dry_share(guns: &[Gun]) -> f32 {
+    let dry = |g: &&Gun| g.magazine > 0 && (g.rounds as f32) / (g.magazine as f32) < SERVICE_MAGAZINE;
+    if guns.is_empty() { 0.0 } else { guns.iter().filter(dry).count() as f32 / guns.len() as f32 }
 }
 
 /// A round leaving a barrel.
@@ -706,6 +717,23 @@ mod tests {
         laser.broken = false;
         let again: usize = (0..30).map(|k| laser.tick(3000.0 + f64::from(k) * 1000.0 / 60.0).len()).sum();
         assert!(again > 0, "a node brought back fires again");
+    }
+
+    /// Two empty rocket launchers beside a laser are two thirds of the guns, short of the four
+    /// fifths that send a bot to a dock; both of two empty are over it and four of five are not;
+    /// and a fifth of a magazine is enough to be no longer dry.
+    #[test]
+    fn an_unlimited_gun_counts_as_a_full_one_among_the_dry() {
+        use crate::behaviour::SERVICE_GUNS;
+        let gun = |magazine: i32, rounds: i32| Gun { magazine, rounds, ..gun([0.0; 4], &[]) };
+        let laser = || gun(UNLIMITED, UNLIMITED);
+        assert_eq!(dry_share(&[]), 0.0);
+        assert_eq!(dry_share(&[laser()]), 0.0);
+        assert_eq!(dry_share(&[gun(18, 0), gun(18, 3), laser()]), 2.0 / 3.0);
+        assert!(dry_share(&[gun(18, 0), gun(18, 3)]) > SERVICE_GUNS);
+        let four = [gun(60, 0), gun(60, 0), gun(60, 11), gun(60, 11), gun(60, 60)];
+        assert!(dry_share(&four) <= SERVICE_GUNS, "four of five");
+        assert_eq!(dry_share(&[gun(60, 12), gun(60, 11)]), 0.5, "a fifth is not under a fifth");
     }
 
     #[test]

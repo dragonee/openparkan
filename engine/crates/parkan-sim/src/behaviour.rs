@@ -213,11 +213,18 @@ pub const REFIT_LEAVE_WAIT_MS: f64 = 20_000.0;
 /// Where a refitted unit walks off to (`0x1002ee9b`-`0x1002efcb`): the first of 100 points in the
 /// square of half-width 100 about it the walker takes, then of 100 in one of half-width 300.
 pub const REFIT_LEAVE: [(f32, usize); 2] = [(100.0, 100), (300.0, 100)];
-/// What sends a bot to a dock on its own (`0x10017d50`, docs/27): its life under half (under
-/// 90% for a building, `0x1001c700`), its charge under half (`0x1001cbe0`), or more than 80%
-/// of its guns under 20% of their magazine (`0x1001ca40`).
+/// What sends a bot to a dock on its own (`0x10017d50`, docs/27): it needs service
+/// (`0x1001c700`, below), its charge is under half (`0x1001cbe0`), or more than 80% of its guns
+/// are under 20% of their magazine (`0x1001ca40`), a gun that takes no clip counting as full.
+///
+/// It needs service with its life under half, under 90% for a building; with its running gear's
+/// mean life under 0.6; with a turret or a gun under 0.2 of its own life; or with a turret, an
+/// engine, a radar or a builder's beam under 0.3 of its own.
 pub const SERVICE_LIFE: f32 = 0.5;
 pub const SERVICE_BUILDING_LIFE: f32 = 0.9;
+pub const SERVICE_GEAR: f32 = 0.6;
+pub const SERVICE_GUN_LIFE: f32 = 0.2;
+pub const SERVICE_DEVICE_LIFE: f32 = 0.3;
 pub const SERVICE_CHARGE: f32 = 0.5;
 pub const SERVICE_GUNS: f32 = 0.8;
 pub const SERVICE_MAGAZINE: f32 = 0.2;
@@ -415,12 +422,15 @@ impl Dock {
 }
 
 /// What a unit's own systems report to its behaviour: the life fraction over its whole control
-/// system (property `0x31`), its batteries' fill, the share of its guns' magazines left, and
-/// whether more than [`SERVICE_GUNS`] of its guns are under [`SERVICE_MAGAZINE`] of their
-/// magazine (`0x1001ca40`). See docs/27, "What sends a bot to a dock".
+/// system (property `0x31`); whether its running gear, a turret, a gun or a device is worn
+/// enough to want service ([`crate::combat::Target::worn`]); its batteries' fill; the share of
+/// its guns that are not under [`SERVICE_MAGAZINE`] of their magazine, which is all a refit asks
+/// of its ammunition; and whether more than [`SERVICE_GUNS`] of them are (`0x1001ca40`). See
+/// docs/27, "What sends a bot to a dock".
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Condition {
     pub life: f32,
+    pub worn: bool,
     pub charge: f32,
     pub ammo: f32,
     pub guns_dry: bool,
@@ -428,7 +438,7 @@ pub struct Condition {
 
 impl Default for Condition {
     fn default() -> Self {
-        Self { life: 1.0, charge: 1.0, ammo: 1.0, guns_dry: false }
+        Self { life: 1.0, worn: false, charge: 1.0, ammo: 1.0, guns_dry: false }
     }
 }
 
@@ -450,15 +460,23 @@ pub fn repair_switch(on: bool, c: &Condition, building: bool) -> bool {
 }
 
 impl Condition {
-    /// Whether the unit needs service (`0x10017d50`): its life or its charge under half, or its
-    /// guns mostly dry; a building under 90% of its life.
+    /// Whether the object needs service (`0x1001c700`), which is what switches its repair on:
+    /// its life under half, or a building's under 90%, or something on it worn. Its charge and
+    /// its ammunition are not asked.
     pub fn needs_service(&self, building: bool) -> bool {
         let bar = if building { SERVICE_BUILDING_LIFE } else { SERVICE_LIFE };
-        self.life < bar || self.charge < SERVICE_CHARGE || self.guns_dry
+        self.life < bar || self.worn
+    }
+
+    /// Whether a unit wants a dock (`0x10017d50`): it needs service, its charge is under half, or
+    /// its guns are mostly dry.
+    pub fn wants_dock(&self) -> bool {
+        self.needs_service(false) || self.charge < SERVICE_CHARGE || self.guns_dry
     }
 
     /// Whether a refit is over: life, charge and ammunition each over 98% (`0x1002ed3b`, a figure
-    /// at 0.98 or under keeping it).
+    /// at 0.98 or under keeping it), the ammunition's the share of guns with a fifth of their
+    /// magazine or more.
     pub fn refitted(&self) -> bool {
         self.life > REFIT_FULL && self.charge > REFIT_FULL && self.ammo > REFIT_FULL
     }
@@ -895,9 +913,10 @@ impl Task {
 
     /// The interrupt priority for a refit, reason 3 (docs/31, "Between orders"): the base's,
     /// which lets one through while a dock is reachable (`0x100018a0`), except that a capture
-    /// answers 0 unless the unit's life is at most 0.2 or its charge at most 0.3
-    /// (`0x10030000`), that a task that neither moves nor fights answers 0, and that an upgrade
-    /// takes the base's until it has begun and answers 0 after (`0x10033200`).
+    /// answers 0 to a unit that needs service or charge unless its life is at most 0.2 or its
+    /// charge at most 0.3 (`0x10030000`; one that only wants ammunition is let go), that a task
+    /// that neither moves nor fights answers 0, and that an upgrade takes the base's until it has
+    /// begun and answers 0 after (`0x10033200`).
     fn refit_priority(&self, condition: Condition) -> f32 {
         match self {
             Task::StayGround | Task::Shutdown | Task::Leave { .. } | Task::Reload { .. } => 0.0,
@@ -905,7 +924,8 @@ impl Task {
             Task::Upgrade { state, .. } if *state != UpgradeState::Going => 0.0,
             Task::Search { search: Search::Capture(_) | Search::Building(_), .. } => {
                 let low = condition.life <= CAPTURE_REFIT_LIFE || condition.charge <= CAPTURE_REFIT_CHARGE;
-                if low { 1.0 } else { 0.0 }
+                let asks = condition.needs_service(false) || condition.charge < SERVICE_CHARGE;
+                if low || !asks { 1.0 } else { 0.0 }
             }
             _ => 1.0,
         }
@@ -1418,18 +1438,17 @@ impl Behaviour {
     }
 
     /// The self-refit (`0x10017d50`, docs/27, "What sends a bot to a dock"), inserted as a
-    /// reason-3 task: a unit that needs service — its life or its charge under half, or its
-    /// guns mostly dry — sends itself to a dock, provided its task lets a refit through, the
-    /// world lists a building whose dock it may pick (the base priority asks the pick's own list
-    /// for one, `0x100018ff`, and asks no way to it), and the interrupt gate's pause has run out.
-    /// A building, an animal, a neutral clan's unit and a unit that cannot move ask for none.
-    /// Answers whether one was taken up.
+    /// reason-3 task: a unit that wants a dock ([`Condition::wants_dock`]) sends itself to one,
+    /// provided its task lets a refit through, the world lists a building whose dock it may pick
+    /// (the base priority asks the pick's own list for one, `0x100018ff`, and asks no way to it),
+    /// and the interrupt gate's pause has run out. A building, an animal, a neutral clan's unit
+    /// and a unit that cannot move ask for none. Answers whether one was taken up.
     fn self_refit(&mut self, senses: &Senses) -> bool {
         let task = self.task();
         if senses.building
             || senses.animal
             || senses.neutral
-            || !senses.condition.needs_service(false)
+            || !senses.condition.wants_dock()
             || task.refit_priority(senses.condition) <= ENGAGE_BAR
             || senses.docks.is_empty()
             || !self.interrupt_made(senses)
@@ -1443,7 +1462,7 @@ impl Behaviour {
 
     /// Whether this takt may pick a dock (`0x10023b60`), so that the world weighs each dock by
     /// its reach: a refit about to start, or one whose wait at its dock has run out and starts
-    /// again, or a unit that needs service whose self-refit may go through
+    /// again, or a unit that wants a dock whose self-refit may go through
     /// ([`Behaviour::self_refit`]).
     pub fn may_pick_dock(&self, now_ms: f64, condition: Condition, animal: bool) -> bool {
         match self.task() {
@@ -1451,7 +1470,7 @@ impl Behaviour {
             Task::Reload { state: Refit::Docked, since_ms, .. } => now_ms - since_ms > REFIT_WAIT_MS,
             task => {
                 !animal
-                    && condition.needs_service(false)
+                    && condition.wants_dock()
                     && task.refit_priority(condition) > ENGAGE_BAR
                     && now_ms >= self.interrupt_ms
             }
@@ -3822,7 +3841,7 @@ mod tests {
             dock(-2, 300.0, true, Some(200.0)),
             dock(-3, 50.0, false, None),
         ];
-        let hurt = Condition { life: 0.4, charge: 0.5, ammo: 0.5, guns_dry: false };
+        let hurt = Condition { life: 0.4, charge: 0.5, ammo: 0.5, ..Condition::default() };
         let refitting = |now: f64, x: f32, size: u8, idle: bool, condition: Condition| Senses {
             docks: &docks,
             condition,
@@ -3997,6 +4016,32 @@ mod tests {
         b.order(&Order { code: orders::SEARCH, parameter: 0, target: Target::Any });
         b.takt(&Senses { condition: hurt, ..senses(&[], 0.0, Vec3::ZERO, true) });
         assert!(matches!(b.task(), Task::Search { .. }));
+    }
+
+    /// The repair decision (`0x10017c70`) asks the life and the wear (`0x1001c700`) and neither
+    /// the charge nor the guns, which send a unit to a dock alone; a capture refuses a refit to a
+    /// unit that wants life or charge and has some, and lets one go that is only out of
+    /// ammunition (`0x10030000`).
+    #[test]
+    fn a_worn_part_switches_repair_on_and_an_empty_gun_or_battery_only_sends_to_a_dock() {
+        let whole = Condition::default();
+        let worn = Condition { worn: true, ..whole };
+        let dry = Condition { guns_dry: true, ..whole };
+        let flat = Condition { charge: 0.4, ..whole };
+        let on = |c: &Condition, building: bool| repair_switch(false, c, building);
+        assert!(on(&worn, true) && on(&worn, false), "a tower at 92% with its turret shot off");
+        assert!(!on(&dry, false) && !on(&flat, false) && !on(&whole, true));
+        assert!(!on(&Condition { charge: 0.25, ..worn }, true), "with the battery to do it");
+        for c in [worn, dry, flat] {
+            assert!(c.wants_dock(), "{c:?}");
+        }
+        assert!(!whole.wants_dock());
+
+        let capture = Task::search(Search::Building(-5));
+        for (c, lets) in [(worn, 0.0), (flat, 0.0), (dry, 1.0)] {
+            assert_eq!(capture.refit_priority(c), lets, "{c:?}");
+        }
+        assert_eq!(capture.refit_priority(Condition { charge: 0.3, ..whole }), 1.0);
     }
 
     #[test]

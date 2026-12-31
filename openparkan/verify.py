@@ -8106,6 +8106,63 @@ def check_unbounded_batteries(check, game: Path) -> None:
           f"alone, {dict(building_negative)}, and no building battery has a capacity of 0")
 
 
+def check_dry_guns(check, game: Path) -> None:
+    """What sends a machine to a dock and a building to its own store (docs/27, "The three
+    tests"; docs/29, "A building fills its own guns"): the bars the three tests compare with, and
+    how many shipped assemblies have a gun that can run out, alone and beside one that cannot."""
+    path = game / "Behavior.dll"
+    if not path.exists() or not (game / "objects.rlb").exists():
+        return
+    behaviour = _image_at(path.read_bytes())
+
+    def bar(at: int, load: str) -> float:
+        """The float an instruction at ``at`` compares with, NaN where ``load`` is not there."""
+        code = behaviour(at, 6)
+        if code[:2].hex() != load:
+            return math.nan
+        return round(struct.unpack("<f", behaviour(struct.unpack("<I", code[2:])[0], 4))[0], 4)
+
+    service = [bar(0x1001C76A, "d815"), *(bar(at, "d81d") for at in (
+        0x1001C788, 0x1001C7EF, 0x1001C87E, 0x1001C8DB, 0x1001C970))]
+    dry = [bar(at, "d81d") for at in (0x1001CB3E, 0x1001CB51, 0x1001CBBB, 0x1001C9A0 + 0x70)]
+
+    workshop = units.Workshop(game)
+    clipped = mixed = armed = files = transports = 0
+    enough: list[float] = []
+    walls: Counter[int] = Counter()
+    for dat in sorted(game.glob("UNITS/**/*.dat")):
+        unit = objects.load_unit(dat)
+        files += unit.is_building
+        assembled = workshop.assemble(unit, buildings=True)
+        devices = assembled.devices if assembled else []
+        guns = [int(d.values[control.GUN_MAGAZINE])
+                for d in devices if d.type_id == control.GUN_TYPE]
+        turrets = sum(d.type_id == control.TURRET_TYPE for d in devices)
+        transports += unit.kind == objects.TYPE_TRANSPORT and turrets == 1
+        if unit.is_building:
+            armed += bool(guns)
+            walls.update(guns)
+            continue
+        limited = sum(m > 0 for m in guns)
+        clipped += limited > 0
+        if 0 < limited < len(guns):
+            mixed += 1
+            enough.append(limited / len(guns))
+    check("Behavior.dll: a machine with one gun without limit never goes to a dock for rounds",
+          service == [0.5, 0.9, 0.6, 0.2, 0.2, 0.3] and dry == [0.1, 0.2, 0.8, 0.2]
+          and (clipped, mixed) == (257, 81) and max(enough) <= 0.8
+          and (files, armed, walls) == (76, 27, Counter({control.UNLIMITED: 57}))
+          and transports == 13,
+          f"service is asked for under {service} of the life, a building's, the running gear's, "
+          f"a turret's, a gun's and a device's (0x1001c700); a gun is dry with a magazine over "
+          f"{dry[0]} and under {dry[1]} of it, a machine with over {dry[2]} of its guns so "
+          f"(0x1001ca40); "
+          f"{clipped} units carry a gun that can run out, {mixed} of them one that cannot, where "
+          f"the first are at most {max(enough):.0%} of the guns; the {sum(walls.values())} guns of "
+          f"{armed} of the {files} building files have magazines {dict(walls)}; {transports} "
+          f"transports have one turret")
+
+
 def check_reticle_dot(check, game: Path) -> None:
     """The reticle's dot (docs/35, "The reticle"): the camera view's interface 6, property 0, is
     the camera object's placement in its parent (Terrain.dll:0x1008aeae), which the camera
@@ -32110,6 +32167,7 @@ def _checks() -> tuple:
         check_footprints,
         check_rsli,
         check_control, check_efficiency, check_building_batteries, check_unbounded_batteries,
+        check_dry_guns,
         check_reticle_dot, check_line_steps, check_no_logical_id_0,
         check_mission_03_economy,
         check_motion, check_playback, check_ground, check_sensors, check_hit_test,
