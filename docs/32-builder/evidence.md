@@ -1434,6 +1434,15 @@ ignores its target** (`0x10031f70`): a transport chooses its own route.
   is taken and waited on while its sphere runs; what the route does once the
   upgrade replaces it, 50 s in, was not followed (*read* 2026-11-10,
   [26-damage](../26-damage/evidence/hits.md#what-a-hidden-node-is-left-out-of)).
+- **It works only with a turret** (`0x1001c9a0`, *read*). The route (`0x10032892`) and every takt (`0x1003204f`) ask
+  first whether the transport has no turret, or one whose node is under 0.2 of its life (against the 0.2 at
+  `0x100597e8`). If so the route answers 0, *cannot*, and the takt puts the task in state 0 and does nothing more
+  (`0x10032601`): no ore moves, the walk it was on is left alone, and the order stands. The next takt with a turret
+  over the fifth runs the route afresh, and with ore aboard that is to the storage (`0x100328de`). *Checked* in an emulator
+  on 6,000 made-up machines. All 13 transports in the game's files have one turret (*measured*). A turret under 0.3 also
+  [sends the unit to a dock](../27-ownership/evidence.md#the-three-tests), whose request the transport's task lets
+  through. openparkan does as read
+  (`mission_03s_transport_with_its_turret_shot_off_loads_nothing_until_it_has_it_again`).
 - **The places.** Each mine model has exactly one ground-level loading place
   (hall-way flag `0x8`) and each storage one unloading place (`0x10`); no other
   building has either (*measured*, [27-ownership](../27-ownership/)).

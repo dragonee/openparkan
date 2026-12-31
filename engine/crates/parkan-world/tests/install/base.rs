@@ -2026,6 +2026,77 @@ fn mission_03s_transport_carries_2000_ore_from_the_mine_to_the_small_warehouse()
     assert!(matches!(task, Task::Transport { goal: Some(_), .. }), "{task:?}");
 }
 
+/// A transport works with its turret (docs/32, "Transporting ore"): each takt of its round asks
+/// first whether it has one with a fifth of its life (`Behavior.dll:0x1003204f`), and with none
+/// it stands where its walk leaves it, its order kept and nothing loaded, until it has again.
+#[test]
+#[ignore = "needs the game install"]
+fn mission_03s_transport_with_its_turret_shot_off_loads_nothing_until_it_has_it_again() {
+    use parkan_sim::behaviour::Task;
+    use parkan_sim::orders::{Order, TRANSPORT, Target};
+    use parkan_world::construction::BUILDING_MINE;
+
+    let (mut play, m) = mission_03_play();
+    let player = play.player_clan;
+    let transport = object_target(&play, &m, "tut3_t.dat");
+    let generator = object_target(&play, &m, "gener01.dat");
+    play.units[generator].clan = Some(player);
+    let lode = glam::Vec3::new(1026.1, 942.7, 0.0);
+    let at = lode.with_z(play.ground.below(lode.x, lode.y, 1.0e5).unwrap().point.z);
+    let now = play.hero.time_ms;
+    play.create_building(player, BUILDING_MINE, at, 0.0, now).expect("the mine stands");
+    play_for(&mut play, 52.0, |_| {});
+    let order = Order { code: TRANSPORT, parameter: -1, target: Target::NotDefined };
+    let robot = &mut play.robots.iter_mut().find(|(t, _)| *t == transport).unwrap().1;
+    robot.order = Some(order);
+    robot.behaviour.order(&order);
+    let mut seconds = 0.0;
+    while play.economy.held(transport) < 200.0 && seconds < 120.0 {
+        play_for(&mut play, 0.5, |_| {});
+        seconds += 0.5;
+    }
+    assert!((200.0..1000.0).contains(&play.economy.held(transport)), "it is loading");
+
+    let turret = |play: &parkan_world::play::Play| {
+        let devices = &play.battle.combat.targets[transport].devices;
+        devices.iter().find(|d| d.class == 1).expect("a turret").node
+    };
+    let (part, node) = turret(&play);
+    // Its own repair and its trip to the generator's dock, which a worn turret sends it on
+    // (docs/27, "What sends a bot to a dock"), are both held off here.
+    let hold = |play: &mut parkan_world::play::Play| {
+        let robot = &mut play.robots.iter_mut().find(|(t, _)| *t == transport).unwrap().1;
+        robot.behaviour.interrupt_ms = f64::MAX;
+    };
+    hold(&mut play);
+    let life = play.battle.combat.targets[transport].parts[part].life.as_mut().unwrap();
+    let full = life.nodes[node].max;
+    life.lose(node, full * 0.85);
+    // The takt after the shot sees it, 0.9 s on at most.
+    play_for(&mut play, 1.0, |_| {});
+    let held = play.economy.held(transport);
+    for _ in 0..20 {
+        let life = play.battle.combat.targets[transport].parts[part].life.as_mut().unwrap();
+        life.nodes[node].life = full * 0.15;
+        play_for(&mut play, 0.25, |_| {});
+    }
+    // The mine's place gives 1 a second by itself, where the transport's own work is 100.
+    let gained = play.economy.held(transport) - held;
+    assert!((0.0..=6.0).contains(&gained), "with its turret under a fifth it loads nothing: {gained}");
+    let task = play.robots.iter().find(|(t, _)| *t == transport).unwrap().1.behaviour.task();
+    assert!(matches!(task, Task::Transport { .. }), "and keeps its order: {task:?}");
+
+    play.battle.combat.targets[transport].parts[part].life.as_mut().unwrap().nodes[node].life = full;
+    play_for(&mut play, 2.0, |_| {});
+    // Its route is run afresh, and with ore aboard that is to the storage (`0x100328de`).
+    let storage = play.units[object_target(&play, &m, "sstore01.dat")].logical_id;
+    let task = play.robots.iter().find(|(t, _)| *t == transport).unwrap().1.behaviour.task();
+    assert!(
+        matches!(task, Task::Transport { goal: Some(_), place: Some(at), .. } if at == storage),
+        "whole again it goes on: {task:?}"
+    );
+}
+
 /// A transport that finds the storage full steps aside -- not by the storage but by its mine,
 /// to a point within 30 either way of the mine's first exit, at a quarter of its speed -- and
 /// sets off for the mine once the storage has room (`Behavior.dll:0x1003230e`, docs/32,

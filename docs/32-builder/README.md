@@ -237,6 +237,10 @@ first.
 **If the mine or the warehouse is being built or upgraded**, the transport waits for
 its sphere to finish.
 
+**A transport whose turret is shot to pieces stops working.** With less than a fifth of the turret's hit points left it
+neither loads nor unloads, and goes on once the turret has more again. By then it has usually sent itself
+[to a dock](../27-ownership/#sending-a-bot-to-a-dock), if its clan has one.
+
 **With no mine or no warehouse it cannot work.** If either is destroyed while the
 transport waits for room, the order ends. If either is captured, it goes on waiting.
 

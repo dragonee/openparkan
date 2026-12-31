@@ -128,6 +128,15 @@ impl Play {
             let Some(now) = takt_ms.filter(|&now| rounds.get(&t).is_none_or(|r| r.takt_ms != now)) else {
                 continue;
             };
+            // With no turret it works at nothing: the takt puts it in state 0 and leaves its walk
+            // alone, and the route it runs from there answers that it cannot until the turret has a
+            // fifth of its life again (`0x1003204f`, `0x10032601`, `0x10032892`).
+            if self.battle.combat.targets[t].without_turret() {
+                if let Some(r) = rounds.get(&t).copied() {
+                    rounds.insert(t, Round { takt_ms: now, ..r_planning(r) });
+                }
+                continue;
+            }
             let dt = rounds.get(&t).map_or(0.0, |r| ((now - r.takt_ms) / 1000.0) as f32);
             let round = match rounds.get(&t).copied() {
                 Some(r)

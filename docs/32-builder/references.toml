@@ -354,6 +354,14 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x1001c9a0"
+kind = "function"
+name = "whether the machine has no turret, or one under 0.2 of its life: a transport cannot work then"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x1001da6c"
 kind = "site"
 name = "CreateObjectFromScheme: DeleteGameObject on a building whose sphere meets another's"
@@ -722,6 +730,14 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x1003204f"
+kind = "site"
+name = "transport takt: asks for its turret before anything else"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x100321a4"
 kind = "site"
 name = "M_Task_Transport takt: state 4, unloading"
@@ -802,6 +818,14 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x10032601"
+kind = "site"
+name = "transport takt: the task put back in state 0 and nothing more done"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x10032681"
 kind = "site"
 name = "transport state 5: storage or mine gone ends; foreign waits; storage with more than 0.5 free -> state 1 and go"
@@ -829,6 +853,22 @@ module = "Behavior.dll"
 at = "0x10032870"
 kind = "function"
 name = "M_Task_Transport chooser: no mine or storage, Cannot; ore aboard, GoToStorage; else GoToMine"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10032892"
+kind = "site"
+name = "transport's route: answers 0 for a transport without a turret"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100328de"
+kind = "site"
+name = "transport's route: asks for the ore aboard, and heads for the storage with any"
 doc = "docs/32-builder/evidence.md"
 read = true
 
