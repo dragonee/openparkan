@@ -13,6 +13,15 @@ Before it was published the Linux package played half a minute of Mission 01 in 
 container and the macOS one the same on Apple silicon, neither in a window. Its Windows package and
 the Intel half of its macOS one have not been run. What is under *Left* below stands for it too.
 
+**The third, [v0.1.0-alpha.3](https://github.com/dragonee/openparkan/releases/tag/v0.1.0-alpha.3),
+was published on 2026-12-31.** All three packages were built at the first try, its macOS tests ten
+minutes late for want of a runner. Before it was published the macOS package drew the main menu and
+played the first 15 seconds of Mission 01 on Apple silicon, and the Linux one played the same in an
+Ubuntu 22.04 container with no window. That container ran on Apple silicon, where the AppImage does not
+start until the three bytes that mark it as one, 8 to 10 of the file, are cleared in a copy. Its
+Windows package and the Intel half of its macOS one are not known to have been run. What is under
+*Left* stands for it too.
+
 ## The release
 
 - [x] **Built** from the tag by the release workflow, its tests first, all three packages at the first
