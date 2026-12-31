@@ -88,6 +88,10 @@ A clip changes two more things:
 it again. In a dock each gun gains a tenth of its magazine a second, and at least one round
 ([27-ownership](../27-ownership/)).
 
+**A building would not need one.** By the code it fills all its guns at once, as soon as more than four fifths of
+them are down to less than a fifth of their magazine. It never comes to that: no building in the game's files has a
+gun that can run out.
+
 ## What the stat panel shows
 
 | row | what it is |

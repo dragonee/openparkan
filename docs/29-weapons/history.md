@@ -798,3 +798,26 @@
 
   **Now:** 2026-12-30: ten do. The pumping laser's round is another, 200 a hit against 1,300
   ([Energy or clips](evidence/guns.md#energy-or-clips)).
+
+- **Q:** What every unit's and building's tick does to its guns.
+
+  **A:** closed 2026-12-31, read and measured: **a building fills its own**. The routine both ticks call
+  (`Behavior.dll:0x1001c3e0`) sets each gun's rounds to its whole magazine. A building's tick calls it when more than
+  80% of its guns are under a fifth; any other object's calls it only under `DeterminMode` or while a demo is recorded or
+  played, neither of which is the shipped game. It never fills anything there: the 57 guns of the 27 armed building
+  files have no limit ([A building fills its own guns](evidence/guns.md#a-building-fills-its-own-guns)).
+
+- **Q:** Which figures decide that a unit goes to reload, and that a transport's load is ready.
+
+  **A:** closed 2026-12-31, read. **Not the ones asked about.** `Behavior.dll:0x1001bc70` and `0x1001bd30` work out hit
+  points, damage a second and battery charge, at full and now, for the behaviour's property get. No shipped script asks for
+  them, and nothing else reads them
+  ([Four properties of a behaviour](evidence/guns.md#four-properties-of-a-behaviour)). What sends a unit is three other
+  tests ([27-ownership](../27-ownership/evidence.md#the-three-tests)), and one of them overturned what was written of
+  the refit, of repair and of a tower without its turret. `0x1001c9a0` is no question about a load: it asks whether the
+  transport has a turret with a fifth of its life ([32-builder](../32-builder/evidence.md#transporting-ore)).
+
+- **Was:** only a dock refills a gun.
+
+  **Now:** 2026-12-31: a building would refill its own, and has none to refill
+  ([A building fills its own guns](evidence/guns.md#a-building-fills-its-own-guns)).

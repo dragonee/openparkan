@@ -167,12 +167,70 @@ seen, for its fight at 7:10 is all explosions.
 **There is no reload.** Every write of the rounds left was searched: the constructor
 (`0x100295c4`), the parser (`0x100296d5`), a restore from a stream (`0x10029ba6`), each
 shot taking one unless the magazine is −1 (`0x1002a5e3`), and `IControl`'s set
-(`0x1002c374`), which is what the dock uses. A gun fires its clip round by round,
-every interval, until it is empty, and then only a dock refills it.
+(`0x1002c374`), which is what the dock uses, and [a building on itself](#a-building-fills-its-own-guns).
+A gun fires its clip round by round, every interval, until it is empty, and then only a dock refills it.
 
 A docked unit's guns gain 10% of the magazine a second, at least one round,
 reading property 0x800 (magazine) and writing 0x700 (rounds left)
 (`Behavior.dll:0x100181e0`, [27-ownership](../../27-ownership/)).
+
+### A building fills its own guns
+
+Status: *read*, and *measured*. Here and in the next section an address with no module is `Behavior.dll`'s.
+
+**Every takt of a building asks one question first**: whether more than 80% of its guns are under 20% of
+their magazine (`Behavior.dll:0x100054b5` → `0x1001ca40`, the same test that
+[sends a bot to a dock](../../27-ownership/evidence.md#what-sends-a-bot-to-a-dock)). When they are, every gun gets a
+full magazine at once (`0x100054c4` → `0x1001c3e0`). The question stands before the takt's timer
+(`0x100054d4`), so it is asked at every pass and not every 64 to 127 ms. A neutral clan's building has no takt
+(`0x10005070`).
+
+**What the filling does** (`0x1001c3e0`). It goes over the guns that stand on no turret and then over each turret's.
+Of each it sets the rounds left, query `0x700`, to the magazine the gun's record was made with (`+0x28`), and
+reads back the rounds, the round's damage and whether the gun's node is dead (`0x1001b6d0`). The setter passes over a
+gun whose magazine is not above 0 (`Control.dll:0x1002c353`–`0x1002c363`), so an unlimited gun keeps its −1.
+
+**It never has a gun to fill** (*measured*): 27 of the 76 building files carry guns, 57 in all, and the magazine
+of every one is −1. *The control* is the same count over the units: 257 of 382 carry a gun that can run out.
+So openparkan leaves it out.
+
+**Who else is filled so.**
+- **Every object with a behaviour, at each takt**, while `Behavior.ini`'s `DeterminMode` is set, or while a demo is
+  recorded or played (`0x10004df7`–`0x10004e35`). Its life and its battery are made full beside it. As shipped the
+  setting is 0.
+- **An object whose behaviour is handed property `0x8000002`**, which nothing does
+  ([below](#four-properties-of-a-behaviour)).
+
+### Four properties of a behaviour
+
+Status: *read*, and *measured*.
+
+A behaviour's properties are what it holds of a resource: its ore is `0x2000100`. Four ids are not kept in the table
+with the others. The get (slot 19, `Behavior.dll:0x100093e0`) works the three of them it knows out as it is asked, and
+the set (slot 18, `0x100092c0`) fills what the id names, whatever value it is given:
+
+| id | what a get answers | out of | what a set does |
+|---|---|---|---|
+| `0x2000001` | the charge in the batteries: their fill × their capacity | the capacity | the batteries full (`0x1001c6b0`) |
+| `0x2000002` | *(the table)* | | the same |
+| `0x8000001` | the hit points and the shield it has, `ILifeSystem` property `0x26` | the same at full, `0x36` | its life full (`0x1001c660`) |
+| `0x8000002` | the damage a second of its guns whose node lives, device figure 5 | that of all of them, figure 6 | the guns full (`0x1001c3e0`) |
+
+The figures come from two routines, what the machine has at full (`0x1001bc70`) and what it has now (`0x1001bd30`),
+which write them into the fight module's `+0x30` to `+0x4c`. `varset.var` names the first two ids for the
+scripts, `RESOURCE_ENERGY` and `RESOURCE_FUEL`.
+
+**No shipped mission asks for any of the four, and nothing sets them.**
+- In the 16 modules the four ids are written nowhere but in these two switches. *The control* is ore's
+  `0x2000100`, pushed at 68 places in `Behavior.dll` alone.
+- Three calls hand on an id they were given (`0x10015574`, `0x100155dd`, `0x10015681`), and each is given ore's
+  (`0x1002a5e9`, `0x1001959b`, `0x10019759`).
+- A script names a resource only in functions 16 and 17, and of the shipped ones `scream.scr` alone calls them, once
+  each, with ore.
+
+**The figures decide nothing.** The self-order to a dock works both sets out before it asks
+(`0x10017d70`, `0x10017d8f`) and reads none of them: its tests each ask the machine afresh. Nothing but the get
+reads them.
 
 ## What the stat panel shows
 

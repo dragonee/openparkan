@@ -34,6 +34,22 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x10004df7"
+kind = "site"
+name = "behaviour takt: life, battery and guns made full only under DeterminMode or while a demo records or plays"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004e35"
+kind = "site"
+name = "behaviour takt: every gun filled, under DeterminMode or while a demo records or plays"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x10004f13"
 kind = "site"
 name = "behaviour takt, playback branch: plays a recording's Targeting and Fireing back"
@@ -54,6 +70,30 @@ at = "0x100050c5"
 kind = "site"
 name = "behaviour takt: the fight module runs while flag 0x40 is set"
 doc = "docs/29-weapons/evidence/rounds.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100051c1"
+kind = "site"
+name = "unit takt: with a live top speed under 0.5 m/s goes round the task stack"
+doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100054b5"
+kind = "site"
+name = "building takt: asks whether over 80% of its guns are under a fifth, before its timer and so at every pass"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100054c4"
+kind = "site"
+name = "building takt: every gun filled when they are"
+doc = "docs/29-weapons/evidence/guns.md"
 read = true
 
 [[entry]]
@@ -170,6 +210,30 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x10015574"
+kind = "site"
+name = "take ore: the property set, with the id it was handed"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100155dd"
+kind = "site"
+name = "take ore: the second property set, with the id it was handed"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10015681"
+kind = "site"
+name = "move ore: the giver's property set, with the id it was handed"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x10016100"
 kind = "function"
 name = "the own sphere of the node a unit's component sits on, for the line's start"
@@ -190,6 +254,38 @@ at = "0x10016220"
 kind = "function"
 name = "static initialiser: the line's sphere request, its fourth word 1"
 doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10017d70"
+kind = "site"
+name = "self-order to a dock: works out what the machine has at full, and reads none of it"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10017d8f"
+kind = "site"
+name = "self-order to a dock: works out what the machine has now, and reads none of it"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001959b"
+kind = "site"
+name = "place tick, mine: hands move ore the id 0x2000100"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10019759"
+kind = "site"
+name = "place tick, storage and builder: hands move ore the id 0x2000100"
+doc = "docs/29-weapons/evidence/guns.md"
 read = true
 
 [[entry]]
@@ -250,6 +346,14 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x1001b6d0"
+kind = "function"
+name = "fight gun record: rounds left, the round's damage and 0 for a dead node read from the machine again"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x1001b9f0"
 kind = "function"
 name = "fight distance score: d/5 near, 1 to (v+1)/2, falling to 0 at 2(v+1); x (1 - sqrt 3 x the target's speed across the line / v)"
@@ -270,6 +374,22 @@ at = "0x1001bb30"
 kind = "function"
 name = "dead code: picks a turret's fastest gun, and nothing calls it"
 doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001bc70"
+kind = "function"
+name = "what a machine has at full: hit points and shield (0x36), damage a second (figure 6), battery capacity (figure 2); read by the behaviour property get alone"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001bd30"
+kind = "function"
+name = "what a machine has now: hit points and shield (0x26), damage a second of living guns (figure 5), battery charge; read by the behaviour property get alone"
+doc = "docs/29-weapons/evidence/guns.md"
 read = true
 
 [[entry]]
@@ -318,6 +438,22 @@ at = "0x1001c37d"
 kind = "site"
 name = "fight module refresh: keeps the gun whose round speed, +0x14, is strictly greater"
 doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001c3e0"
+kind = "function"
+name = "every gun of the fight module's table filled: rounds left set to the magazine, then its rounds, damage and node read back"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001c6b0"
+kind = "function"
+name = "set own machine's battery fill to 1, device manager figure 1"
+doc = "docs/29-weapons/evidence/guns.md"
 read = true
 
 [[entry]]
@@ -942,6 +1078,14 @@ at = "0x10027312"
 kind = "site"
 name = "attack's takt: a fire control request each time it runs with its target alive"
 doc = "docs/29-weapons/evidence/ai-fire.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002a5e9"
+kind = "site"
+name = "construction takt hands take ore the id 0x2000100"
+doc = "docs/29-weapons/evidence/guns.md"
 read = true
 
 [[entry]]
@@ -2587,6 +2731,22 @@ read = true
 
 [[entry]]
 module = "Control.dll"
+at = "0x1002c353"
+kind = "site"
+name = "component property set 0x700: a gun's magazine asked, and nothing written unless it is above 0"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002c363"
+kind = "site"
+name = "component property set 0x700: passes over a gun whose magazine is not above 0"
+doc = "docs/29-weapons/evidence/guns.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
 at = "0x1002c374"
 kind = "site"
 name = "IControl set: a gun's rounds left (+0x124), the dock's 0x700"
@@ -3240,11 +3400,3 @@ kind = "datum"
 name = "the host's callback World3D calls with (0, event)"
 read = true
 doc = "docs/29-weapons/evidence/firing.md"
-
-[[entry]]
-module = "Behavior.dll"
-at = "0x100051c1"
-kind = "site"
-name = "unit takt: with a live top speed under 0.5 m/s goes round the task stack"
-doc = "docs/29-weapons/evidence/ai-fire.md"
-read = true
