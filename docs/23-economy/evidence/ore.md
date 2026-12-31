@@ -327,12 +327,15 @@ through `[self − 4]` — so each field is four bytes further into the
 
 | property | field | read by | before a mission sets it |
 |---|---|---|---|
-| `FreeBotNum` | `+0x9ec` | construction: "Begin to constructing free bot" while above zero, and decremented when a build completes | 0 |
+| `FreeBotNum` | `+0x9ec` | construction: "Begin to constructing free bot" while above zero, and decremented when a build completes | 1 on a factory, else 0 |
 | `FreeConstructionTime` | `+0x9f0` | nothing found | 5 |
 | `FreeTechnoNum` | `+0x9f4` | research: free while above zero, and decremented | 0 |
 | `FreeResearchTime` | `+0x9f8` | research: `fTimeCost` of every research (`0x1002f942`) | 2 |
 
-The defaults are the constructor's (`0x10003a3c`). Read against them without
+The defaults are the constructor's (`0x10003a3c`), but for a factory's 1, which it is given as it
+comes into the world (`0x1000888c`). So a factory that no mission places, one a builder puts up or
+an upgrade makes, has its first bot free
+([04-missions](../../04-missions.md#what-each-property-does)). Read against them without
 the offset, the table would put the research time into the free-technology
 counter and the construction time into the free-bot counter.
 
@@ -348,7 +351,8 @@ distribution step takes, `KPD × Use_Ore × dt` at the most, over the ore cost, 
 the power fraction by `KPD × Use_Power × dt` every takt.
 
 `FreeConstructionTime`, by its values, is meant for the free bots, but no
-instruction reads `+0x9f0` — a search by displacement, not a proof.
+instruction reads `+0x9f0` — a search by displacement, with its control in
+[04-missions](../../04-missions.md#what-each-property-does).
 
 ## How many bots a clan can have
 

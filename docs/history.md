@@ -398,6 +398,26 @@ to *Sky and rendering* and *AI, scripts, packages and economy*. [40-command-mode
   (`Terrain.dll:0x1001115d`, `0x100113c0`), as
   [03-terrain](03-terrain/evidence/building-sites.md#a-building-is-set-down-on-the-mean-of-its-contour) had it.
 
+- **Q:** What each property a mission gives a unit does, and which are never read
+
+  **A:** closed 2026-12-31, read. `Type`, `MaxSpeedPercent`, `MaximumOre` and `ChargeRadius` do nothing when set,
+  `LogicalID` and `ClanID` only in the editor, and `FreeConstructionTime` is kept and never read
+  ([What each property does](04-missions.md#what-each-property-does)).
+
+- **Was:** a factory's `FreeBotNum` is 0 until a mission sets it; in openparkan a factory put up in play had none.
+
+  **Now:** 2026-12-31: it is 1, given to every factory as it is made, so the first bot of a factory a builder puts up,
+  or an upgrade makes, is free ([What each property does](04-missions.md#what-each-property-does)). The constructor's 0
+  had been read, and not the second handler of `GMSG_INTERNAL_INIT`, which runs before the mission's list. A
+  recording of *The Convoy* shows the sign for it after an upgrade.
+
+- **Was:** that the mission's settings are what sets an object's life and makes it invulnerable is a guess of
+  [26-damage](26-damage/). openparkan read neither.
+
+  **Now:** 2026-12-31: they are, through `IMission` slot 14
+  ([What each property does](04-missions.md#what-each-property-does)). Two units start a little hurt, and one building
+  is invulnerable.
+
 - **Q:** Whether anything calls `SetScale` on a unit while the game runs
 
   **A:** closed, read: nothing does. Its four callers are `World3D.dll`'s object adders, and they are handed scenery's

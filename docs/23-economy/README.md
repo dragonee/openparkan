@@ -55,6 +55,5 @@ Nearby subjects have folders of their own: the
 
 Searches that found nothing, which is not a proof:
 
-- whether anything reads the mission's setting for how long a free construction takes;
 - whether anything ever changes a building's priority for ore and power;
 - whether anything adds CPUs to a clan during a mission.

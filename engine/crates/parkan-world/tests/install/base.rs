@@ -3497,6 +3497,9 @@ fn a_medium_factory_building_beside_a_small_centre_draws_its_research_to_the_rec
         play.join_sites();
         let f = play.factories.iter().position(|f| f.target == plant).expect("filed as a factory");
         assert_eq!((play.factories[f].size, play.factories[f].kpd()), (3, 3.0), "a Medium Factory");
+        // Its first bot, which a factory is made with free, was behind it: the recording's page
+        // shows the sign for ore needed at 15:30, a minute before the stretch.
+        play.factories[f].free_bots = 0;
         // The fights at the base free the minds its batch waits on; here none are wanting.
         play.clans[player as usize].minds = 60;
         let catalogue = Catalogue::open(&game, "MISSIONS\\SCRIPTS\\c3m2p.trf").unwrap();
@@ -3682,6 +3685,33 @@ fn mission_03s_factory_going_up_takes_no_build_until_its_sphere_ends() {
     assert_ne!(order, Some(SHOW_UPGRADE));
     assert!(play.start_factory(f, false), "after it the same build starts");
     assert!(play.factories[f].build.is_some());
+}
+
+/// A factory is made with one free bot (`Behavior.dll:0x1000888c`), and only a mission's own figure
+/// is written over it (`MisLoad.dll:0x100040b0`): so the first bot of a factory put up in play costs
+/// no ore and 1 power, and the second its design's price. The mission's own Large Factory, which
+/// Mission 03 gives none, is the control (docs/04, "What each property does").
+#[test]
+#[ignore = "needs the game install"]
+fn mission_03s_factory_put_up_in_play_makes_its_first_bot_free() {
+    let (mut play, m) = mission_03_play();
+    let large = object_target(&play, &m, "lplant01.dat");
+    let l = play.factories.iter().position(|f| f.target == large).unwrap();
+    assert_eq!(play.factories[l].free_bots, 0, "the mission's own factory has none");
+    let (plant, f) = mission_03_factory_going_up(&mut play, &m);
+    assert_eq!(play.factories[f].free_bots, 1, "one put up has one");
+    while play.building_itself(plant) {
+        play_for(&mut play, 0.5, |_| {});
+    }
+    assert!(play.start_factory(f, false), "the build starts");
+    let first = play.factories[f].build.as_ref().unwrap().construct;
+    assert!(first.free && first.ore_cost == 0.0 && first.power_cost == 1.0, "{first:?}");
+    let mut seconds = 0.0;
+    while play.factories[f].build.is_some() && seconds < 120.0 {
+        play_for(&mut play, 0.5, |_| {});
+        seconds += 0.5;
+    }
+    assert_eq!(play.factories[f].free_bots, 0, "spent by {seconds} s");
 }
 
 /// An upgrade's order 18 is given replacing (`Behavior.dll:0x100335df`), and `MakeNewOrder`'s

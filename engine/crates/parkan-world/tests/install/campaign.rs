@@ -298,6 +298,47 @@ fn c01_m02s_medusa_spits_along_its_barrel_where_its_walk_has_turned_it() {
     assert!(off_hero[off_hero.len() / 2] < 31.8, "and at the hero: {off_hero:?}");
 }
 
+/// A mission gives what it places its condition: two units of the 296 start below their whole life,
+/// one of the player's two `21swlk1` on C02 M01 at 0.98811 and his builder on C02 M03 at 0.96458.
+/// The game writes the share as property `0x31` (`Control.dll:0x1000b382`), whose loss comes off the
+/// last node first (`0x1000e9c2`). The other `21swlk1`, at 1, is the control. And one building of
+/// the 167 is invulnerable, a Small Research Center of Multi.01 (docs/04, "What each property does").
+#[test]
+#[ignore = "needs the game install"]
+fn a_mission_gives_its_objects_their_life_and_what_cannot_be_hurt() {
+    use parkan_sim::damage::Life;
+
+    let share = |play: &parkan_world::play::Play, id: i32| {
+        let t = play.units.iter().position(|u| u.logical_id == id).unwrap();
+        let lives: Vec<&Life> =
+            play.battle.combat.targets[t].parts.iter().filter_map(|p| p.life.as_ref()).collect();
+        let hurt: Vec<usize> = lives
+            .iter()
+            .flat_map(|l| l.nodes.iter())
+            .enumerate()
+            .filter(|(_, n)| n.life < n.max)
+            .map(|(i, _)| i)
+            .collect();
+        let whole: f32 = lives.iter().map(|l| l.full()).sum();
+        (lives.iter().map(|l| l.total()).sum::<f32>() / whole, hurt)
+    };
+    let monster = campaign_play(gamedir::C02_MISSION_01);
+    let (nine, ten) = (share(&monster, 9), share(&monster, 10));
+    eprintln!("C02 M01: {nine:?} {ten:?}");
+    assert!((nine.0 - 0.988_111).abs() < 1e-4, "{nine:?}");
+    assert_eq!(ten, (1.0, Vec::new()));
+    assert!(!nine.1.contains(&0), "node 0 is the last to lose any");
+    let key = campaign_play(gamedir::C02_MISSION_03);
+    let builder = share(&key, 48);
+    eprintln!("C02 M03: {builder:?}");
+    assert!((builder.0 - 0.964_583).abs() < 1e-4, "{builder:?}");
+    assert!(monster.battle.proof.is_empty() && key.battle.proof.is_empty());
+
+    let multi = campaign_play("MISSIONS/Multi.01");
+    let proof: Vec<&str> = multi.battle.proof.iter().map(|&t| multi.units[t].name.as_str()).collect();
+    assert_eq!(proof, ["sinst01"]);
+}
+
 /// The Iron Monster's third objective, the enemy's heavy warbot destroyed: the player's script
 /// ticks it once function 52 answers `ERROR` for logical id 22, the `21bwlk1`, which it does
 /// only once the dead unit has been deleted; until then its owner word reads 65534 (docs/26, "A

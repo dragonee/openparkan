@@ -376,8 +376,8 @@ Everything in the shipped code that raises a node's life:
      takt while `Behavior.ini`'s `DeterminMode` is set or a demo records or
      plays back (`0x10004e1f`), and on one internal message (`0x1000934c`);
    - `Control.dll:0x1000b382`, an object property handler whose ids 0 and 1
-     set invulnerability and life (what calls it is not traced; mission
-     properties, by the look of it — *guess*).
+     set invulnerability and life: a mission's own properties, on what it places
+     ([04-missions](../../04-missions.md#what-each-property-does)).
 3. **The other four callers of the node update** (`0x10010ba0`) all pass damage. Two are a **round's own
    loss at a shield's bubble**, in its answer to its contacts (`0x1000d0c0`): the strength of a sector
    it goes through (`0x1000d212`), and all the life it has where it stops (`0x1000d2f9`). The other

@@ -873,6 +873,17 @@ impl Combat {
         events
     }
 
+    /// Target `t`'s life put at `share` of its whole, property `0x31` with less than it has
+    /// (`Control.dll:0x1000e9b0`-`0x1000e9c2`): the node update with its first flag set, so the
+    /// loss comes off its last node first, as the burn's does ([`crate::damage::loss_from_last`]).
+    pub fn lower_life(&mut self, t: usize, share: f32) -> Vec<Event> {
+        let Some(target) = self.target_mut(t) else { return Vec::new() };
+        let lives = || target.parts.iter().filter_map(|p| p.life.as_ref());
+        let (left, whole) = lives().fold((0.0, 0.0), |(l, w), x| (l + x.total(), w + x.full()));
+        let loss = left - whole * share;
+        if loss > 0.0 { self.burn(t, loss) } else { Vec::new() }
+    }
+
     /// Every target by its number, the hero last.
     pub fn every(&self) -> impl Iterator<Item = (usize, &Target)> {
         self.targets.iter().chain(self.hero.as_ref()).enumerate().filter(|(t, _)| !self.absent.contains(t))

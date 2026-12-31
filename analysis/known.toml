@@ -3037,3 +3037,219 @@ kind = "function"
 name = "the random-direction routine: a draw, sin/cos, three factors it is handed, then a matrix"
 doc = "docs/history.md"
 read = true
+
+[[entry]]
+module = "MisLoad.dll"
+at = "0x10001580"
+kind = "function"
+name = "IMission slot 14: an object's property list applied to the object made for it"
+doc = "docs/04-missions.md"
+read = true
+
+[[entry]]
+module = "MisLoad.dll"
+at = "0x100040b0"
+kind = "function"
+name = "mission object's properties applied: the object's own list, interface 7, takes the mission's value for each name they share and is set whole by number; no bound is tested"
+doc = "docs/04-missions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a41d0"
+kind = "site"
+name = "mission placement: a building handed its properties, IMission slot 14"
+doc = "docs/04-missions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a45a0"
+kind = "site"
+name = "mission placement: a unit handed its properties, IMission slot 14"
+doc = "docs/04-missions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100a2a7e"
+kind = "site"
+name = "mission load: every unit but heroes held for the briefing, variable 0x20a = 1"
+doc = "docs/04-missions.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005e802"
+kind = "site"
+name = "briefing's end: every unit but heroes let go, variable 0x20a = 0"
+doc = "docs/04-missions.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000b280"
+kind = "function"
+name = "control system's property list: its eight names loaded from the module's string table"
+doc = "docs/04-missions.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000b39c"
+kind = "site"
+name = "control system's property 0, Invulnerability: property 162"
+doc = "docs/04-missions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000b720"
+kind = "function"
+name = "mission property by kind: its least value; CurrentOre's is not written"
+doc = "docs/04-missions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000b7f0"
+kind = "site"
+name = "mission property by kind: its greatest value (the function's first instruction)"
+doc = "docs/04-missions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000b7c1"
+kind = "site"
+name = "least value of a property, kind 5, CurrentOre: returns with nothing written"
+doc = "docs/04-missions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000b4ae"
+kind = "site"
+name = "property setter, LogicalID: only with the behaviour's flag 4, the editor's"
+doc = "docs/04-missions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000b4e1"
+kind = "site"
+name = "property setter, ClanID: only with the behaviour's flag 4, the editor's"
+doc = "docs/04-missions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000b502"
+kind = "site"
+name = "property setter, CurrentOre: the ore property's amount"
+doc = "docs/04-missions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000b6c6"
+kind = "site"
+name = "property getter, FreeConstructionTime: the one read of +0x9f0"
+doc = "docs/04-missions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000888c"
+kind = "site"
+name = "default capacities: a factory, Type 0x80000010, is given FreeBotNum 1"
+doc = "docs/04-missions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10005ff2"
+kind = "site"
+name = "second GMSG_INTERNAL_INIT handler: calls the default capacities by Type"
+doc = "docs/04-missions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000aa40"
+kind = "function"
+name = "IGameObject slot 27: sets one of the behaviour's variables by its id, 16 ids; any other is logged as an invalid property"
+doc = "docs/04-missions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1003381a"
+kind = "site"
+name = "upgrade: the new building's level, variable 0x209"
+doc = "docs/04-missions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10033833"
+kind = "site"
+name = "upgrade: the old building's ore handed to the new one"
+doc = "docs/04-missions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1001e159"
+kind = "site"
+name = "Behavior's creator, end: variable 0x801, the building and vertex the unit starts at"
+doc = "docs/04-missions.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10015fa9"
+kind = "site"
+name = "ArealMap's creator, end: variable 0x801, the building and vertex the unit starts at"
+doc = "docs/04-missions.md"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10015f1a"
+kind = "site"
+name = "creator: asks the new object for the logical id its second initialisation drew"
+doc = "docs/04-missions.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10009f69"
+kind = "site"
+name = "world record read back: FreeBotNum, variable 0x803"
+doc = "docs/04-missions.md"
+read = true
+
+[[entry]]
+module = "ai.dll"
+at = "0x10002ba0"
+kind = "function"
+name = "the eight corners of a box from its two; eight start-up functions make one unbounded box each"
+doc = "no page: nothing in play hangs on it"
+read = true
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10001140"
+kind = "function"
+name = "clan ArealMap destructor, which slot 13 calls"
+doc = "no page: nothing in play hangs on it"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000b110"
+kind = "function"
+name = "behaviour's property list: eleven names, each with its number and whether it is a whole number"
+doc = "docs/04-missions.md"
+read = true

@@ -33,6 +33,10 @@ pub const RATIO_TYPES: [i64; 3] = [0x0100_8000, 0x0101_0000, 0x0102_0000];
 pub const STARTS_SELECTED: i32 = 4;
 /// How many of one round can be drawn at once.
 pub const POOL: usize = 32;
+/// The two properties of a mission's object its control system takes, ids 0 and 1 of the list
+/// (`Control.dll:0x1000b360`): property 162, and the life fraction, property `0x31`.
+pub const INVULNERABILITY: &str = "Invulnerability";
+pub const LIFE_STATE: &str = "Life state";
 
 /// A round record's controller frame flags, beside what the simulation keeps.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -133,6 +137,9 @@ pub struct Battle {
     /// ([`Battle::round_instances`]).
     #[serde(default)]
     pub node_pools: Vec<Vec<NodePool>>,
+    /// The targets the mission makes invulnerable ([`INVULNERABILITY`]).
+    #[serde(default)]
+    pub proof: std::collections::BTreeSet<usize>,
     kind_of: HashMap<String, usize>,
 }
 
@@ -287,15 +294,34 @@ impl Battle {
             kinds: Vec::new(),
             pools: Vec::new(),
             node_pools: Vec::new(),
+            proof: Default::default(),
             kind_of: HashMap::new(),
         };
         for (i, object) in mission.objects.iter().enumerate() {
             if Some(i) == hero {
                 continue;
             }
-            battle.add(assembly, &mission.clans, object, i, player, ratio);
+            if let Some(t) = battle.add(assembly, &mission.clans, object, i, player, ratio) {
+                battle.set_condition(t, object);
+            }
         }
         Ok(battle)
+    }
+
+    /// The condition a mission gives target `t`, a building or a unit it places, once it is made:
+    /// whether it can be hurt, and how much of its life it has (docs/04, "What each property
+    /// does"). Scenery is handed neither: `iron3d.dll:0x100a3ea0` applies a record's properties
+    /// to the first two kinds alone (`0x100a41d0`, `0x100a45a0`).
+    fn set_condition(&mut self, t: usize, object: &mission::Object) {
+        if !matches!(object.kind, mission::KIND_BUILDING | mission::KIND_UNIT) {
+            return;
+        }
+        if object.property(INVULNERABILITY).is_some_and(|p| number(p.value) != 0) {
+            self.proof.insert(t);
+        }
+        if let Some(Value::Float(share)) = object.property(LIFE_STATE).map(|p| p.value) {
+            self.combat.lower_life(t, share);
+        }
     }
 
     /// Placed object `object`, numbered `index`, as a new target, with its clans' relations

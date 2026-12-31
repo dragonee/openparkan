@@ -57,8 +57,6 @@ Not read, or found by no search:
   144;
 - where a round gets the mark that lets it pass straight through a shield;
 - what sends a living unit the message that deletes it;
-- what calls the function that can set an object's life and make it invulnerable. That it
-  is the mission's own settings is a guess;
 - whether the effects a deflector loads for itself run in a loop.
 
 Not explained:

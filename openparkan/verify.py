@@ -2339,6 +2339,26 @@ def check_missions(check, game: Path) -> None:
           f"one exception, and not an exception: its maximum is the same "
           f"object's MaximumOre on {ore}/{ore_total}")
 
+    # What the missions set, of what setting does (docs/04, "What each property does").
+    owned = [o for m in parsed for o in m.objects if "Type" in o.properties]
+
+    def odd(name: str, usual: float) -> list[tuple[str, float]]:
+        return sorted((o.name, round(o.properties[name].value, 3)) for o in owned
+                      if o.properties[name].value != usual)
+
+    plants = [o.properties["FreeBotNum"].value for o in owned
+              if o.properties["Type"].value & 0xFFFFFFFF == controls.SCHEME_TYPES["Plant"]]
+    grants = Counter(plants)
+    check("data.tma: one object cannot be hurt, two units start hurt, and a factory has free bots",
+          odd("Invulnerability", 0) == [("sinst01", 1)]
+          and odd("Life state", 1.0) == [("21swlk1", 0.988), ("b_s_wel1", 0.965)]
+          and len(plants) == 28 and grants[0] == 1 and grants[1] == 17
+          and len(odd("FreeBotNum", 0)) == 27 and not odd("MaxSpeedPercent", 1.0)
+          and len(odd("FreeConstructionTime", 5.0)) == 10,
+          f"of {len(owned)} buildings and units: {odd('Invulnerability', 0)}, "
+          f"{odd('Life state', 1.0)}; {len(plants)} factories, {grants[1]} with the 1 "
+          f"a factory is made with and {grants[0]} with none; MaxSpeedPercent is 1 on all")
+
     # The word after a clan's behaviour-tree path is its mind count: the
     # SuperAI gets that many free slots, a bot holds one alive or under
     # construction, and a factory will not start without one.  So no clan can

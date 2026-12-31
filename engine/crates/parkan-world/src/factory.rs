@@ -25,6 +25,10 @@ pub const PREBUILD: &str = "prebuild";
 pub const PREBUILD_DIR: &str = "units\\units\\prebld\\";
 /// The mission property that spares a factory's bots their price (`MBehaviour+0x9ec`).
 pub const FREE_BOT_NUM: &str = "FreeBotNum";
+/// The free bots a factory is made with, before a mission's own figure is written over it
+/// (`Behavior.dll:0x1000888c`, docs/04, "What each property does"): so one put up in play, and
+/// one an upgrade makes, has its first bot free.
+pub const FREE_BOTS_MADE: i32 = 1;
 /// `VOICE_UNIT_READY`, queued for the player's clan when its factory makes a bot
 /// (`iron3d.dll:0x10033490`).
 pub const VOICE_UNIT_READY: &str = "VOICE_UNIT_READY";
@@ -109,7 +113,7 @@ impl Factory {
             target,
             logic_id: placed.logical_id,
             size,
-            free_bots: placed.property(FREE_BOT_NUM).map_or(0, |p| number(p.value)) as i32,
+            free_bots: placed.property(FREE_BOT_NUM).map_or(FREE_BOTS_MADE, |p| number(p.value) as i32),
             creation: creation_vertex(&hall_way),
             projects: Vec::new(),
             selected: None,

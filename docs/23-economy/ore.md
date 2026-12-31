@@ -100,7 +100,8 @@ fifth it asks hardest. Once the power is in, it stops drawing power.
 
 ### Free bots
 
-Some missions give a factory a number of free bots; 27 factories have them. A free
+Some missions give a factory a number of free bots; 27 factories have them. A factory put up
+during the mission has one, and so has one that has just been upgraded, whatever it had before. A free
 bot costs no ore and only 1 power, and it may use parts the clan has not
 researched. It is not quicker. Its time depends on the sizes:
 
@@ -110,8 +111,8 @@ researched. It is not quicker. Its time depends on the sizes:
 | Medium | 20 s | 35 s | 60 s | – |
 | Large | 10 s | 20 s | 40 s | 60 s |
 
-Missions also carry a setting for the time a free construction takes, but nothing
-was found that reads it.
+Missions also carry a setting for the time a free construction takes, which the game
+keeps and never uses.
 
 ## What research costs
 

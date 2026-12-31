@@ -2750,8 +2750,9 @@ impl Play {
         self.power_shields();
         self.weigh_lives();
         events.extend(self.life_updates(now));
+        let proof = self.battle.proof.iter().copied();
         self.battle.combat.invulnerable =
-            self.robots.iter().map(|(t, _)| *t).filter(|&t| self.invulnerable(t)).collect();
+            self.robots.iter().map(|(t, _)| *t).filter(|&t| self.invulnerable(t)).chain(proof).collect();
         events.extend(self.battle.combat.tick((dt_ms / 1000.0) as f32, &self.ground));
         let staged = self.battle.combat.takt_lives(now);
         let crushed = self.kill_hung_on(&staged);

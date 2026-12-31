@@ -1480,11 +1480,13 @@ impl Play {
     }
 
     /// Whether target `t`'s life system refuses its kill, slot 7: its invulnerability byte
-    /// (`Control.dll:0x1000eb76`), which property 162 sets on a builder working at an upgrade.
+    /// (`Control.dll:0x1000eb76`), which property 162 sets on a builder working at an upgrade, and
+    /// a mission on what it places ([`crate::battle::Battle::proof`]).
     pub(crate) fn invulnerable(&self, t: usize) -> bool {
-        self.robots
-            .of(t)
-            .is_some_and(|r| matches!(r.behaviour.task(), Task::Upgrade { state: UpgradeState::Working, .. }))
+        self.battle.proof.contains(&t)
+            || self.robots.of(t).is_some_and(|r| {
+                matches!(r.behaviour.task(), Task::Upgrade { state: UpgradeState::Working, .. })
+            })
     }
 }
 

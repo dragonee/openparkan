@@ -395,7 +395,11 @@ and the bounds say what the property is:
 
 `CurrentOre` is the family that breaks the rule. Its maximum is the one bound that
 moves with the object, and its minimum was never initialised: denormal floats like
-`6.45e-39` wherever it is not zero.
+`6.45e-39` wherever it is not zero. The two routines that answer the bounds say the same:
+`Behavior.dll:0x1000b720` gives the least of each property and `0x1000b7f0` the most, and for
+`CurrentOre` the first writes nothing at all (`0x1000b7c1`).
+
+**The game never tests a value against its bounds** (*read*). They are the editor's.
 
 So the bounds are constant for a property name on all but four names: `LogicalID`
 and `Type` are locked to each instance's own value, `CurrentOre`'s tracks
@@ -405,16 +409,88 @@ Each object carries its own property *names*, so the gameplay data model comes
 straight out of the mission file: `Invulnerability`, `Life state`, `LogicalID`,
 `ClanID`, `Type`, `MaxSpeedPercent`, `MaximumOre`, `CurrentOre`,
 `ChargeRadius`, `FreeBotNum`, `FreeTechnoNum`, `FreeConstructionTime`,
-`FreeResearchTime`, and six slots literally named `NOT USED`. The four
-`Free…` properties are a factory's free bots, a research centre's free
-technologies, the research time, and a construction time that nothing was found
-to read; see
-[23-economy](23-economy/evidence/ore.md#the-four-grants-a-mission-gives-a-building).
+`FreeResearchTime`, and six slots literally named `NOT USED`. Twenty-one objects, 18 of them
+scenery, carry an older list with an `Energy state` as well.
 
 **`ClanID` is a 0-based index into the clan list**, and not the clan's
 [type word](27-ownership/evidence.md#the-clan-word-is-a-type). All 463 owned
 objects have a ClanID in range, and on skirmish and multiplayer maps 123 of 125
 objects sit nearest the base of the clan they are assigned to.
+
+### What each property does
+
+Status: *read*, *seen*, and *measured* over the 463 buildings and units.
+
+**A building and a unit are given theirs once they are made, and scenery never is.**
+`iron3d.dll` hands the new object to `IMission` slot 14 (`0x100a41d0` for a building,
+`0x100a45a0` for a unit; `MisLoad.dll:0x10001580` → `0x100040b0`). That asks the object for its
+own list, interface 7, takes the mission's value for every name the two lists share, and sets
+each property of the object's by its number. So a name the object does not know is passed over,
+as `Energy state` is, and one the mission lacks keeps the object's own value.
+
+The object's list is two, one after the other: its control system's eight, whose names are
+in `Control.dll`'s string table (`0x1000b280`), and its behaviour's eleven
+(`Behavior.dll:0x1000b110`).
+
+| property | what setting it does | what the missions set |
+|---|---|---|
+| `Invulnerability` | nothing hurts the object any more: property 162 (`Control.dll:0x1000b39c`) | 1 on one, a Small Research Center of `Multi.01` |
+| `Life state` | the life put at that share of the whole, property `0x31` (`0x1000b382`). What is lost comes off the last node first (`0x10010d87`) | 1 on all but two: 0.988 on one of the player's two `21swlk1` in *The Iron Monster*, 0.965 on his builder in *The Lost Key* |
+| `NOT USED`, six | nothing; asked for, each is 0 | 0 |
+| `LogicalID`, `ClanID` | nothing in the game. Both are set only while the behaviour's flag 4 is on, the mission editor's (`Behavior.dll:0x1000b4ae`, `0x1000b4e1`); the game takes the two from the object record's own words | the same as those words |
+| `Type`, `MaxSpeedPercent`, `MaximumOre`, `ChargeRadius` | **nothing at all** (`0x1000b575`). Asked for, they are the object's Type, `Behavior.ini`'s `Movement_SpeedPercent`, the most ore its Type holds, and 10,000 | what they are asked for as |
+| `CurrentOre` | the ore the object holds (`0x1000b502`) | 2,000 on 11, 200 on 6, 0 on the rest |
+| `FreeBotNum` | how many bots a factory makes free ([23-economy](23-economy/evidence/ore.md#the-four-grants-a-mission-gives-a-building)) | 1 to 101 on 27 of the 28 factories |
+| `FreeTechnoNum` | how many technologies a research centre researches free | 5 on one, *Teleport*'s |
+| `FreeConstructionTime` | kept, and **never read** but to be shown again (`0x1000b6c6`) | 20 to 45 on 10 factories, else 5 |
+| `FreeResearchTime` | the seconds each research takes at least | 5 on that same research centre, else 2 |
+
+That nothing reads `FreeConstructionTime` is a search: its field, the behaviour's `+0x9f0`, is
+named by the constructor, by the setter and by the getter, and nowhere else in the module by
+either of the two bases a method can have. The control is its neighbour `FreeResearchTime`,
+which the same search finds read by the research's takt (`0x1002f942`).
+
+**A factory has one free bot before its mission says otherwise** (*read*). A building of Type
+exactly `0x80000010` is given `FreeBotNum` 1 as it comes into the world (`0x1000888c`, called at
+`0x10005ff2` in the behaviour's second `GMSG_INTERNAL_INIT` handler). That is inside its
+creation: a logical id is drawn in the same handler, and the creator goes on to read it
+(`ArealMap.dll:0x10015f1a`). The mission's list is applied after it, and only to what the
+mission places. So **the first bot of every other factory is free**: one a builder puts up, one
+`bcreate` makes, and one an upgrade makes, which is handed its predecessor's level and ore and
+not its free bots (`Behavior.dll:0x1003381a`, `0x10033833`). *Measured*: 17 of the 27 factories'
+grants are this same 1, and the only factory placed with 0 is *The Field Base*'s.
+
+*Seen*, in "Let's Play - Parkan: Iron Strategy, Part 6" (-yNnsqudMzw), by the sign the factory's
+page shows ([36-factory](36-factory/evidence.md)): crates for a free bot, picks for ore needed.
+The player's Small Factory, placed with 1, shows picks at 15:30. Its upgrade to a Medium Factory
+ends at 33:50. The page then shows crates at 35:08, with nothing in production, and at 36:12, with
+the first bot at 4%. With the second at 1%, at 37:56, it shows picks again. The control is the
+factory of *The Constructor*, placed with 100, whose page shows crates.
+
+**openparkan** applies the two conditions, the ore and the grants, and makes a factory with one
+free bot. The most ore a thing holds it takes from the mission's own figure, which agrees with the
+game's constants ([23-economy](23-economy/evidence/ore.md)).
+
+### What is set by number while the mission runs
+
+Status: *read*.
+
+`IGameObject` slot 27 (`Behavior.dll:0x1000aa40`) sets one of the behaviour's variables by its
+id, as slot 26 answers them (`0x1000a490`). It knows 16 ids, and logs *"Invalid property … set"*
+for any other. Over all the modules four are ever set:
+
+| id | what | who sets it |
+|---|---|---|
+| `0x20a` | 1 clears the walker's queues, 0 starts the task the unit is on again | the mission's load, 1 for the briefing (`iron3d.dll:0x100a2a7e`), and the briefing's end, 0 (`0x1005e802`), on every unit but heroes |
+| `0x209` | a building's level | an upgrade, on the new building (`Behavior.dll:0x1003381a`) |
+| `0x801` | the building and the vertex a new unit starts at, written to its walker. It logs *"Give default patrol inside building order:"*, and gives no order | the two creators (`Behavior.dll:0x1001e159`, `ArealMap.dll:0x10015fa9`) |
+| `0x803` | `FreeBotNum` | the world's records as they are read back (`World3D.dll:0x10009f69`) |
+
+Nothing sets the others: `0x101` to `0x104`, `0x201` the size class, `0x205` the construction
+sphere's phase (which would write the size class with it), `0x802`, `0x804` `FreeTechnoNum`,
+`0x1001`, `0x1002`, `0x1004` and `0x1005`. `0x802` turns on the developers' recording of a unit
+(*"switched to Record mode"*, *"switched to PlayBack mode"*). This is a search for the id pushed
+before a call through `+0x6c`; the same search on slot 26 finds 15 ids asked for, in 88 places.
 
 ### Trailer
 
