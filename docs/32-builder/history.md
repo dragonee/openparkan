@@ -314,7 +314,7 @@
   without 2, is not deleted at its end: mode 1 holds *t* at 1 (`Effect.dll:0x1000830e`) and the window
   test takes both ends in (`0x100105ff`–`0x10010618`), so the old building's dome stands whole until the
   building goes at 50 s. The recording's dome is opaque from 33:30.5 to 33:35 and again from 33:48.4 to
-  33:50.4, violet and see-through over the new Medium Factory at 33:50.5–50.9 and gone at 33:51; the
+  33:50.4, violet and see-through over the new Large Factory at 33:50.5–50.9 and gone at 33:51; the
   engine's, run with a new `--upgrade` switch, is whole from 40 to 57 s, (40, 150, 218) against (33,
   147, 224), the new building under a violet dome at 57.5 s and gone by 58
   ([32-builder](evidence.md#upgrading-a-building)).
@@ -326,6 +326,12 @@
 
   **Now:** 2026-12-23: it is drawn as a building is, cell by cell: its exterior and the rooms the
   exterior's portals name ([The model under the cursor](evidence.md#the-model-under-the-cursor)).
+
+- **Was:** the upgrade seen in Part 6 at 33:30 to 33:51 makes the player's Small Factory a Medium one.
+
+  **Now:** 2026-12-31: it makes a Medium Factory a Large one. The factory's page names it *Small Factory* up
+  to 5:58, *Medium Factory* at 13:09, 15:30 and 18:22, and *Large Factory* at 35:08; the first upgrade ran before
+  13:09 ([Upgrading a building](evidence.md#upgrading-a-building)).
 
 - **Was:** a building's property `0x202` reads the height of its construction sphere's centre.
 

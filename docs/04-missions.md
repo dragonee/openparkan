@@ -462,10 +462,15 @@ grants are this same 1, and the only factory placed with 0 is *The Field Base*'s
 
 *Seen*, in "Let's Play - Parkan: Iron Strategy, Part 6" (-yNnsqudMzw), by the sign the factory's
 page shows ([36-factory](36-factory/evidence.md)): crates for a free bot, picks for ore needed.
-The player's Small Factory, placed with 1, shows picks at 15:30. Its upgrade to a Medium Factory
-ends at 33:50. The page then shows crates at 35:08, with nothing in production, and at 36:12, with
-the first bot at 4%. With the second at 1%, at 37:56, it shows picks again. The control is the
-factory of *The Constructor*, placed with 100, whose page shows crates.
+The player has one factory, placed with 1 and upgraded twice, and the page names its size:
+
+| the page names | crates, free | picks, ore needed |
+|---|---|---|
+| *Small Factory* | the first bot, from 58% at 5:30 to 99% at 5:55 | the second, at 0% at 5:58 |
+| *Medium Factory* | nothing in production at 13:09, and the first bot at 5% at 13:12 | a bot at 92% at 15:30 |
+| *Large Factory* | nothing in production at 35:08, and the first bot at 4% at 36:12 | the second, at 1% at 37:56 |
+
+The control is the factory of *The Constructor*, placed with 100, whose page shows crates.
 
 **openparkan** applies the two conditions, the ore and the grants, and makes a factory with one
 free bot. The most ore a thing holds it takes from the mission's own figure, which agrees with the
