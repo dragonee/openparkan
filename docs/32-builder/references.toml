@@ -722,6 +722,14 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x10031fdd"
+kind = "site"
+name = "transport's start: the route's answer kept as the state, and 1 answered though it is 0"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x10032000"
 kind = "function"
 name = "M_Task_Transport::OnBehaviourTakt: load 100/s to 2000 or the mine's last, unload 100/s, wait if full"
@@ -741,6 +749,14 @@ module = "Behavior.dll"
 at = "0x100321a4"
 kind = "site"
 name = "M_Task_Transport takt: state 4, unloading"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100321c7"
+kind = "site"
+name = "transport takt, states 2 and 4: the mine or storage it works at gone, both picked again and the route run"
 doc = "docs/32-builder/evidence.md"
 read = true
 
@@ -818,6 +834,54 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x10032434"
+kind = "site"
+name = "transport takt, state 0: the route asked again, and 1 answered though it is 0"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1003248e"
+kind = "site"
+name = "transport takt, state 1: the mine not found on the clan's map, the task ended"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100324ad"
+kind = "site"
+name = "transport takt, state 1: the mine's clan against its own, another's ending the task"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10032542"
+kind = "site"
+name = "transport takt, state 1: its mine gone, another picked and the go command given"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10032598"
+kind = "site"
+name = "transport takt, state 3: the storage not found on the clan's map, the task ended"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100325b7"
+kind = "site"
+name = "transport takt, state 3: the storage's clan against its own, another's ending the task"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x10032601"
 kind = "site"
 name = "transport takt: the task put back in state 0 and nothing more done"
@@ -826,9 +890,25 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x10032664"
+kind = "site"
+name = "transport takt, state 3: its storage gone, another picked and the go command given"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x10032681"
 kind = "site"
 name = "transport state 5: storage or mine gone ends; foreign waits; storage with more than 0.5 free -> state 1 and go"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100326d9"
+kind = "site"
+name = "transport takt, state 5: its mine gone, the task ended"
 doc = "docs/32-builder/evidence.md"
 read = true
 
@@ -861,6 +941,14 @@ module = "Behavior.dll"
 at = "0x10032892"
 kind = "site"
 name = "transport's route: answers 0 for a transport without a turret"
+doc = "docs/32-builder/evidence.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100328cd"
+kind = "site"
+name = "transport's route: no mine or no storage picked, 0 answered"
 doc = "docs/32-builder/evidence.md"
 read = true
 

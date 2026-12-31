@@ -1947,7 +1947,8 @@ fn mission_03s_transport_carries_2000_ore_from_the_mine_to_the_small_warehouse()
     let transport = object_target(&play, &m, "tut3_t.dat");
     let storage = object_target(&play, &m, "sstore01.dat");
     assert_eq!((play.economy.held(transport), play.economy.most(transport)), (0.0, 2000.0));
-    // With no mine the task cannot run.
+    // With no mine it stands with its order, and asks for one at every takt (docs/32,
+    // "Transporting ore").
     let order = Order { code: TRANSPORT, parameter: -1, target: Target::NotDefined };
     let give = |play: &mut parkan_world::play::Play| {
         let robot = &mut play.robots.iter_mut().find(|(t, _)| *t == transport).unwrap().1;
@@ -1957,7 +1958,7 @@ fn mission_03s_transport_carries_2000_ore_from_the_mine_to_the_small_warehouse()
     give(&mut play);
     play_for(&mut play, 1.0, |_| {});
     let task = play.robots.iter().find(|(t, _)| *t == transport).unwrap().1.behaviour.task();
-    assert_eq!(task, Task::Stop, "no mine: \"Task Ended\"");
+    assert!(matches!(task, Task::Transport { goal: None, .. }), "no mine: {task:?}");
 
     // A mine on the lode, built and full; it digs on the generator's power.
     let generator = object_target(&play, &m, "gener01.dat");
@@ -1966,7 +1967,13 @@ fn mission_03s_transport_carries_2000_ore_from_the_mine_to_the_small_warehouse()
     let at = lode.with_z(play.ground.below(lode.x, lode.y, 1.0e5).unwrap().point.z);
     let now = play.hero.time_ms;
     play.create_building(player, BUILDING_MINE, at, 0.0, now).expect("the mine stands");
-    play_for(&mut play, 52.0, |_| {});
+    // It sets off by itself once the mine shows.
+    play_for(&mut play, 45.0, |_| {});
+    let task = play.robots.iter().find(|(t, _)| *t == transport).unwrap().1.behaviour.task();
+    assert!(matches!(task, Task::Transport { goal: Some(_), .. }), "a mine to be had: {task:?}");
+    // Held back until the mine is full, and given its order again.
+    play.robots.iter_mut().find(|(t, _)| *t == transport).unwrap().1.behaviour.tasks = vec![Task::Stop];
+    play_for(&mut play, 7.0, |_| {});
     assert_eq!(play.resource_rows(player)[0], 11, "a full mine, 500 of 4,500");
 
     give(&mut play);
@@ -3307,6 +3314,42 @@ fn a_transport_ordered_as_a_new_mine_shows_takes_it_and_waits_for_its_sphere() {
     let task = play.robots.iter().find(|(t, _)| *t == transport).unwrap().1.behaviour.task();
     assert!(matches!(task, Task::Transport { goal: Some(_), .. }), "it sets off: {task:?}");
     assert_eq!(play.economy.rounds[&transport].leg, Leg::ToMine);
+}
+
+/// A transport on its way to a mine that another clan takes ends its order (`Behavior.dll:0x100324ad`),
+/// where one with no mine to be had, the one it went for destroyed, keeps it.
+#[test]
+#[ignore = "needs the game install"]
+fn a_transport_ends_its_order_as_its_mine_is_taken_and_keeps_it_as_its_mine_is_destroyed() {
+    use parkan_sim::behaviour::Task;
+    use parkan_sim::orders::{Order, TRANSPORT, Target};
+    use parkan_world::construction::BUILDING_MINE;
+    use parkan_world::transport::Leg;
+
+    for taken in [true, false] {
+        let (mut play, m) = mission_03_play();
+        let player = play.player_clan;
+        let transport = object_target(&play, &m, "tut3_t.dat");
+        let lode = glam::Vec3::new(1026.1, 942.7, 0.0);
+        let at = lode.with_z(play.ground.below(lode.x, lode.y, 1.0e5).unwrap().point.z);
+        let now = play.hero.time_ms;
+        let mine = play.create_building(player, BUILDING_MINE, at, 0.0, now).expect("the mine stands");
+        play_for(&mut play, 52.0, |_| {});
+        let order = Order { code: TRANSPORT, parameter: -1, target: Target::NotDefined };
+        let robot = &mut play.robots.iter_mut().find(|(t, _)| *t == transport).unwrap().1;
+        robot.order = Some(order);
+        robot.behaviour.order(&order);
+        play_for(&mut play, 1.0, |_| {});
+        assert_eq!(play.economy.rounds[&transport].leg, Leg::ToMine);
+        if taken {
+            play.units[mine].clan = Some(player + 1);
+        } else {
+            assert!(play.explode(mine));
+        }
+        play_for(&mut play, 1.0, |_| {});
+        let task = play.robots.iter().find(|(t, _)| *t == transport).unwrap().1.behaviour.task();
+        assert_eq!(matches!(task, Task::Transport { .. }), !taken, "taken {taken}: {task:?}");
+    }
 }
 
 /// A building's sphere clears its ground with an escape *from that building*, first in each unit's

@@ -1422,7 +1422,10 @@ ignores its target** (`0x10031f70`): a transport chooses its own route.
   mines and storages: a transport never delivers to a factory or a research
   centre, which draw from the holders themselves
   ([23-economy](../23-economy/evidence/ore.md#how-ore-reaches-a-consumer)).
-  With either missing the task cannot run. With ore aboard it heads for the
+  With either missing the route answers 0, *cannot* (`0x100328cd`–`0x100328d8`), and **the order stands**: the
+  start answers 1 all the same (`0x10031fdd`–`0x10031ff8`) and state 0 asks the route again each takt
+  (`0x10032434`–`0x10032441`), so the transport stands and sets off by itself once there is a mine to be had. A mine
+  whose loading place another transport holds is none to be had. With ore aboard it heads for the
   storage, otherwise for the mine. The picks pass over a building whose place
   hangs on a hidden node, which a new one is until 40 s, and read nothing else
   of a building going up; **the route asks the one it heads for whether its
@@ -1497,9 +1500,15 @@ ignores its target** (`0x10031f70`): a transport chooses its own route.
 
   When a tick empties its cargo or fills the storage, it heads back to the mine
   (state 1).
+- **What ends the order** (*read*). Four things in the takt answer 0: on the way to a mine or a storage, states 1
+  and 3, that it has **become another clan's** (`0x100324ad`, `0x100325b7`) or that the clan's map no longer finds it
+  (`0x1003248e`, `0x10032598`); and in state 5 the mine or the storage gone, below. One destroyed under way, or while
+  the transport loads or unloads, is replaced by another pick (`0x10032542`, `0x10032664`, `0x100321c7`), and with none
+  to pick the order stands. openparkan does as read
+  (`a_transport_ends_its_order_as_its_mine_is_taken_and_keeps_it_as_its_mine_is_destroyed`).
 - **Waiting at a full storage** (state 5, `0x10032681`, *read*). Each tick it
   looks again at its storage and its mine:
-  - either one gone ends the task ("Task Ended");
+  - either one gone ends the task ("Task Ended", `0x100326a0`, `0x100326d9`);
   - either one belonging to another clan keeps it waiting;
   - once the storage has **more than 0.5 free**, it sets off for the mine
     (state 1). The go command (`0x100327b0`) picks the mine and the storage

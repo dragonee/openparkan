@@ -241,8 +241,10 @@ its sphere to finish.
 neither loads nor unloads, and goes on once the turret has more again. By then it has usually sent itself
 [to a dock](../27-ownership/#sending-a-bot-to-a-dock), if its clan has one.
 
-**With no mine or no warehouse it cannot work.** If either is destroyed while the
-transport waits for room, the order ends. If either is captured, it goes on waiting.
+**With no mine or no warehouse it waits, and keeps its order.** It sets off by itself once
+there is one, or once another transport leaves the mine it needs. The order ends if the mine
+or the warehouse it is on its way to is captured, or if either is destroyed while it waits for
+room. If either is captured while it waits for room, it goes on waiting.
 
 ## What isn't known
 

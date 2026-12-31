@@ -56,6 +56,9 @@ pub struct Round {
     pub takt_ms: f64,
 }
 
+/// The mine and the storage of a round that has found none.
+const NOWHERE: usize = usize::MAX;
+
 /// `round` back in state 0, its mine and storage kept.
 fn r_planning(round: Round) -> Round {
     Round { leg: Leg::Planning, ..round }
@@ -92,8 +95,8 @@ impl Play {
 
     /// The go command (`0x100327b0`, the route `0x10032870`): the nearest mine of the
     /// transport's clan whose loading place no other transport holds, and the nearest storage;
-    /// with ore aboard, to the storage, else to the mine. `None` with either missing: the task
-    /// cannot run.
+    /// with ore aboard, to the storage, else to the mine. `None` with either missing, which the
+    /// route answers 0 to (`0x100328cd`-`0x100328d8`).
     fn plan_round(&self, t: usize, rounds: &HashMap<usize, Round>) -> Option<Round> {
         let clan = self.units.get(t)?.clan;
         let at = self.battle.combat.targets.get(t)?.position;
@@ -138,19 +141,37 @@ impl Play {
                 continue;
             }
             let dt = rounds.get(&t).map_or(0.0, |r| ((now - r.takt_ms) / 1000.0) as f32);
+            // A destroyed one has no clan (its owner word 0xfffe, `0x10014b70`).
+            let alive = |b: usize| {
+                self.battle.combat.targets.get(b).is_some_and(|x| x.alive) && self.units[b].clan.is_some()
+            };
             let round = match rounds.get(&t).copied() {
+                // One walking to a mine or a storage that has become another clan's ends its task
+                // ("Task Ended", `0x100324ad`, `0x100325b7`).
                 Some(r)
-                    if self.battle.combat.targets.get(r.mine).is_some_and(|x| x.alive)
-                        && self.battle.combat.targets.get(r.storage).is_some_and(|x| x.alive) =>
+                    if matches!(r.leg, Leg::ToMine | Leg::ToStorage)
+                        && alive(Self::bound_for(r))
+                        && self.units[Self::bound_for(r)].clan != self.units[t].clan =>
                 {
-                    r
+                    self.end_transport(t);
+                    rounds.remove(&t);
+                    continue;
                 }
-                // Either one gone: plan again, or end the task ("Task Ended").
+                Some(r) if alive(r.mine) && alive(r.storage) => r,
+                // So does one waiting for room with either gone (`0x100326a0`, `0x100326d9`).
+                Some(r) if r.leg == Leg::Waiting => {
+                    self.end_transport(t);
+                    rounds.remove(&t);
+                    continue;
+                }
+                // Any other plans again, and with no mine or no storage to be had it keeps its order
+                // and asks again at each takt (`0x10031fdd`-`0x10031ff8`, `0x10032434`-`0x10032441`).
                 _ => match self.plan_round(t, &rounds) {
                     Some(r) => self.go_round(t, r),
                     None => {
-                        self.end_transport(t);
-                        rounds.remove(&t);
+                        let none =
+                            Round { leg: Leg::Planning, mine: NOWHERE, storage: NOWHERE, takt_ms: now };
+                        rounds.insert(t, none);
                         continue;
                     }
                 },

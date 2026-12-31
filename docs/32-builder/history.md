@@ -372,3 +372,9 @@
 
   **Now:** 2026-12-30: a builder has a scheme for one of the two, and no menu row and no script asks for it
   ([The construction sphere](evidence.md#the-construction-sphere)).
+
+- **Was:** a transport ordered with no mine or no storage to go to ends its order, and openparkan's did, one whose
+  mine another transport was loading at among them.
+
+  **Now:** 2026-12-31: it keeps the order and asks again each takt, and openparkan's does. A mine captured before it
+  gets there ends it ([Transporting ore](evidence.md#transporting-ore)).
