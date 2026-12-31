@@ -1347,6 +1347,84 @@ fn a_destroyed_buildings_ring_stays_cut_out_of_the_areals_however_often_they_are
     assert_eq!(cut(&play), standing, "and cut again");
 }
 
+/// A building killed while its construction sphere runs keeps the hole the sphere's phase had
+/// (docs/24, "A building is a static too"). A new building files none for its first 30 s, then an
+/// octagon round its sphere to the end, 41 s in (`Behavior.dll:0x10031375`, `0x10031744`). Its
+/// death destroys no task of its own (`0x10004d76`-`0x10004d83`), so nothing writes the contour's
+/// word again and nothing files it, and the hole is what it was.
+#[test]
+#[ignore = "needs the game install"]
+fn a_building_killed_under_its_construction_sphere_leaves_the_hole_its_phase_had() {
+    let (mut play, _) = mission_03_play();
+    let run = |play: &mut parkan_world::play::Play, seconds: usize| {
+        for _ in 0..(30 * seconds) {
+            play.tick(1000.0 / 30.0, [0.0; 2]);
+        }
+    };
+    let holes = |play: &parkan_world::play::Play| play.graph.as_ref().unwrap().holes().to_vec();
+    let before = holes(&play).len();
+    let (clan, now) = (play.player_clan, play.hero.time_ms);
+    // Two towers begun at once, clear of each other.
+    let mut towers = Vec::new();
+    for k in 0..12 {
+        let spot = glam::Vec3::new(1026.1 + 40.0 * k as f32, 942.7, 0.0);
+        let at = spot.with_z(play.ground.below(spot.x, spot.y, 1.0e5).unwrap().point.z);
+        towers.extend(play.create_building(clan, 0x8010_0000, at, 0.5, now).map(|t| (t, at)));
+    }
+    let [(early, there), (late, here), ..] = towers[..] else { panic!("two sites: {towers:?}") };
+    let kill = |play: &mut parkan_world::play::Play, t: usize| {
+        assert!(!play.battle.combat.ground_loss(t, f32::MAX / 4.0).is_empty(), "it dies");
+        play.battle.combat.targets[t].alive = false;
+    };
+    run(&mut play, 10);
+    kill(&mut play, early);
+    run(&mut play, 22);
+    let octagon = play.statics.contour(late).to_vec();
+    assert_eq!(octagon.len(), 8, "its sphere is up");
+    kill(&mut play, late);
+    // Past the end of the sphere, and cut again as a later static's filing cuts them.
+    run(&mut play, 11);
+    for again in [false, true] {
+        if again {
+            play.graph = None;
+            run(&mut play, 1);
+        }
+        let graph = play.graph.as_ref().unwrap();
+        assert!(play.statics.contour(early).is_empty() && !graph.in_footprint(there.x, there.y));
+        assert!(holes(&play).contains(&octagon) && graph.in_footprint(here.x, here.y));
+        assert_eq!(holes(&play).len(), before + towers.len() - 1, "all but the first cut out");
+    }
+}
+
+/// A felled tree's hole goes as the tree does: it lies the 5 s its controller gives it, and then
+/// `DeleteGameObject` detaches it from the landscape (`World3D.dll:0x1000886c`), whose child handler
+/// sends a tree or a stone to the areal map's `OnRemoveStatic` (`ArealMap.dll:0x1001f7b0`).
+#[test]
+#[ignore = "needs the game install"]
+fn a_felled_trees_hole_is_taken_off_the_areals_as_it_leaves_the_world() {
+    use parkan_formats::mission;
+
+    let mut play = campaign_play(gamedir::C02_MISSION_02);
+    let holes = |play: &parkan_world::play::Play| play.graph.as_ref().unwrap().holes().len();
+    let before = holes(&play);
+    // The hole of the first tree is the first of them, the trees and stones standing in the
+    // targets' order.
+    let tree = (0..play.units.len())
+        .find(|&t| matches!(play.units[t].kind, mission::KIND_VEGETATION | mission::KIND_ROCK))
+        .expect("a tree or a stone");
+    let hole = play.graph.as_ref().unwrap().holes()[0].clone();
+    assert!(!play.battle.combat.life_kill(tree).is_empty(), "it falls");
+    let lies = play.battle.placed[tree].death_ms;
+    assert_eq!(lies, 5000.0, "its controller's death time");
+    play.deaths.push((tree, play.hero.time_ms + lies));
+    play_for(&mut play, 4.0, |_| {});
+    assert_eq!(holes(&play), before, "cut out while it lies");
+    play_for(&mut play, 2.0, |_| {});
+    assert!(play.units[tree].deleted, "gone");
+    assert_eq!(holes(&play), before - 1, "and its hole with it");
+    assert!(!play.graph.as_ref().unwrap().holes().contains(&hole));
+}
+
 /// Mission.02's laser walker, `mwlk1e`, logical id 10, patrols past `s_stone_07` in the middle of
 /// the map, a stone whose box is some 69 by 56 m across on ground the areal map leaves walkable. The areal map
 /// cuts each tree's and stone's footprint, its mesh's box's lower corners, out of the walkable

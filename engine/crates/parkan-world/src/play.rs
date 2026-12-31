@@ -1362,29 +1362,22 @@ fn share(obstacle_mass: f32, mover_mass: f32) -> f32 {
 
 /// The ground each tree and stone stands on, as the areal map cuts it out of the walkable
 /// areals (`ArealMap.dll:0x1000f660`): the four lower corners of its mesh's box, in the box's
-/// order, placed and scaled as the object is.
-fn scenery_footprints(mission: &Mission, battle: &Battle) -> Vec<Vec<Vec2>> {
-    battle
-        .placed
-        .iter()
-        .filter(|p| matches!(p.kind, KIND_VEGETATION | KIND_ROCK))
-        .filter_map(|p| {
+/// order, placed and scaled as the object is; each by its target.
+fn scenery_footprints(mission: &Mission, battle: &Battle) -> Vec<(usize, Vec<Vec2>)> {
+    (battle.placed.iter().enumerate())
+        .filter(|(_, p)| matches!(p.kind, KIND_VEGETATION | KIND_ROCK))
+        .filter_map(|(t, p)| {
             let object = &mission.objects[p.object];
             let corners = p.meshes.first()?.mesh.corners?;
             let scale = object.placed_scale();
             let (sin, cos) = object.rotation.sin_cos();
             let at = Vec2::new(object.position[0], object.position[1]);
-            Some(
-                // The other four stand over these (`mesh::Mesh::corners`).
-                corners
-                    .iter()
-                    .take(4)
-                    .map(|c| {
-                        let (x, y) = (c[0] * scale, c[1] * scale);
-                        at + Vec2::new(cos * x - sin * y, sin * x + cos * y)
-                    })
-                    .collect(),
-            )
+            // The other four stand over these (`mesh::Mesh::corners`).
+            let lower = corners.iter().take(4).map(|c| {
+                let (x, y) = (c[0] * scale, c[1] * scale);
+                at + Vec2::new(cos * x - sin * y, sin * x + cos * y)
+            });
+            Some((t, lower.collect()))
         })
         .collect()
 }

@@ -1116,6 +1116,34 @@ fn c03_m01s_builder_takes_no_order_while_it_upgrades_and_can_be_taken_over_once_
     assert!(matches!(task(&play), Task::Go { .. }), "and it takes orders: {:?}", task(&play));
 }
 
+/// An upgraded building has its own ring for a hole and nothing else. The old one is filed last with
+/// the octagon round its sphere, 25 s in, and is deleted at the swap with nobody told; its id
+/// answers nothing any more, so each areal the new one's filings cut again is cut without it
+/// (`ArealMap.dll:0x10011994`, `0x1000f788`; docs/24, "A building is a static too"). The engine
+/// kept the octagon for good, and with it every exit of the new building under a hole.
+#[test]
+#[ignore = "needs the game install"]
+fn c03_m01s_factory_leaves_no_hole_of_the_old_one_once_it_is_upgraded() {
+    let holes = |play: &parkan_world::play::Play| play.graph.as_ref().unwrap().holes().to_vec();
+    let (mut play, _, factory) = an_upgrade_begun();
+    let before = holes(&play).len();
+    assert_eq!(play.contour(factory).len(), play.statics.contour(factory).len(), "its ring");
+    seconds(&mut play, 30);
+    assert_eq!(play.statics.contour(factory).len(), 8, "the octagon round its sphere");
+    seconds(&mut play, 30);
+    let made = medium_factory(&play);
+    assert!(!play.building_itself(made), "the new one is done");
+    assert_eq!(holes(&play).len(), before, "one hole for one factory");
+    let ring = play.statics.contour(made).to_vec();
+    assert!(ring.len() != 8 && holes(&play).contains(&ring), "the new one's ring");
+    let ways = play.hall_ways(false);
+    let (_, way) = ways.iter().find(|(t, _)| *t == made).expect("its hall way");
+    let graph = play.graph.as_ref().unwrap();
+    let exits = || way.points.iter().zip(&way.flags).filter(|(_, f)| **f & 1 != 0).map(|(p, _)| p);
+    let open = exits().filter(|p| graph.usable(p.x, p.y) && !graph.in_footprint(p.x, p.y)).count();
+    assert!(open > 0 && open * 2 > exits().count(), "{open} of {} exits on open ground", exits().count());
+}
+
 /// A builder dead with its upgrade half done has the new building made at once
 /// (`Behavior.dll:0x10033655`): the old one is not left in its dome.
 #[test]

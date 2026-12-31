@@ -428,7 +428,7 @@ from_fresh! {
     ground: parkan_sim::ground::Ground = |p| Some(p.ground.clone())
 }
 from_fresh!(areals: Option<parkan_sim::path::Graph> = |p| Some(p.statics.land.clone()));
-from_fresh!(scenery: Vec<Vec<glam::Vec2>> = |p| Some(p.statics.scenery.clone()));
+from_fresh!(scenery: Vec<(usize, Vec<glam::Vec2>)> = |p| Some(p.statics.scenery.clone()));
 from_fresh!(materials: parkan_formats::materials::Library = |p| Some(p.materials.clone()));
 from_fresh!(effects: parkan_formats::nres::Archive = |p| Some(p.fx.archive().clone()));
 from_fresh!(atmosphere: parkan_formats::sky::Atmosphere = |p| p.weather.as_ref().map(|w| w.atmosphere.clone()));
