@@ -66,6 +66,79 @@ name the task, not the order. What gives them is *read*:
   `0xf0f1`) and researches what the design needs.
 - **18** is given by `CreateObjectFromScheme` and `M_Task_Upgrade` alone.
 
+### What an order's task takes
+
+Status: *read*, and *measured*.
+
+`CreateTaskFromOrder` (`Behavior.dll:0x10033a80`, its jump table at `0x100344b0`) has one caller, the
+list's insert (`0x100178d7`), and **asks nothing of the unit**: neither its size, nor its guns, nor what
+it is. It goes by the order's number alone, but for order 3, which it looks at the target of. The table
+above is every branch of it, and an order of 0 or over 24 goes where 11 does.
+
+1. **It makes the task**, with the figures the class starts with: a search's timer at 15 s and up to 15
+   more, follow's two, boarding's 25 s (`0x10033d86`), random go's 5 s and up to 10 more (`0x10034184`).
+   Orders 14 and 16 make theirs through one constructor (`0x10035fb0`), which only fills it in.
+2. **It marks it as an order's**, `+0x54` = 1 (`0x1003441a`), and hands slot 3 the packet's target and its
+   parameter. Order 16 hands on −1 for the parameter, whatever the packet has (`0x100343f4`–`0x100343f9`).
+3. **Refused**, the task is destroyed (slot 1), *"Cannot Set Target: … in Order: …"* is logged with the
+   target's kind and the order's number, and the answer is 0 (`0x1003442c`–`0x1003445b`). An order with no
+   task logs *"Incorrect Order: …"* and answers 0 too (`0x10034479`).
+4. **Taken**, slot 5 gets the packet's `+8` and slot 4 its limit (`0x1003445d`–`0x1003446f`).
+
+Answered 0, `MakeNewOrder` files no packet. An order that replaces has by then emptied the list
+(`0x100046f4`), so **a refused one leaves the unit with nothing to do**; one put at the front or at the
+end leaves the list as it was.
+
+So what a unit may be told is each task's own slot 3:
+
+| order | targets it takes |
+|---|---|
+| stop, shut down, stay on the ground, refit, repair, transport, random go, migrate | any, and none is looked at |
+| go | a place; or a logic id, a building it walks into the pod of (`0x1002b3c0`) |
+| attack | a logic id, or none, for the nearest enemy; a place makes a go ([The attack](tasks.md#the-attack-tick-by-tick)) |
+| patrol | a place, or a logic id |
+| search, capture | a logic id, a type or none ([Setting the target](tasks.md#setting-the-target-slot-3-0x10030110)) |
+| follow, get on board, upgrade | a logic id (`0x1002ad80`, `0x1002b0f0`, `0x100332e0`) |
+| leave | none, or a logic id, whatever it is of (`0x1002ba10`); its parameter is not read |
+| build | a matrix, a place or none (`0x100285f0`) |
+| construct | a name (`0x100299a0`) |
+| research, 14 and 16 | none or a name, for either (`0x1002f470`) |
+
+*Measured*: of the 321 orders the scripts give, every one names a kind its task takes: 70 attacks, 34
+captures, 75 patrols and an upgrade by logic id, 58 patrols, 34 goes and 3 builds by place, 3 searches by type,
+9 constructs by name, and the rest nothing where nothing is looked at.
+
+### Two orders nothing gives
+
+Status: *read*.
+
+**Random go**, 13 (vtable `0x10059ba0`), takes whatever it is handed. Its start asks for fire mode 2, arms
+a timer that nothing then looks at, and walks to a point drawn over the whole map 150 inside its edges
+(`0x1002e570`: lo + 150 + a share of the span less 300, on each axis), at the unit's speed ×
+`Go_SpeedPercent`. Its takt draws another each time the walker is idle (`0x1002e520`). It asks nothing of the
+point and answers 1 whether the walker takes it or not, so a point refused is drawn again at the next takt,
+and it never ends.
+
+**Get on board**, 23 (vtable `0x10059dc0`), wants a logic id of the unit's own clan. Its start walks to a
+point 10 ahead of that unit along its facing, tried up to 1 off it on each axis
+and then 1 wider each time to under 30 (`0x1002b110`–`0x1002b262`). Its takt (`0x1002b290`) waits for the walker
+to be idle, state 1, then **25 s more where it stands**, state 2, and ends; it ends at once where the other is
+gone or no longer of its clan. Nothing in it boards anything: that is the player's own Enter
+([39-boarding](../../39-boarding/)).
+
+**Neither is given.** No script names them ([How the missions use them](#how-the-missions-use-them)). A 13
+is stored in a packet in two places, the behaviour's default order, which
+[never comes](../../22-settings.md#the-default-order-which-never-comes), and a routine that builds the same two
+orders (`0x10008400`) and that nothing calls or keeps the address of. A 23 is put in none
+that was found: the constant was looked for stored, moved to a register and pushed, in `Behavior.dll`,
+`iron3d.dll` and `services.dll`, and `ai.dll` has it in none of the three forms. Of its 15 stores one is
+`CreateTaskFromOrder`'s own state word (`0x10034120`) and the other 14 are such words and counters of other
+routines; its registers and pushes are ids of interfaces, properties and screen items, one answer of a
+one-line routine, and the compiler's own code. *The controls*: the same search for 22,
+*Follow me*, finds the wingman menu's giver among the stores (`iron3d.dll:0x1007953a`), and for 13 it finds the
+default order among the pushes (`0x10004cd2`). A number read from a table would escape it, and a saved game
+could carry either order.
+
 ### The status line
 
 Status: *measured*, and *read*.
@@ -616,10 +689,33 @@ a guard fights is the fire control's 500
 is a separate constant ([Between orders](reactions.md#between-orders)).
 
 **A small unit told to guard a building of another clan captures it first**
-(`0x1002da7a`): if the unit is of size class 2 or less, the patrol queues,
-behind itself, a search on that building (a capture), an escape from it and a
-patrol of it again, and ends. What the unit's `IBehaviour` slot `0x10` test
-it also makes is *unknown*.
+(`0x1002d92a`–`0x1002db7f`, *read*), any clan but its own, an ally's too. The patrol starts as any other,
+drawing its loop and setting off along it, and **every takt** of it asks two things: whether the unit is of
+size class 2 or less (its variable `0x201`), and whether the building's clan is not its own. So it is also
+what a small guard does whose own building is taken: it goes to take it back. Then the
+patrol ends, whatever else holds, and **where it is the unit's only order** (`IBehaviour` slot 4, the
+list's length, is 1: `0x1002d993`–`0x1002d999`) it first gives the unit three more, to the end of its list:
+
+1. `SEARCH` on the building by its logic id, parameter 0: [Capture building](#capture-building);
+2. `LEAVE`, away from it, parameter 100, which nothing reads;
+3. `PATROL` of it again, the radius it had as the parameter.
+
+With other orders waiting it gives none, and the next of them starts. The three are given as any order is,
+through `AddOrder` ([34-progression](../../34-progression/evidence/missions.md#what-refuses-a-living-unit-its-order)). A main teleport, which the search
+refuses, is walked away from and guarded again, over and over (*derived*).
+
+*Measured*: of the 75 patrols the scripts give by logic id, 14 are of a building their problem is to protect
+(function 29), 32 of the unit sent to capture one, and 29 of a figure written out in the script's `Init`. Of the
+29, four are of a unit, one of a figure not yet set, and 24 of a building: 20 of the unit's own clan's, one of a
+building the mission does not place, and **three, `c4m2e1`'s, of another clan's**. Of the 20, five are given to
+small units, on C01 M03 (16), C02 M04 (11) and C03 M04 (18, 19, 20): those would take their building back.
+
+On *The Dead City* (C04 M02) the three tell units 2, 3 and 4 of `Enm1` to guard `sinst01`, the Small Research
+Center, which is its ally `Enm2`'s. The mission places 2 and 4, two small flyers (`42sfly1`, size class 2) some
+90 m from its pod, and no 3. So the two begin by taking it from their own ally. *Measured* on openparkan's engine,
+on hard with the hero idle, they set off for its nearest corner at once and it is `Enm1`'s 27 s in
+(`c04_m02s_two_guards_take_their_allys_research_centre_as_the_mission_opens`). *Not seen*: both clans are red on
+the player's map in the let's play's Part 9, and its player's own flyer has the centre by about 3:10 of the video.
 
 ### Refit
 

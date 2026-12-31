@@ -310,6 +310,35 @@
   49.5 s and none open at the win. The stall was the engine's of 2026-12-13, and no engine since
   has shown it ([Not reproduced](evidence/tasks.md#each-tick-slot-7-0x10030300)).
 
+- **Q:** Which object an attacker sometimes follows, instead of going to a point.
+
+  **A:** closed 2026-12-31, **read**: none. `Behavior.dll:0x10028330` gives no object to follow: it tells which
+  building its target stands on, and the point of that building's hall way nearest it. The attacker goes in there,
+  and one that cannot, a medium or a large unit or an animal, goes to a corner of the building, its guns on the
+  building where something hides its target ([A target in a building](evidence/tasks.md#a-target-in-a-building)).
+
+- **Q:** One of the two times that let a unit that has fought for long try a point close to its target.
+
+  **A:** closed 2026-12-31, **read**: behaviour `+0xb4` is when its fire control last let a gun fire
+  (`0x10025009`). It goes unless that fell in the first 10 s of the fight
+  ([The attack, tick by tick](evidence/tasks.md#the-attack-tick-by-tick)).
+
+- **Q:** From when a task's time limit is counted.
+
+  **A:** closed 2026-12-31, **read**: from the task's last start (`0x100349a8`), so one that another
+  interrupted has its whole time again ([A task's limits](evidence/tasks.md#a-tasks-limits)).
+
+- **Q:** What the game asks of a small unit told to guard another clan's building, besides what
+  [orders.md](orders.md) says.
+
+  **A:** closed 2026-12-31, **read**: that the patrol be its only order (`0x1002d993`). With another waiting the
+  patrol just ends. The scripts tell three units to, all on C04 M02, one of which is not there
+  ([Guard](evidence/orders.md#guard)).
+
+- **Q:** What gives a unit on *Search and capture* its escape after a capture, if anything does.
+
+  **A:** closed 2026-12-30: nothing ([Who gives the escape](evidence/tasks.md#who-gives-the-escape)).
+
 ## Closed from the queue
 
 ### Motion, ground and controls
@@ -679,3 +708,23 @@
   **Now:** 2026-12-30: it gets none *from that building*. Its orders have just been emptied, so its next takt gives
   it the one every idle unit on a building gets, with no target
   ([The teleport onto the hall way](evidence/tasks.md#the-teleport-onto-the-hall-way)).
+
+- **Was:** an attacker sometimes follows its target, by an id `0x10028330` may give.
+
+  **Now:** 2026-12-31: it follows nothing. It goes in to where a target in a building stands, or is kept out
+  ([A target in a building](evidence/tasks.md#a-target-in-a-building)).
+
+- **Was:** an attack that has gone on for more than 10 s *unsticks* itself with a point near its target.
+
+  **Now:** 2026-12-31: nothing there asks whether it is stuck. A unit that goes on firing does it every 10 s or so
+  ([The attack, tick by tick](evidence/tasks.md#the-attack-tick-by-tick)).
+
+- **Was:** an attack on a building picks another point when the unit is idle and within 5 of its goal.
+
+  **Now:** 2026-12-31: when it is either (`0x10027487`–`0x100274df`).
+
+- **Was:** openparkan let a unit guard its building only until something else took its turn: a refit or an attack over
+  the patrol that ended before the patrol's own timer was due left it with no contour to draw from, and the patrol
+  ended for good.
+
+  **Now:** 2026-12-31: the patrol starts again, as the game's does.

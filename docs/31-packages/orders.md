@@ -34,11 +34,12 @@ The game knows 24 orders. A unit is listed with its name and what it is doing, s
 
 The other eight read *unknown*. Two are research, one a mine's work and one a factory's.
 One is the dome a building goes up in, one is what an animal does by default, and one is a
-walk to a random place. The last, *charge*, has no task at all, and the game answers it with
-"Incorrect Order".
+walk to a random place, which nothing in the game gives, nor *Get on board*. The last, *charge*,
+has no task at all, and the game answers it with "Incorrect Order".
 
 - **An order has a target**: a unit or a building, a place, a kind of thing, a name, or
-  nothing.
+  nothing. One of a kind its task does not take is refused, and if it was to replace the rest,
+  the unit is left with none.
 - **Orders wait in a list.** A new one goes to the end, to the front, or replaces
   everything there. The one at the front is the one shown. With an empty list a unit reads
   *no order*.
@@ -188,8 +189,9 @@ An order may ask for another distance, and the commander's Guard asks for 300 m.
 round stays at 30 m from its walls all the same.
 [tasks.md](tasks.md) follows a patrol step by step.
 
-**A tiny or small unit told to guard another clan's building takes it first.** Then it walks
-out and begins its round.
+**A tiny or small unit told to guard another clan's building takes it first**, even an ally's.
+Then it walks out and begins its round. Going by its files, *The Dead City* (C04 M02) opens
+so: two small flyers of one enemy clan are told to guard the other's Research Center.
 
 ### Refit
 

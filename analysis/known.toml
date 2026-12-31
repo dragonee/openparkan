@@ -1160,11 +1160,35 @@ read = false
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x10015000"
+kind = "function"
+name = "the unit's own place as a walker's 36-byte place: where its object stands ('ObjectPosition is undefined' and 0, 0, 0 with no matrix), areal, sub-areal, building and vertex -1, words +0x14 and +0x18 0; its callers fill in the areal"
+doc = "docs/24-motion/evidence/driving.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100212a0"
+kind = "function"
+name = "the signed angle across the ground from one direction to another: 0 where their lengths' product is 1e-6 or less or the cosine 1 or more, 3.1416 at -1 or less, else the arc-cosine, below 0 where the second lies clockwise"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100429b0"
+kind = "function"
+name = "a second copy of the path search 0x10020910 with CanFly (+0x30) forced to 1 and no cost asked; nothing calls it and its address stands nowhere in the file"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x10020be0"
 kind = "function"
-name = "MGraph::FormPath"
-doc = "the binary's own assertion text"
-read = false
+name = "MGraph::FormPath: the nodes from the goal back by +4 to the start, 2048 at most, put in order in the caller's list, and the goal's cost so far (+8) in its last argument"
+doc = "docs/24-motion/evidence/routes.md"
+read = true
 
 [[entry]]
 module = "Behavior.dll"
@@ -1186,9 +1210,9 @@ read = false
 module = "Behavior.dll"
 at = "0x10026d40"
 kind = "function"
-name = "M_Task_Attack::SetTarget"
-doc = "the binary's own assertion text"
-read = false
+name = "M_Task_Attack::SetTarget: a logic id the clan's areal map holds, not itself, its own clan's or destroyed; a place, for the unit nearest it; or none; anything else refused"
+doc = "docs/31-packages/evidence/orders.md"
+read = true
 
 [[entry]]
 module = "Behavior.dll"
@@ -1210,9 +1234,9 @@ read = true
 module = "Behavior.dll"
 at = "0x10033a80"
 kind = "function"
-name = "MTaskStack::CreateTaskFromOrder"
-doc = "the binary's own assertion text"
-read = false
+name = "MTaskStack::CreateTaskFromOrder: a switch on the order alone, 1 to 24, 11 and the rest 'Incorrect Order'; +0x54 = 1, slot 3 with the target and the parameter (order 16: -1), refused destroys it and answers 0, else slot 5 with +8 and slot 4 with the limit"
+doc = "docs/31-packages/evidence/orders.md"
+read = true
 
 [[entry]]
 module = "Behavior.dll"

@@ -33,22 +33,26 @@ the same whatever guns it carries. While it closes in its guns are on the neares
 and only within 200 m are they on its own target
 ([reactions.md](reactions.md#the-fire-control)).
 
+**Every ten seconds or so of a fight it goes right up to its target**, to a point at most
+27.5 m off on each axis, and then draws off again. It does not if its guns fell silent within
+the first ten seconds.
+
+**A target inside a building is gone in after.** A tiny or small unit goes in by the
+building's own ways to where its target stands. Larger ones are let onto bridges, but not into
+rooms. Such a unit goes to a corner of the building, and if a wall hides its target it **fires
+on the building**, unless that is its own clan's. An animal goes in nowhere. And a unit
+standing in a ruin attacks no unit outside it.
+
 **An animal** picks a new point sooner, every 4 to 8 seconds as it closes in and every 5
 to 10 as it fights. Three times in ten it goes straight at its target.
 
 **A building is attacked from close by.** The unit goes at full speed to a point 5 to 20 m
 inside the sphere round the building, and picks another once it is there. Its guns are on
-the building from the start, at any distance. In a recording of C03 M02 a raider lands a
-missile on the player's Small Bunker from 292 m.
+the building from the start, at any distance.
 
-**It ends** when the target is gone. An attack that names no target takes the nearest one,
-and is cancelled when there is none. An attack a unit takes up by itself is also cancelled
-when it has no weapon. An ordered one skips that test.
-
-Two things here are not fully read. A unit that has fought for more than ten seconds may
-try a point much closer to its target, within 27.5 m, and one of the two times it checks
-for that is not known. And the unit sometimes follows an object instead of going to a
-point. Which object is not known.
+**It ends** when the target is gone, or has become its own clan's. An attack that names no
+target takes the nearest one, and is cancelled when there is none. An attack a unit takes up by
+itself is also cancelled when it has no weapon. An ordered one skips that test.
 
 Some figures the game has names for do nothing: a least fighting distance of 30 m, a
 closing speed of 80 to 100%, a patrol's attack range of 400 m.
@@ -79,8 +83,9 @@ because distances there count for only 0.7. Its guns shoot at the nearest enemy 
 **A patrol never ends by itself.** It fails when the unit or the building it guards is
 gone. Otherwise only another order takes it away. Some cases are special:
 
-- **A tiny or small unit told to guard another clan's building** captures it first, walks
-  out, and then guards it.
+- **A tiny or small unit told to guard another clan's building**, an ally's too, captures it
+  first, walks out, and then guards it. So it also takes back its own once lost. With more
+  orders waiting it just goes on to the next.
 - **A place with no walkable ground about it** leaves a ground unit standing where it is,
   for good. One of the places a script of *The Lost Key* (C02 M03) names is like that.
 - **A unit already on a building** when it is told to guard one stays where it is, with
@@ -158,15 +163,14 @@ the outline of the building, and that outline is a hole in the map units find th
 ([driving.md](../24-motion/driving.md#walls-holes-and-bad-ground)). So it turns, goes a
 few metres out, turns back and only then sets off round the factory to its way in. On our
 engine it sometimes stops just outside the outline instead, and then takes the factory
-some eight seconds sooner. Whether the game's helicopter always stops inside is not known.
+some eight seconds sooner.
 
 **It goes straight from one building into the other**, without stopping at the Research
 Center's corner.
 
 **Nobody is sent to take the Teleport.** *Search and capture* skips it and *Capture
 building* refuses it. No unit could walk there either: the valley, the middle plateau and
-the Teleport's plateau are three separate pieces of the map that routes are found on. A
-machine you drive yourself asks no map, and climbs whatever it can. A flyer sent there
+the Teleport's plateau are three separate pieces of the map that routes are found on. A flyer sent there
 with *Route* arrives, but does not go onto the pod by itself.
 
 Later in the recording the player gives the helicopter another order. It goes to a dock,
@@ -255,8 +259,8 @@ was there in under 12.
 ## A task's limits
 
 A task can carry limits: a time, a circle about a place, or a distance from a unit. Past
-any of them it ends, and the task beneath starts again. The distances are measured in
-three dimensions, so height counts.
+any of them it ends, and the task beneath starts again. The time counts from the task's last
+start, and the distances are measured in three dimensions, so height counts.
 
 An order from a script carries no limits. They are for the attacks a unit takes up by
 itself, and come from what it was doing before:

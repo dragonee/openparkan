@@ -50,8 +50,6 @@ wrong.
 About orders and menus:
 
 - whether the lines of the wingman menu can be clicked, as those of the HQ's menu can;
-- what the game asks of a small unit told to guard another clan's building, besides what
-  [orders.md](orders.md) says;
 - whether the guard speed of 80 for a building was meant as 0.8;
 - which order the player gave Mission 04's helicopter at 285.7 s of the recording. That it
   was *Refit* is worked out from what it did next;
@@ -59,10 +57,9 @@ About orders and menus:
 
 About tasks:
 
-- which object an attacker sometimes follows, instead of going to a point;
-- one of the two times that let a unit that has fought for long try a point close to its target;
-- from when a task's time limit is counted;
-- what gives a unit on *Search and capture* its escape after a capture, if anything does;
+- which corners of a building a unit kept out of it can walk to. As the map's own test reads,
+  it is refused those along one side, and then drops its attack. That holds only if the map
+  and the building have their corners at exactly the same place;
 - whether the point an escape goes to is always off the building. Nothing tests it;
 - whether a capturer's retreat, counted from the corner of the map, is a slip;
 - whether Mission 04's helicopter always comes to rest inside the factory's outline.
@@ -71,7 +68,9 @@ Not seen in a recording, though the code says what should happen:
 
 - a wingman on *Follow me* leaving its leader for an enemy;
 - a capturer hanging about a ruin, picking it again and again;
-- the guns of a machine left with the wingman menu open that can no longer be picked.
+- the guns of a machine left with the wingman menu open that can no longer be picked;
+- an enemy going into a building after the hero, or shelling the building he is in;
+- *The Dead City*'s two flyers taking their ally's Research Center as the mission opens.
 
 Seen, and not explained:
 

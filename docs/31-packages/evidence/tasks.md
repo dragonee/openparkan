@@ -30,6 +30,15 @@ is only "walk to P at speed S".
 
 - **No target:** it takes the nearest (`0x10001120`) into `+0x58` and `+0x60`;
   still none, and the task cancels.
+- **From a ruin:** a unit that stands on a building of Type `0x80002000`, `BUILDING_RUINE`, starts
+  no attack on a unit that does not stand on the same one (`0x1002718f`–`0x100271fa`). A target that is
+  a building passes.
+- It clears `+0x5c` and `+0x78`, asks for fire mode 1 on its target and makes its first move at once
+  (`0x10027241`).
+
+**What it takes** (slot 3, `0x10026d40`): a logic id the clan's areal map holds, not the unit itself,
+not of its own clan and not destroyed (owner `0xfffe`); a place, for which it takes the unit nearest
+it; or no target at all. Anything else is refused.
 
 **Each tick** (`0x10027250`):
 
@@ -45,22 +54,30 @@ is only "walk to P at speed S".
    -yNnsqudMzw, 13:49.5–13:54.2): the raider ordered onto the player's Small
    Bunker lands a winged SSM on it while it still stands 292 m off. The
    building, which the radar never lists, is out of reach of mode 2.
-3. **Unstuck:** this runs only while fighting and not following the target
-   (`+0x5c` clear). It needs `+0x78`, the time fighting began, to be set, and
-   two times more than 10 s past it: now, and a time the behaviour keeps at
-   `+0xb4` (`0x10027346`, not traced). It then tries up to 25 random points
+3. **Right up to its target** (`0x10027322`–`0x10027410`): this runs only while fighting a unit that
+   was in no building at the last pick (`+0x5c` clear). It needs `+0x78`, the time fighting began, to be
+   set and more than 10 s past, and the unit's **last shot** not to fall in the 10 s after it. That time
+   is behaviour `+0xb4`, stamped by the fire control as it lets a gun fire (`0x10025009`,
+   [25-sensors](../../25-sensors/evidence.md#when-the-ai-wears-it)). The two are taken from each other
+   and compared unsigned (`0x10027355`–`0x1002735f`), so a shot from before the fight, or none ever,
+   passes as one late in it does. It then tries up to 25 random points
    within ±27.5 of the target in x and y, at the unit's speed (`+0x5fc`, which `0x10015400` answers) ×
-   `Go_SpeedPercent`, restarts both timers and sets `+0x78` to now.
+   `Go_SpeedPercent`, restarts both timers and sets `+0x78` to now. So a unit that goes on firing, or
+   cannot fire at all, does it every 10 s or so.
 4. **Re-pick:** the task's slot 17 asks whether its timer has run out. If it
    has, slot 15, `MakeGoCommand`, re-picks. For a unit target it also
    re-picks whenever two of the walker's three queues are empty (`+0xec` and
    `+0x100`, asked by `0x1003ddc0`) and the third, the movement points left on its trajectory
    (`+0x114`, answered by `0x1003ddb0`; [24-motion](../../24-motion/evidence/driving.md#dropping-the-points-a-unit-has-passed)),
-   holds fewer than 2. For a building target (id bit 31) it
-   re-picks when the walker is idle (`0x1003dd80`) and the unit is within 5 of
-   the point at behaviour `+0x170`, the walker's goal (its `+0xb8`).
+   holds fewer than 2. A walk that ends at rest has its last point three times over
+   ([24-motion](../../24-motion/evidence/driving.md#a-legs-points-and-their-times)), so that is as the
+   unit comes to rest, and for an animal, which ends in its stride, on its last leg. For a building
+   target (id bit 31) it re-picks when the walker is idle (`0x1003dd80`) or the unit is within 5 of
+   the point at behaviour `+0x170`, the walker's goal (its `+0xb8`), across the ground
+   (`0x10027487`–`0x100274df`).
 
-**Making a move** (`MakeGoCommand`, `0x10027580`):
+**Making a move** (`MakeGoCommand`, `0x10027580`). It ends the attack with a target gone, destroyed or
+**become the unit's own clan's** (`0x100275c1`–`0x10027601`).
 
 - **A building target:** it asks the target's `IMesh2` for its sphere of
   radius *r* ("Behaviour panic: Target object does not support IMesh2"
@@ -76,8 +93,8 @@ is only "walk to P at speed S".
 - **The point** (`0x10027f80`) is the target's position, less the unit-to-target
   direction × (50 + up to 50), plus the perpendicular × (−1..1) ×
   `Attack_LeftRightRange` (80). An animal goes straight at the target on 30%
-  of picks (`0x100281e9`). While the task follows its target (`+0x5c`), the
-  point is the target's position itself.
+  of picks (`0x100281e9`). Where the target was in a building at the last pick the
+  point is another ([below](#a-target-in-a-building)).
 - **The speed**, by the unit's distance **to the target itself**, across the
   ground, against `Attack_MaxFireDistance` (200, `0x10027897`), and not by its distance to the point
   (*read* 2026-12-28). The two print alike in the listing: the goal point's out block is handed over as
@@ -95,15 +112,90 @@ is only "walk to P at speed S".
 
   The walker then caps either speed at the unit's top speed ×
   `Speed_MaximumFactor` ([How a walk's speed is held](orders.md#how-a-walks-speed-is-held)).
-- **The walk.** `0x10028330` (not read) may give an object id. If it does, the
-  task sets `+0x5c` and asks the walker to follow that object at the speed,
-  with −1 and 5 (`0x10027a1f`). Then, unless the unit is an animal, it asks
-  the fire control for mode 1 on the target. If the walker refuses, the task
-  tries a random corner of the object's contour (variable `0x203`), and
-  cancels ("contour unreacheble") when that is refused too. If there is no
-  object id, the task clears `+0x5c`, asks for mode 1, and walks to the point
-  (`0x10001960`). If that walk is refused, it lets both timers run out so the
+- **The walk.** With the target in a building, the task goes in after it
+  ([below](#a-target-in-a-building)). Otherwise it clears `+0x5c`, asks for mode 1 on the target, and
+  walks to the point (`0x10001960`). If that walk is refused, it lets both timers run out so the
   next tick re-picks (`0x10027ee1`).
+
+### A target in a building
+
+Status: *read*, and *measured*.
+
+**Where a unit stands on a building** is what `0x10028330` works out, for any object it is handed: the
+72-byte record `0x10014bd0` fills for the unit's own machine
+([24-motion](../../24-motion/evidence/driving.md#how-a-units-place-comes-onto-a-building)), that is its
+place, its velocity (property `0x27`) and its heading, and at `+0x30` and `+0x34` a building and a
+vertex. The building is the object's parent, `IGameObject` slot 3, if its logic id has bit 31 and it has
+a hall way (interface `0x303`); the vertex is the one of that hall way nearest the object on the node it
+stands on (`MHallWay` slot 27, [below](#the-teleport-onto-the-hall-way)), −1 where the node has none.
+Both are −1 for an object on the landscape. `0x10014d70` fills the same record for an object with no
+building looked for, and with the time (`0x10014ee0`, `0x10014f10`).
+
+The attack asks it in three places:
+
+| where | of | for |
+|---|---|---|
+| the start (`0x100271e1`) | the target | the ruin's test, above |
+| the move (`0x1002794f`) | the target | the way in to it |
+| the goal point (`0x10027ffb`) | the unit itself | whether it is in the building it has been firing on |
+
+**The move** (`0x1002794f`–`0x10027eee`), after the point, the phase and the speed are settled and the
+timer has started, for a target with a vertex:
+
+1. It sets `+0x5c` and hands `MWalker::SetTarget` **the target's own place with that building and
+   vertex**, at the speed, with −1 and 5 (`0x10027966`–`0x10027a1f`). A place with a building is walked
+   to by the search over the areals and the hall ways together, and the walk ends on the vertex. So
+   nothing is followed: the attacker **goes in to the point of the hall way nearest its target**, and
+   each later pick sends it to wherever that is by then.
+2. **Taken**, and the unit no animal (Type `0x20000000`): fire mode 1 on the target, and done
+   (`0x10027a26`–`0x10027a5a`).
+3. **Refused, and always for an animal** (`0x10027a5f`–`0x10027ec1`). The gates of the hall way's
+   vertices refuse a unit of size class 3 or 4 all but 172 of the 1056
+   ([24-motion](../../24-motion/evidence/routes.md#the-hall-way-gates-in-the-shipped-buildings)). Nobody
+   follows then, and what the unit does turns on the building's clan and on a line from its own place to
+   the target's, both left out of it (`IWorld` slot 12, the record `[0x40a, 0, 0, 0, 0, 8]`, as the fire
+   control's own line, [29-weapons](../../29-weapons/evidence/ai-fire.md#the-line-every-gun-waits-on)):
+
+   | the building | the line meets | its guns (`+0x60`) | it goes to |
+   |---|---|---|---|
+   | its own clan's | not asked | its target | a corner |
+   | another clan's | nothing | its target | a corner |
+   | another clan's | anything else | **the building** (`0x10027c3c`) | a corner |
+   | another clan's | a face flagged `0x20`, under 20 long: leaves, or a mine's | as they were | nowhere |
+
+   The corner is one of the building's contour (variable `0x203`), the draw taken over one less than their
+   number (`0x10027ca4`, `0x10027dbf`), at the move's speed. Where that is refused too the attack ends
+   ("contour unreacheble").
+
+**Out of it again**, the next pick clears `+0x5c`, puts the guns back on the target and takes a point of
+another kind once (`0x10027f8c`–`0x10028116`): the target's own place; or, with the guns on the building
+and the unit not in that building, the first of 50 points about the target its walker takes, at any
+bearing, twice the unit's own sphere's radius off and up to 100 more.
+
+**How often it can come up** (*measured*). Of the 167 buildings the missions place, 160 have a hall way,
+in 27 of the 29 missions; 19 are pieces of bridges, whose vertices pass a unit of any size. In 21 of the
+27 there are guns, and two clans or more with units that are not neutral. Of the 142 armed units that the
+missions give enemy clans, 49 are of size class 1 or 2, which may go in anywhere, and 93 of 3 or 4. 180 of
+the hall-way models' 484 nodes have a vertex. No script's order names a place inside: all 70 of the
+attacks they give name a target by its logic id.
+
+**Which corners a walker takes** (*derived*). A corner lies on the outline of the hole the building cuts in the
+areal map, and a goal in a hole is refused
+([24-motion](../../24-motion/evidence/driving.md#walking-out)). Which side a corner falls on is the crossing test's to say
+(`ArealMap.dll:0x10017b90`), and it counts an edge's end at the point's own x or y as beyond it. By that rule a
+convex footprint holds those of its corners that lie on its +x side between its lowest and its highest y, and the
+ground about it has the rest: run in exact arithmetic over 1,500 random convex outlines, 12,584 corners, it has no
+exception. So a unit on the ground would lose its attack on a draw of one of the first and walk to any of the
+others. *Not established* is whether the contour the attack draws from and the hole have their corners at the very
+same figures: where they differ in the last place, rounding decides. A flyer in the open asks for no such way.
+
+**The engine** does this since 2026-12-31, but that its map gives a corner to the ground on whichever side it lies:
+*measured* on the contours of four missions (C02 M01, C02 M03, C03 M02, C04 M02; a test that is not kept), 329 of
+339 corners are walkable ground to it, 9 lie on no walkable areal and 1 in a footprint. *Measured* on it as well
+(`an_attacker_follows_the_hero_into_his_bunker_and_one_too_big_for_it_fires_on_the_bunker`): on *The
+Dead City* (C04 M02), whose hero starts in his Small Bunker, a small flyer sent at him from 111 m off is
+in by one of its doors and within 3 m of him 38 s on, and the clan's monster, of class 4, turns its guns on
+the bunker.
 
 **Named constants the attack never uses** (*derived* from the reads above):
 
@@ -116,7 +208,7 @@ is only "walk to P at speed S".
 
 So **an AI attacker never holds still**. Within 200 of its target it circles a point 50–100
 short of it and up to 80 aside, at 70–100% speed, picking a fresh
-point every 8–16 s. The fire control shoots whenever the aim settles
+point every 8–16 s, and every 10 s or more it goes right up to it. The fire control shoots whenever the aim settles
 ([29-weapons](../../29-weapons/evidence/ai-fire.md#how-the-ai-fires)).
 
 ## The patrol, tick by tick
@@ -212,9 +304,9 @@ set to 0):
 
 ### Each tick (slot 7, `0x1002d900`)
 
-1. **A small unit guarding another clan's building** captures it first
-   ([What each package does](orders.md#what-each-package-does)): queue the
-   capture, the escape and the patrol again, and end.
+1. **A small unit guarding another clan's building** (size class 2 at most) ends the patrol
+   (`0x1002d92a`–`0x1002db7f`), after queuing a capture, the escape and the patrol again where the
+   patrol is its only order ([Guard](orders.md#guard)).
 2. **Inside a building** (`+0x5c`): ask for fire mode 2, clear the walker, and
    stay.
 3. **The timer** of the target's kind (`+0xc4`, `+0xcc` or `+0xbc`), while
@@ -1053,7 +1145,7 @@ Every task keeps a 28-byte **limit** at `+0x2c`, which slot 4 (`0x100014c0`)
 copies in: a time in seconds (`+0x2c`), a circle's centre and radius (`+0x30`,
 `+0x3c`), and a unit's logic id and a radius (`+0x40`, `+0x44`). Slot 9
 (`0x10001660`) tests it: past its seconds since the task's stamp `+0x48`
-(milliseconds × 0.001; who sets the stamp was not traced) it logs *"Time Limit
+(milliseconds × 0.001) it logs *"Time Limit
 expired"*; with the unit farther than
 the radius from the centre, **in three dimensions**, *"Place Limit expired"*;
 farther than `+0x44` from the named unit, *"Unit Limit expired"*. A zero time
@@ -1066,6 +1158,15 @@ or radius, or the id −1, tests nothing.
   (`0x10004330`, `0x100043a0`) starts with no time, no circle and unit −1.
 - **The base priority's limit** (`0x100018a0`), which `Task_Stop` answers with
   (slot 12 `0x10031d90`), is 1000 about where the unit stands (`0x1000193e`).
+- **From when the time counts.** From the task's **last start**. `StartTask` (`0x10034930`) stamps `+0x48`
+  with the takt's time once slot 6 has answered 1 (`0x100349a8`), and the stack's takt writes the same
+  figure again after it (`0x10034b4e`). The constructors leave it 0, with which slot 9 tests no time.
+  A sweep of `Behavior.dll` for stores at `+0x48` finds 32, and besides these two and the constructors'
+  none is on a task. A task is started as it is put at the front, as the one before it ends or is taken
+  out, as an interrupt makes it, and as variable `0x20a` is cleared (`0x1000ab34`): so a task that another
+  interrupted has its whole time again when it resumes, and the time of one waiting in the list does not
+  run. It makes no difference in play: only an animal's attacks carry a time
+  ([reactions.md](reactions.md#a-hit-pulls-a-unit-in)), and nothing interrupts those.
 - **What ends a task.** The stack's takt (`0x10034a30`) runs the task's takt,
   then slot 9; if either answers 0 it logs *"Task Ended"*, removes the task and
   starts the next one (`0x10034930`). **An attack that strays out of its

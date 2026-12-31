@@ -458,6 +458,14 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x100046f4"
+kind = "site"
+name = "MakeNewOrder, replace: the list emptied before the new order's task is made"
+doc = "docs/31-packages/evidence/orders.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x10004970"
 kind = "site"
 name = "a reader of behaviour +0xc2c"
@@ -486,6 +494,14 @@ at = "0x10004b80"
 kind = "function"
 name = "MBehaviour slot 5: the order list (+0xa1c); a record's first word is its order"
 doc = "docs/31-packages/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004cd2"
+kind = "site"
+name = "default order: 13, random go, pushed for the packet's constructor"
+doc = "docs/31-packages/evidence/orders.md"
 read = true
 
 [[entry]]
@@ -770,6 +786,14 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x10008400"
+kind = "function"
+name = "gives a battle robot order 13 and a transport order 6, replacing, as the default order does; nothing calls it"
+doc = "docs/31-packages/evidence/orders.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x100088f0"
 kind = "function"
 name = "default orders: an animal migrates (order 15), a mine mines"
@@ -845,6 +869,14 @@ module = "Behavior.dll"
 at = "0x1000a784"
 kind = "site"
 name = "MBehaviour variable 0x205: +0x9fc, the construction sphere's phase code"
+doc = "docs/31-packages/evidence/tasks.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000ab34"
+kind = "site"
+name = "variable 0x20a cleared: the head task started again"
 doc = "docs/31-packages/evidence/tasks.md"
 read = true
 
@@ -930,6 +962,30 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x10014d70"
+kind = "function"
+name = "an object's place, velocity, heading and the time as the AI has it, with no building looked for"
+doc = "docs/31-packages/evidence/tasks.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10014ee0"
+kind = "function"
+name = "0x10014d70 for the object of an id, off the game queue (slot 11)"
+doc = "docs/31-packages/evidence/tasks.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10014f10"
+kind = "function"
+name = "0x10014d70 for an object handed in, or an empty record where it answers no interface 6"
+doc = "docs/31-packages/evidence/tasks.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x10014f90"
 kind = "function"
 name = "the unit's own position as it stands; logs 'ObjectPosition is undefined' with none"
@@ -990,6 +1046,14 @@ at = "0x10017660"
 kind = "function"
 name = "chassis profile binder: ChassisType, CanMove, CanRotate, CanFly, CanJump, CanStrafe, WalkChassis, Worm (MBehaviour +0x7c0)"
 doc = "docs/31-packages/"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100178d7"
+kind = "site"
+name = "the one call of CreateTaskFromOrder, from the task stack's insert"
+doc = "docs/31-packages/evidence/orders.md"
 read = true
 
 [[entry]]
@@ -1306,9 +1370,33 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x1002718f"
+kind = "site"
+name = "attack's start: the building the unit stands on, if a ruin (0x80002000), must be the one its target, a unit, stands on"
+doc = "docs/31-packages/evidence/tasks.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100271e1"
+kind = "site"
+name = "attack's start asks where its target stands"
+doc = "docs/31-packages/evidence/tasks.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10027241"
+kind = "site"
+name = "attack's start: makes its first move at once"
+doc = "docs/31-packages/evidence/tasks.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x10027250"
 kind = "function"
-name = "M_Task_Attack::OnBehaviourTakt: target gone ends; fire control {2,-1} nearing, {1,+0x60} fighting; unstuck after 10 s; re-pick on slot 17"
+name = "M_Task_Attack::OnBehaviourTakt: target gone ends; fire control {2,-1} nearing, {1,+0x60} fighting; right up to a unit fought for 10 s; re-pick on slot 17"
 doc = "docs/31-packages/evidence/orders.md"
 read = true
 
@@ -1322,9 +1410,33 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x10027322"
+kind = "site"
+name = "attack takt: from here, going right up to a unit it has fought for 10 s"
+doc = "docs/31-packages/evidence/tasks.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x10027346"
 kind = "site"
-name = "attack takt unstuck: now and behaviour +0xb4 both over 10 s past +0x78"
+name = "attack takt, going right up to its target: now more than 10 s past +0x78, and the last shot (behaviour +0xb4) not within 10 s after it"
+doc = "docs/31-packages/evidence/tasks.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10027355"
+kind = "site"
+name = "attack takt: the last shot's time (behaviour +0xb4) less the fight's start, unsigned, against 10000 ms"
+doc = "docs/31-packages/evidence/tasks.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10027487"
+kind = "site"
+name = "attack takt, a building target: re-picks when the walker is idle, or within 5 of its goal"
 doc = "docs/31-packages/evidence/tasks.md"
 read = true
 
@@ -1333,6 +1445,14 @@ module = "Behavior.dll"
 at = "0x10027580"
 kind = "function"
 name = "M_Task_Attack::MakeGoCommand: building ring r-20..r-5 (77 tries); unit band 50..100; under Attack_MaxFireDistance fight at 0.7+0.3 speed, else near at Go_SpeedPercent"
+doc = "docs/31-packages/evidence/tasks.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100275c1"
+kind = "site"
+name = "MakeGoCommand: ends the attack on a target gone, destroyed or of its own clan"
 doc = "docs/31-packages/evidence/tasks.md"
 read = true
 
@@ -1418,9 +1538,65 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x1002794f"
+kind = "site"
+name = "MakeGoCommand asks where its target stands"
+doc = "docs/31-packages/evidence/tasks.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10027966"
+kind = "site"
+name = "MakeGoCommand: from here, the target's own place with its building and vertex made the walker's goal"
+doc = "docs/31-packages/evidence/tasks.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x10027a1f"
 kind = "site"
 name = "MakeGoCommand: MWalker::SetTarget to follow an object at the speed, -1 and 5"
+doc = "docs/31-packages/evidence/tasks.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10027a26"
+kind = "site"
+name = "MakeGoCommand: the way in taken, and the unit no animal: fire mode 1 on the target"
+doc = "docs/31-packages/evidence/tasks.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10027a5f"
+kind = "site"
+name = "MakeGoCommand: the way in refused, or an animal: from here to a corner of the building's contour"
+doc = "docs/31-packages/evidence/tasks.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10027c3c"
+kind = "site"
+name = "MakeGoCommand: kept out of another clan's building with something between, the guns put on the building"
+doc = "docs/31-packages/evidence/tasks.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10027ca4"
+kind = "site"
+name = "MakeGoCommand: the corner drawn over one less than the contour's, the guns on the building"
+doc = "docs/31-packages/evidence/tasks.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10027dbf"
+kind = "site"
+name = "MakeGoCommand: the corner drawn over one less than the contour's, the guns on the target"
 doc = "docs/31-packages/evidence/tasks.md"
 read = true
 
@@ -1437,6 +1613,22 @@ module = "Behavior.dll"
 at = "0x10027f80"
 kind = "function"
 name = "M_Task_Attack goal point: target - direction x (low + rand x span) + perpendicular x (2 rand - 1) x side; the target itself while following (+0x5c); an animal straight on 30%"
+doc = "docs/31-packages/evidence/tasks.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10027f8c"
+kind = "site"
+name = "attack's goal point after a pick with the target in a building: its own place, or the first of 50 points about it"
+doc = "docs/31-packages/evidence/tasks.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10027ffb"
+kind = "site"
+name = "attack's goal point asks where the unit itself stands"
 doc = "docs/31-packages/evidence/tasks.md"
 read = true
 
@@ -1460,9 +1652,9 @@ read = true
 module = "Behavior.dll"
 at = "0x10028330"
 kind = "function"
-name = "attack: may give the id of an object to follow in place of a point; called by its start, move and goal point"
+name = "where any object stands as the AI has it: 72 bytes, its place, velocity (property 0x27) and heading, +0x30 the logic id of the building it hangs on and +0x34 the hall-way vertex nearest it on its node (MHallWay slot 27), -1 for neither; asked by the attack's start, move and goal point"
 doc = "docs/31-packages/evidence/tasks.md"
-read = false
+read = true
 
 [[entry]]
 module = "Behavior.dll"
@@ -1582,6 +1774,22 @@ at = "0x1002b0e0"
 kind = "function"
 name = "boarding task's interrupt priority (slot 12): 0"
 doc = "docs/31-packages/evidence/reactions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002b0f0"
+kind = "function"
+name = "boarding SetTarget: a logic id alone"
+doc = "docs/31-packages/evidence/orders.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002b290"
+kind = "function"
+name = "boarding's takt: ends where the other is gone or of another clan; state 1 until the walker is idle, then 2 for 25 s, then over"
+doc = "docs/31-packages/evidence/orders.md"
 read = true
 
 [[entry]]
@@ -1890,6 +2098,22 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x1002d92a"
+kind = "site"
+name = "patrol takt: a building guarded, the unit's size class (variable 0x201) against 2"
+doc = "docs/31-packages/evidence/orders.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002d993"
+kind = "site"
+name = "patrol takt: the length of the unit's order list (IBehaviour slot 4) against 1 before it queues the capture, the escape and the patrol"
+doc = "docs/31-packages/evidence/orders.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x1002da7a"
 kind = "site"
 name = "patrol takt: a small unit guarding a foreign building queues SEARCH on it, LEAVE by it, PATROL it, and ends"
@@ -1966,6 +2190,22 @@ at = "0x1002e470"
 kind = "function"
 name = "random go task's interrupt priority (slot 12): 0 for a fight, the base's for a refit"
 doc = "docs/31-packages/evidence/reactions.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002e520"
+kind = "function"
+name = "random go's takt: moves again once the walker is idle, and never ends; its timer +0x58 not looked at"
+doc = "docs/31-packages/evidence/orders.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002e570"
+kind = "function"
+name = "random go's move: a random point 150 inside the map's edges, at the unit's speed x Go_SpeedPercent; the walker's answer not looked at"
+doc = "docs/31-packages/evidence/orders.md"
 read = true
 
 [[entry]]
@@ -2466,6 +2706,14 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x10033d86"
+kind = "site"
+name = "boarding's task built: its timer 25 s, no random share"
+doc = "docs/31-packages/evidence/orders.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x10033dab"
 kind = "site"
 name = "task factory, order 3: a target that is a place builds a go task instead of an attack"
@@ -2474,9 +2722,33 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x10034120"
+kind = "site"
+name = "CreateTaskFromOrder, order 23: its own state word 23 as boarding's task is made, no order"
+doc = "docs/31-packages/evidence/orders.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10034184"
+kind = "site"
+name = "random go's task built: its timer's words 78 and 156, 5 s and up to 10 more"
+doc = "docs/31-packages/evidence/orders.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x100341a3"
 kind = "site"
 name = "task factory, order 17, capture: builds the search task again, on building types 0x8017365e"
+doc = "docs/31-packages/evidence/orders.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100343f4"
+kind = "site"
+name = "CreateTaskFromOrder, order 16: -1 handed on as the parameter, whatever the packet has"
 doc = "docs/31-packages/evidence/orders.md"
 read = true
 
@@ -2498,6 +2770,14 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x1003442c"
+kind = "site"
+name = "CreateTaskFromOrder: slot 3 refused, the task destroyed, 'Cannot Set Target ... in Order', 0 answered"
+doc = "docs/31-packages/evidence/orders.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x1003445d"
 kind = "site"
 name = "CreateTaskFromOrder: the packet's +8 handed to the task's slot 5"
@@ -2511,6 +2791,14 @@ kind = "site"
 name = "CreateTaskFromOrder: slot 4 with packet +0x110, the limit; the floats at +0x12c-+0x138 are not passed"
 read = true
 doc = "docs/31-packages/evidence/tasks.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10034479"
+kind = "site"
+name = "CreateTaskFromOrder: an order with no task, 'Incorrect Order', 0 answered"
+doc = "docs/31-packages/evidence/orders.md"
+read = true
 
 [[entry]]
 module = "Behavior.dll"
@@ -2562,6 +2850,14 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x10034b4e"
+kind = "site"
+name = "MTaskStack takt: stamps the time of the limit of the task it has just started, as StartTask has"
+doc = "docs/31-packages/evidence/tasks.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x10034b70"
 kind = "function"
 name = "task stack current task: the top of the stack, or the embedded idle task when empty"
@@ -2575,6 +2871,14 @@ kind = "function"
 name = "patrol task slot 0: the order, 4"
 read = true
 doc = "docs/31-packages/"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10035fb0"
+kind = "function"
+name = "constructor of M_Task_Research for orders 14 and 16: fills the object in and no more"
+doc = "docs/31-packages/evidence/orders.md"
+read = true
 
 [[entry]]
 module = "Behavior.dll"
